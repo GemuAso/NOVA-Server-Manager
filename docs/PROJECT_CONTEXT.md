@@ -330,3 +330,10 @@ Aplicar obligatoriamente `docs/DOCUMENTATION_STANDARDS.md`. Actualizar este cont
 - Integridad: se calcularon SHA-256 para los 14 wheels como inventario temporal; esos hashes todavía no están anclados en un lock/manifiesto obligatorio. No considerar esto una verificación criptográfica reproducible de los wheels.
 - Limpieza: todo se ejecutó bajo /tmp y el trap eliminó los temporales. No se usó sudo, no se instaló NOVA ni se modificó Python global, usuarios, servicios o directorios persistentes.
 - Próximo paso: generar un lock/manifiesto con hashes obligatorios y verificar la instalación local con validación de hashes; después integrar runtime, aplicación, wheels e instalador en el .tar.gz autónomo de GitHub Releases.
+
+
+**Hash lock inicial de dependencias — 2026-12-04**
+- Estado: hashes incorporados a `requirements-lock.txt` para los 14 wheels del wheelhouse generado por el usuario en la prueba de Linux Mint 22.3 x86_64 con CPython privado 3.12.16 (ABI cp312).
+- Cada dependencia está fijada por versión y SHA-256 del wheel exacto obtenido. El archivo está preparado para usarse como lista completa de instalación con `pip --require-hashes -r requirements-lock.txt`; no debe combinarse con `requirements.txt` como si este último contuviera los hashes.
+- Alcance: hashes de artefactos para CPython 3.12/cp312 sobre Linux x86_64. No cubre wheels de Python 3.11, ARM64/aarch64 ni otras plataformas. La futura matriz puede requerir varios hashes por dependencia o locks separados por objetivo.
+- Estado de verificación: incorporados, todavía no verificados mediante una ejecución de `pip --require-hashes`. Pendiente probar descarga con hash obligatorio, instalación local con `--no-index --require-hashes` y rechazo de un wheel alterado.
