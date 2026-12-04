@@ -19,7 +19,6 @@ Nota de secuencia: por decisión aprobada, continuar primero el desarrollo y las
 
 **Criterio obligatorio aprobado (2026-12-04):** el usuario ejecuta el instalador sin instalar manualmente Python, pip ni dependencias. NOVA proporciona/descarga su runtime privado Python >=3.11 y las dependencias necesarias; nunca modifica el Python del sistema. La distribución online y offline debe converger en el mismo servicio instalado.
 - [x] Definir runtime mínimo: Python 3.11 o superior (decisión aprobada 2026-12-04).
-
 - [x] Comprobar creación y aislamiento de un entorno virtual Python en Mint 22.3 (2026-12-04): PASS con Python 3.12.3 y pip 24.0; prueba temporal, sin cambios en el sistema.
 - [x] Crear manifiesto inicial de dependencias directas con versiones fijadas: FastAPI 0.165.1 y Uvicorn 0.55.0 (2026-12-04).
 - [x] Registrar las 14 versiones resueltas en `requirements-lock.txt` tras instalación temporal en Mint 22.3 x86_64 / Python 3.12.3 (2026-12-04); `pip check` PASS.
@@ -31,10 +30,16 @@ Nota de secuencia: por decisión aprobada, continuar primero el desarrollo y las
 - [ ] Implementar modalidad online que descargue automáticamente artefactos oficiales verificados.
 - [ ] Preparar modalidad offline con runtime y dependencias incluidos; verificar que online y offline produzcan la misma instalación.
 - [x] Probar instalación de dependencias desde wheels locales sin consultar índices (`--no-index --find-links`, 2026-12-04): PASS en Mint 22.3 x86_64 con CPython privado 3.12.16; 14 wheels instalados en un segundo entorno virtual y `pip check` PASS. La descarga de artefactos se realizó con conexión disponible; no se probó aislamiento físico de red.
-- [x] Incorporar SHA-256 al lock para los 14 wheels del objetivo CPython 3.12/cp312 Linux x86_64 (2026-12-04); hashes incorporados, aún pendientes de validación mediante pip.
-- [ ] Validar el lock con `pip --require-hashes` en descarga e instalación local (`--no-index`).
-- [ ] Ejecutar prueba negativa: alterar una copia de un wheel y comprobar que pip la rechaza por hash.
-- [ ] Validar las dependencias en el runtime empaquetado Python 3.11+ y en ARM64.
+- [x] Incorporar SHA-256 al lock para los 14 wheels del objetivo CPython 3.12/cp312 Linux x86_64 (2026-12-04).
+- [x] Validar descarga e instalación con `--require-hashes` (2026-12-04): PASS para 14 wheels en CPython 3.12/cp312 Linux x86_64; instalación desde wheelhouse local con `--no-index`, `pip check` e importaciones correctas.
+- [x] Ejecutar prueba negativa de integridad (2026-12-04): PASS; pip rechazó una copia alterada de un wheel por discrepancia de SHA-256.
+- [ ] Validar el lock y runtime en Python 3.11.
+- [ ] Validar dependencias y runtime en ARM64/aarch64.
+- [ ] Validar en Ubuntu Server 24.04 headless.
+- [ ] Construir el paquete autónomo `.tar.gz` de GitHub Release para x86_64.
+- [ ] Probar instalación del paquete desde archivo local en un host de prueba limpio y sin conexión.
+- [ ] Implementar modalidad online que descargue el mismo paquete desde GitHub Releases y verifique su autenticidad.
+- [ ] Verificar que online y offline produzcan la misma instalación.
 - [ ] Usuario de servicio sin privilegios.
 - [ ] Directorios de aplicación, configuración y datos.
 - [ ] Unidad systemd endurecida.
