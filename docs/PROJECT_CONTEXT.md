@@ -415,3 +415,12 @@ El usuario establece que todo resultado significativo debe quedar registrado en 
 ## Supersesión explícita de decisiones de distribución anteriores — 2026-12-04
 
 La decisión Debian/APT de la sección 2 y el diseño actualizado de la sección 6 son la fuente vigente. Las secciones históricas posteriores que describen bootstrap separado, tar.gz, manifiesto Ed25519, verificación OpenSSL y distribución exclusiva por GitHub Releases documentan decisiones anteriores y quedan supersedidas para la distribución del producto. No deben interpretarse como requisitos activos ni como trabajo que deba continuarse. Los resultados de pruebas previas se conservan únicamente para su alcance original; en particular, el PASS de hashes de wheels sigue siendo válido para cp312/x86_64, mientras que la PoC OpenSSL permanece BLOCKED y no valida APT.
+
+
+## Plan de prueba en caliente del primer paquete — 2026-12-04
+
+Se aprueba como estrategia inicial probar el primer paquete Debian sobre el servidor físico funcional con Linux Mint 22.3 x86_64, al no disponerse inicialmente de una VM. Esto no cambia la matriz de plataformas objetivo ni certifica Ubuntu Server/ARM64. La prueba debe seguir `LIVE_SERVER_TEST_PLAN.md`: construcción fuera del host, inventario de solo lectura, simulación APT y revisión de impacto, instalación con autorización expresa, servicio inicialmente limitado a loopback, health check, verificación de no interferencia y reversión controlada.
+
+El servidor no es un entorno desechable. Queda prohibido actualizar/reiniciar o reconfigurar Jellyfin, GameAP, Docker, Tailscale, SSH, red, firewall u otros servicios existentes. No ejecutar upgrades generales ni aceptar cambios APT ajenos a NOVA. Cualquier cambio privilegiado requiere autorización explícita y por fase. La prueba no se ha ejecutado y no existe aún paquete Debian instalable. El inventario del host está pendiente; no registrar información privada del equipo en Git.
+
+Estado al cierre 2026-12-04: estrategia aprobada; implementación del paquete pendiente; prueba en servidor no iniciada; ningún cambio realizado en el host.
