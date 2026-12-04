@@ -49,6 +49,11 @@ No requiere sudo.
 Licencia MIT. Consulta LICENSE.
 
 
+
+## Primera prueba de instalación
+
+La primera prueba integral del paquete Debian se planifica en caliente sobre un servidor físico funcional con Linux Mint 22.3 x86_64. Se realizará por fases, con inventario de solo lectura, evaluación de impacto, instalación local controlada, verificación de no interferencia y reversión. No se ha instalado NOVA ni se ha autorizado modificar el servidor. Consulta [Plan de prueba en caliente](docs/LIVE_SERVER_TEST_PLAN.md).
+
 ## Contexto para asistentes de IA y continuidad del proyecto
 
 - `AGENTS.md`: instrucciones que debe seguir un asistente de IA al trabajar en este repositorio.
