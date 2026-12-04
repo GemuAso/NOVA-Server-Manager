@@ -21,6 +21,11 @@ Plataformas objetivo iniciales:
 - Ubuntu Server 24.04 LTS.
 - Linux Mint 22.x.
 
+Runtime mínimo aprobado:
+- Python 3.11 o superior.
+- El instalador debe localizar un intérprete compatible y comprobar su versión antes de cualquier cambio persistente.
+- Si no hay Python 3.11+, la instalación se detiene sin modificar el host. La estrategia de provisión/instalación del runtime se definirá en la etapa 1; no se asumirá que el sistema puede actualizar Python automáticamente.
+
 Arquitecturas objetivo iniciales:
 - x86_64.
 - ARM64/aarch64.
@@ -148,7 +153,7 @@ Resultado requerido:
 - Un punto de entrada `install.sh` para clon Git durante desarrollo y paquetes de release.
 - El instalador final no debe requerir Git en el host.
 - Preparar dependencias offline por distribución y arquitectura; un tarball del código por sí solo no garantiza instalación offline.
-- Detectar distribución, versión, arquitectura, init, Python y capacidades opcionales.
+- Detectar distribución, versión, arquitectura, init, Python >=3.11 y capacidades opcionales.
 - No instalar paquetes ni modificar el sistema durante la fase de diagnóstico.
 - Instalación idempotente: volver a ejecutar no debe duplicar usuarios, servicios ni configuraciones.
 - Desinstalación segura: explicar qué se elimina y preservar datos/configuración por defecto salvo instrucción contraria.
@@ -178,6 +183,7 @@ Estado de implementación:
 - El 2026-12-04 se corrigió un error de sintaxis en la lógica de detección de escritorio (`623608fb5cb6b3a50269d9012feca05e6973335b`). La prueba posterior confirmó que el script se ejecuta correctamente.
 - En la prueba repetida, `Escritorio instalado: yes` y `Sesión gráfica actual: no`. El usuario confirmó que la ejecución se realizó por SSH con la tapa del portátil cerrada. El resultado es coherente: el escritorio está instalado, pero la shell SSH no pertenece a una sesión gráfica activa.
 - El diagnóstico general queda **probado en Linux Mint 22.3 x86_64 para el alcance de preflight**, no validado como instalador ni como compatibilidad completa.
+- Decisión aprobada el 2026-12-04: elevar el runtime mínimo de Python de 3.10 a **3.11**. El equipo de prueba actual dispone de Python 3.12.3 y satisface el requisito. Se actualizará el preflight para detectar un intérprete compatible y bloquear cuando no exista.
 - La evaluación de versiones objetivo usa condicionales explícitos compatibles con `set -e`.
 
 
@@ -255,3 +261,11 @@ Aplicar obligatoriamente `docs/DOCUMENTATION_STANDARDS.md`. Actualizar este cont
 - Limpieza: el directorio temporal bajo `/tmp` se eliminó mediante `trap`; no se instalaron dependencias ni se modificó Python global, usuarios, directorios del sistema o servicios.
 - Alcance: prueba de capacidad de Python/venv en el entorno Mint actual. No valida todavía el manifiesto de dependencias, FastAPI, instalación offline, usuario de servicio ni instalador de producción.
 - Próximo paso: definir y probar el manifiesto mínimo de dependencias y el mecanismo de adquisición offline, sin instalar todavía NOVA en el host.
+
+**Decisión de compatibilidad Python — 2026-12-04**
+- Estado: Aprobado.
+- Requisito mínimo del proyecto: Python 3.11.
+- Motivo: alinear el runtime con las versiones actuales de FastAPI y Uvicorn que requieren Python >=3.11; consultar metadatos publicados en PyPI antes de fijar versiones concretas.
+- Efecto: el preflight debe aceptar Python 3.11 o superior y bloquear si no encuentra un intérprete compatible. No debe instalar ni actualizar Python automáticamente durante el diagnóstico.
+- Entorno actual: Linux Mint 22.3 con Python 3.12.3; cumple el requisito.
+- Pendiente: seleccionar versiones y fijar dependencias directas/transitivas; diseñar paquetes offline por plataforma y arquitectura.
