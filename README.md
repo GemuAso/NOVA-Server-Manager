@@ -8,9 +8,13 @@ Administrador modular de servidores Linux, instalable desde terminal y sin entor
 
 La detección puede reconocer otros sistemas, pero eso no implica compatibilidad certificada.
 
-## Requisito de runtime
-- Python 3.11 o superior.
-- La instalación requiere un intérprete compatible; si no está disponible, debe detenerse antes de modificar el sistema.
+## Runtime y distribución
+- NOVA proporciona y administra su propio runtime privado CPython 3.11 o superior.
+- No requiere Python ni pip preinstalados y no modifica el Python del sistema.
+- La distribución se publicará en GitHub Releases como paquetes autónomos por plataforma/base y arquitectura.
+- El mismo paquete podrá descargarse desde GitHub o instalarse desde un archivo local, sin APT, PyPI ni otro repositorio de paquetes.
+- El runtime y la aplicación se instalarán bajo el árbol propio de NOVA (por ejemplo, `/opt/nova`), no en las bibliotecas globales del sistema.
+- Los paquetes online y offline contendrán los mismos componentes y producirán la misma instalación.
 
 ## Dependencias Python
 - Manifiesto inicial: `requirements.txt`.
