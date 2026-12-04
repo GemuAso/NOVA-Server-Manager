@@ -10,7 +10,7 @@ NOVA Server Manager is a modular Linux server administration system. It is desig
 2. Read `docs/PROJECT_CONTEXT.md` in full.
 3. Read `docs/ROADMAP.md` and `docs/INSTALLER_DESIGN.md` before changing the installer or project scope.
 4. Inspect the current repository and Git history/status. Documentation describes intent; source code and tests describe what is actually implemented.
-5. Report the current stage, verified facts, open work, risks, and a proposed plan before making material changes.
+6. Report the current stage, verified facts, open work, risks, and a proposed plan before making material changes.
 
 ## Product invariants
 
@@ -44,7 +44,8 @@ NOVA Server Manager is a modular Linux server administration system. It is desig
 - Product goals, approved decisions, constraints, current status: `docs/PROJECT_CONTEXT.md`.
 - Milestones and pending work: `docs/ROADMAP.md`.
 - Installer behavior and design constraints: `docs/INSTALLER_DESIGN.md`.
-- Update the relevant documentation in the same change when a decision, workflow, architecture, or implementation status changes.
+- Follow `docs/DOCUMENTATION_STANDARDS.md` for all documentation updates, test records, status labels, and session handoffs.
+- Update the relevant documentation in the same logical change when a decision, workflow, architecture, test result, or implementation status changes.
 
 ## Current repository status
 
