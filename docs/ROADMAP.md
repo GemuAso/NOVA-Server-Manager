@@ -30,8 +30,9 @@ Nota de secuencia: por decisión aprobada, continuar primero el desarrollo y las
 - [ ] Construir runtime privado y dependencias versionadas con verificación criptográfica para x86_64 y ARM64.
 - [ ] Implementar modalidad online que descargue automáticamente artefactos oficiales verificados.
 - [ ] Preparar modalidad offline con runtime y dependencias incluidos; verificar que online y offline produzcan la misma instalación.
-- [ ] Probar instalación de dependencias sin índices de red (`--no-index`) usando wheels locales y hashes; la prueba actual usó caché de pip y no demuestra offline.
-- [ ] Añadir hashes al lock y validar las dependencias en el runtime empaquetado Python 3.11+ y en ARM64.
+- [x] Probar instalación de dependencias desde wheels locales sin consultar índices (`--no-index --find-links`, 2026-12-04): PASS en Mint 22.3 x86_64 con CPython privado 3.12.16; 14 wheels instalados en un segundo entorno virtual y `pip check` PASS. La descarga de artefactos se realizó con conexión disponible; no se probó aislamiento físico de red.
+- [ ] Añadir hashes obligatorios al lock/manifiesto y repetir la instalación local con verificación de integridad.
+- [ ] Validar las dependencias en el runtime empaquetado Python 3.11+ y en ARM64.
 - [ ] Usuario de servicio sin privilegios.
 - [ ] Directorios de aplicación, configuración y datos.
 - [ ] Unidad systemd endurecida.
