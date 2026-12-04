@@ -16,6 +16,7 @@ NOVA Server Manager is a modular Linux server administration system. It is desig
 
 - Support headless servers; never require a desktop environment.
 - Initial target platforms: Ubuntu Server 24.04 LTS and Linux Mint 22.x. Do not claim other platforms are certified without tests.
+- Minimum Python runtime: 3.11. The installer preflight must reject environments without a compatible interpreter before making persistent changes.
 - Initial target architectures: x86_64 and ARM64/aarch64, subject to validation.
 - Docker, Tailscale, NetworkManager, Netplan, nftables and other integrations are optional capabilities, not installation prerequisites.
 - LAN-first; do not expose services to the public Internet or require router changes.
