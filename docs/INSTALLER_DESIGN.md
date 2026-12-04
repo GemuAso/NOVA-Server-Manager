@@ -1,7 +1,7 @@
 # Diseño del instalador
 
 1. El modelo de hardware, CPU, RAM y discos no son requisitos de instalación.
-2. Detectar distribución, versión, arquitectura, init, Python y capacidades opcionales.
+2. Detectar distribución, versión, arquitectura, init, Python >=3.11 y capacidades opcionales. La instalación debe detenerse sin cambios si no hay un intérprete compatible.
 3. No requerir escritorio.
 4. Docker, Tailscale, NetworkManager, Netplan y nftables son integraciones opcionales.
 5. La etapa inicial es de solo lectura.
@@ -19,4 +19,5 @@
 15. La clasificación desktop/headless debe ser conservadora: ausencia de un metapaquete no demuestra que no haya escritorio. Combinar paquetes de sesión y archivos de sesión X11/Wayland; si no hay evidencia suficiente, informar "unknown" en vez de afirmar "no".
 16. Cada prueba del instalador debe seguir docs/DOCUMENTATION_STANDARDS.md y distinguir PASS, FAIL, INCONCLUSIVE y BLOCKED.
 
-17. En la prueba de Mint 22.3 del 2026-12-04, `python3 -m venv` creó un entorno funcional con Python 3.12.3 y pip 24.0; `sys.prefix` distinto de `sys.base_prefix` confirmó el aislamiento. Este resultado demuestra capacidad del entorno de prueba, no define por sí solo la matriz final de runtime ni valida la instalación.
+17. Runtime mínimo aprobado el 2026-12-04: Python 3.11 o superior. El preflight debe localizar un intérprete compatible; si solo encuentra versiones inferiores o no encuentra Python, debe bloquear y no modificar el host. La estrategia para proporcionar el runtime se define en la etapa 1.
+18. En la prueba de Mint 22.3 del 2026-12-04, `python3 -m venv` creó un entorno funcional con Python 3.12.3 y pip 24.0; `sys.prefix` distinto de `sys.base_prefix` confirmó el aislamiento. Este resultado demuestra capacidad del entorno de prueba, no define por sí solo la matriz final de runtime ni valida la instalación.
