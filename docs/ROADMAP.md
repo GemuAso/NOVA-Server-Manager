@@ -53,3 +53,19 @@ Nota de secuencia: por decisión aprobada, continuar primero el desarrollo y las
 - [ ] Gestión Wi-Fi y Ethernet con rollback.
 - [ ] Tailscale y firewall.
 - [ ] Logs, respaldos, actualizaciones y rollback.
+
+
+### Plan de prueba en caliente — primer objetivo de validación
+
+- [x] Seleccionar Linux Mint 22.3 x86_64 físico como primer entorno disponible de prueba (2026-12-04); decisión de estrategia, no resultado de compatibilidad del paquete.
+- [x] Definir prueba en caliente por fases con salvaguardas y reversión en `LIVE_SERVER_TEST_PLAN.md`.
+- [ ] Inspeccionar y diseñar el paquete mínimo sin modificar el servidor.
+- [ ] Construir `.deb` amd64 fuera del servidor y validar contenido/scripts/dependencias.
+- [ ] Obtener autorización y realizar inventario de solo lectura del servidor funcional.
+- [ ] Simular APT y revisar impacto; no permitir cambios ajenos a NOVA.
+- [ ] Obtener autorización específica e instalar el `.deb` local.
+- [ ] Validar servicio local en loopback y no interferencia con servicios existentes.
+- [ ] Obtener autorización para retirar el paquete o documentar la decisión de conservarlo.
+- [ ] Repetir comprobaciones de no interferencia y registrar resultado.
+
+No se considera iniciada la prueba por el hecho de haber aprobado el plan. Cada fase es una puerta de autorización y aceptación independiente.
