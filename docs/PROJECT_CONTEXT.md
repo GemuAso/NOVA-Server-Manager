@@ -21,10 +21,7 @@ Plataformas objetivo iniciales:
 - Ubuntu Server 24.04 LTS.
 - Linux Mint 22.x.
 
-Runtime mínimo aprobado:
-- Python 3.11 o superior, administrado privadamente por NOVA.
-- El instalador debe seleccionar automáticamente el runtime compatible con el sistema operativo/base y la arquitectura.
-- La ausencia de Python o pip en el host no debe impedir la instalación: NOVA proporciona su runtime y dependencias. Nunca reemplaza, actualiza ni modifica el Python del sistema.
+Runtime mínimo aprobado: Python 3.11 o superior, administrado privadamente por NOVA. El instalador selecciona el runtime compatible por sistema/base y arquitectura. La ausencia de Python o pip en el host no impide la instalación; NOVA proporciona runtime y dependencias y nunca modifica el Python del sistema.
 
 Arquitecturas objetivo iniciales:
 - x86_64.
@@ -40,8 +37,11 @@ Principios:
 - Docker, Tailscale, NetworkManager, Netplan, systemd-networkd, nftables y otras integraciones son opcionales. Su ausencia no debe impedir instalar el núcleo de NOVA.
 - El uso cotidiano debe poder continuar offline después de descargar/instalar los componentes requeridos.
 - GitHub es el origen del código; Git no debe ser requisito del servidor final. Los releases deben proporcionar una experiencia de instalación autónoma: el usuario ejecuta el instalador y NOVA resuelve automáticamente runtime y dependencias.
-- Los paquetes de release deben incluir el runtime privado de Python y las dependencias de aplicación, o descargarlos automáticamente desde artefactos oficiales versionados y verificados. El modo offline debe incluir esos mismos componentes.
-- Online y offline deben producir la misma instalación funcional. Los artefactos se prepararán y probarán por plataforma/base compatible y arquitectura.
+- La distribución se realiza exclusivamente mediante GitHub Releases y paquetes locales descargados desde allí; no se mantendrá un repositorio APT/DEB, PyPI ni índice de paquetes propio.
+- Cada release tendrá paquetes autónomos `.tar.gz` por plataforma/base y arquitectura. El mismo paquete podrá instalarse desde GitHub o desde un archivo local.
+- El paquete incluye runtime privado CPython, aplicación, dependencias Python, manifiesto de integridad y licencias. La instalación no utiliza APT/PyPI para obtener dependencias de NOVA.
+- Runtime y aplicación se alojan bajo `/opt/nova`, nunca en bibliotecas Python globales del sistema. Configuración, datos y logs se separan en `/etc/nova`, `/var/lib/nova` y `/var/log/nova`.
+- Online y offline deben producir la misma instalación funcional.
 
 ## 3. Filosofía operativa y límites de seguridad
 
@@ -155,12 +155,12 @@ Resultado requerido:
 - Experiencia autónoma obligatoria: no pedir al administrador que instale manualmente Python, pip, FastAPI, Uvicorn ni herramientas de desarrollo.
 - NOVA administra un runtime privado de Python >=3.11 dentro de su instalación. No depende del Python del sistema ni lo modifica.
 - El instalador detecta plataforma y arquitectura, selecciona artefactos compatibles y verifica su integridad antes de instalarlos.
-- El paquete offline incluye runtime, dependencias Python y todos los artefactos propios de NOVA necesarios para completar la instalación. El modo online descarga los mismos artefactos verificados.
+- El paquete offline incluye runtime, dependencias Python y todos los artefactos propios de NOVA necesarios para completar la instalación. El modo online descarga el paquete completo de GitHub Releases; la modalidad local instala el mismo archivo previamente descargado.
 - Un punto de entrada `install.sh` para clon Git durante desarrollo y paquetes de release.
 - El instalador final no debe requerir Git en el host.
 - Preparar dependencias offline por distribución y arquitectura; un tarball del código por sí solo no garantiza instalación offline.
 - Detectar distribución, versión, arquitectura, init y capacidades opcionales.
-- No exigir Python ni pip en el host. La comprobación del runtime privado forma parte de la instalación, no del preflight de solo lectura.
+- No exigir Python ni pip en el host. El preflight solo comprueba SO/base, arquitectura, systemd y capacidades; no bloquea por ausencia de Python del sistema. La comprobación del runtime privado forma parte de la instalación.
 - No instalar paquetes ni modificar el sistema durante la fase de diagnóstico.
 - Instalación idempotente: volver a ejecutar no debe duplicar usuarios, servicios ni configuraciones.
 - Desinstalación segura: explicar qué se elimina y preservar datos/configuración por defecto salvo instrucción contraria.
@@ -190,7 +190,7 @@ Estado de implementación:
 - El 2026-12-04 se corrigió un error de sintaxis en la lógica de detección de escritorio (`623608fb5cb6b3a50269d9012feca05e6973335b`). La prueba posterior confirmó que el script se ejecuta correctamente.
 - En la prueba repetida, `Escritorio instalado: yes` y `Sesión gráfica actual: no`. El usuario confirmó que la ejecución se realizó por SSH con la tapa del portátil cerrada. El resultado es coherente: el escritorio está instalado, pero la shell SSH no pertenece a una sesión gráfica activa.
 - El diagnóstico general queda **probado en Linux Mint 22.3 x86_64 para el alcance de preflight**, no validado como instalador ni como compatibilidad completa.
-- Decisión aprobada el 2026-12-04: elevar el runtime mínimo de Python de 3.10 a **3.11**. El equipo de prueba actual dispone de Python 3.12.3 y satisface el requisito. Se actualizará el preflight para detectar un intérprete compatible y bloquear cuando no exista.
+- Decisión aprobada el 2026-12-04: elevar el runtime mínimo de Python de 3.10 a **3.11**. El equipo de prueba actual dispone de Python 3.12.3 y satisface el requisito. El preflight no debe exigir Python del host; debe seleccionar y verificar el runtime privado durante la instalación.
 - La evaluación de versiones objetivo usa condicionales explícitos compatibles con `set -e`.
 
 
@@ -278,7 +278,7 @@ Aplicar obligatoriamente `docs/DOCUMENTATION_STANDARDS.md`. Actualizar este cont
 - Dependencias directas iniciales aprobadas y fijadas en `requirements.txt`: `fastapi==0.165.1` y `uvicorn==0.55.0`. Ambas versiones declaran Python >=3.11 en PyPI (consulta 2026-12-04). Se usa Uvicorn sin el extra `standard` para mantener mínima la superficie de dependencias; SQLite procede de la biblioteca estándar de Python (`sqlite3`).
 - Estado: manifiesto directo y lock de versiones implementados. La instalación de dependencias se probó en un entorno virtual temporal; todavía no existe una aplicación NOVA que las consuma.
 - Se añadió `requirements-lock.txt` con las 14 versiones exactas resueltas durante la prueba de Mint 22.3 x86_64 con Python 3.12.3. Este archivo fija versiones, pero todavía no contiene hashes y no demuestra compatibilidad de wheels en otras plataformas.
-- Pendiente: incorporar hashes verificables al lock, comprobar resolución en Python 3.11 y ARM64, y diseñar/validar paquetes offline por plataforma y arquitectura.
+- Pendiente: incorporar hashes verificables al lock, comprobar resolución en el runtime empaquetado y ARM64, y construir/validar los paquetes GitHub Release por plataforma y arquitectura.
 
 
 **Prueba de instalación de dependencias — 2026-12-04**
@@ -289,7 +289,7 @@ Aplicar obligatoriamente `docs/DOCUMENTATION_STANDARDS.md`. Actualizar este cont
 - Limpieza: el entorno temporal se eliminó mediante `trap`; no se instalaron paquetes globales ni se modificó el sistema.
 - Alcance: verifica la resolución e instalación de dependencias en Python 3.12.3 sobre x86_64. No verifica Python 3.11, ARM64, hashes, instalación offline, ni una aplicación FastAPI de NOVA.
 - Lock de versiones: se creó `requirements-lock.txt` con las versiones observadas. No debe tratarse todavía como lock criptográficamente verificado porque no incluye hashes.
-- Siguiente paso: validar el uso del lock, incorporar hashes y preparar adquisición de wheels offline.
+- Siguiente paso: construir el prototipo de runtime privado y el paquete autónomo local para Mint 22.3 x86_64.
 
 
 **Decisión de distribución autónoma — 2026-12-04**
@@ -300,3 +300,13 @@ Aplicar obligatoriamente `docs/DOCUMENTATION_STANDARDS.md`. Actualizar este cont
 - Se prepararán artefactos por plataforma/base compatible y arquitectura (x86_64 y ARM64). Online descarga artefactos oficiales versionados y verifica su integridad; offline contiene runtime y dependencias.
 - Ambas modalidades deben producir la misma instalación y servicio systemd. Se permite depender de componentes base del sistema operativo necesarios para systemd y bibliotecas nativas; esas precondiciones deben documentarse y comprobarse automáticamente.
 - Esta es una decisión de arquitectura, no una función implementada ni una compatibilidad validada. Pendiente diseñar el formato final de distribución, construir los artefactos y probar instalación limpia online/offline.
+
+**Decisión de canal y formato de distribución — 2026-12-04**
+- Estado: Aprobado para el primer prototipo.
+- Canal único de distribución: GitHub Releases. No se creará repositorio APT/DEB, PyPI, índice de paquetes ni biblioteca externa para instalar NOVA.
+- Formato inicial: paquete autónomo `.tar.gz` por plataforma/base y arquitectura. El mismo archivo puede descargarse desde GitHub o copiarse localmente para instalarlo sin conexión.
+- El paquete contiene aplicación, runtime CPython privado, dependencias Python, instalador, manifiesto de versiones/hashes y licencias. La instalación final no consulta APT/PyPI ni requiere Git/pip/uv.
+- Los archivos de runtime y aplicación permanecen bajo `/opt/nova`; no se instalan módulos en bibliotecas Python globales del sistema. `/etc/nova`, `/var/lib/nova` y `/var/log/nova` se reservan para configuración, datos y logs.
+- GitHub Releases permite hasta 2 GiB por activo individual; cada paquete deberá quedar por debajo de ese límite.
+- Referencia para el prototipo: CPython 3.12.16, Python Build Standalone release 20261201. Artefactos publicados: x86_64 y aarch64 GNU/Linux, `install_only_stripped`. Los hashes exactos se registrarán en el manifiesto de construcción; no se consideran aún parte de un release NOVA.
+- Estado real: el repositorio NOVA todavía no tiene releases ni paquetes instalables. La decisión no implica que el instalador esté implementado.
