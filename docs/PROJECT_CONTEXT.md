@@ -360,3 +360,12 @@ Aplicar obligatoriamente `docs/DOCUMENTATION_STANDARDS.md`. Actualizar este cont
 - La versión y funcionalidad del runtime privado se comprobarán durante la instalación del paquete, después de verificar autenticidad e integridad; este cambio no implementa todavía esa instalación.
 - Alcance: el cambio afecta únicamente el diagnóstico read-only. No instala NOVA ni modifica Python, paquetes, usuarios, servicios, red, firewall o Docker del host.
 - Pruebas pendientes: sintaxis Bash, ejecución del preflight en Mint 22.3 sin Python accesible en PATH y revisión del diff.
+
+
+**Prueba del preflight sin Python del host — 2026-12-04**
+- Componente: `installer/detect_system.sh`; versión de código posterior al commit `2dd84d890928886718951889c2858008bf47604b`.
+- Procedimiento: `bash -n` sobre el detector; ejecución del script en un contenedor de prueba Debian 13 x86_64 con un `PATH` filtrado que contenía solo los comandos de sistema necesarios y excluía intérpretes Python.
+- Resultado: PASS para sintaxis Bash y para la propiedad específica de no buscar ni ejecutar Python del host. El detector imprimió que Python del host no es requerido ni evaluado.
+- Resultado global del preflight en ese contenedor: BLOCKED, como se esperaba, porque el contenedor no dispone de systemd activo. No se considera una prueba de compatibilidad de NOVA con Debian ni una validación del objetivo Linux Mint.
+- Alcance: prueba de código en entorno aislado, no ejecutada en el equipo Mint del usuario. Pendiente repetir en Linux Mint 22.3 x86_64 con Python no accesible en `PATH` y comprobar que el diagnóstico termina normalmente con systemd disponible.
+- Seguridad: no se utilizó `sudo`; no se instaló NOVA ni se modificaron paquetes, Python, usuarios, servicios, red, firewall o Docker.
