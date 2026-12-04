@@ -1,6 +1,6 @@
 # Bootstrap confiable y formato del paquete NOVA
 
-**Estado:** diseño en desarrollo.  
+**Estado:** diseño en desarrollo; primera especificación registrada, pendiente de revisión y pruebas.  
 **Fecha:** 2026-12-04.  
 **Alcance:** especificación previa a la implementación del verificador, el bootstrap y el paquete autónomo.
 
