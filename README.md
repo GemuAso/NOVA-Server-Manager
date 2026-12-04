@@ -16,7 +16,7 @@ La detección puede reconocer otros sistemas, pero eso no implica compatibilidad
 - El mismo paquete podrá descargarse desde GitHub o instalarse desde un archivo local, sin APT, PyPI ni otro repositorio de paquetes.
 - El runtime y la aplicación se instalarán bajo el árbol propio de NOVA (por ejemplo, `/opt/nova`), no en las bibliotecas globales del sistema.
 - Los paquetes online y offline contendrán los mismos componentes y producirán la misma instalación.
-- El usuario no instalará OpenSSL ni otras herramientas adicionales: el bootstrap incluirá temporalmente el verificador criptográfico; no se instalará globalmente ni será dependencia de ejecución.
+- El usuario no instalará OpenSSL, curl/wget, extractores ni otras herramientas auxiliares para NOVA: el bootstrap las incluirá y ejecutará temporalmente; no se instalarán globalmente ni serán dependencias de ejecución.
 - La firma del manifiesto se verificará antes de extraer o ejecutar el paquete. La autenticidad inicial del bootstrap, especialmente offline, tiene un procedimiento propio pendiente de cerrar.
 
 ## Dependencias Python
@@ -45,7 +45,7 @@ No requiere sudo.
 - No depende del modelo de hardware.
 - No modifica configuraciones existentes sin autorización.
 - NOVA no será dependencia de los servicios que administra.
-- El mismo instalador funcionará desde Git o desde un paquete de lanzamiento.
+- `install.sh` se usa durante desarrollo/preflight; los releases utilizarán un bootstrap autónomo con herramientas de verificación y transporte incluidas.
 
 Licencia MIT. Consulta LICENSE.
 
