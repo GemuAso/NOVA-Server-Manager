@@ -363,9 +363,10 @@ Aplicar obligatoriamente `docs/DOCUMENTATION_STANDARDS.md`. Actualizar este cont
 
 
 **Prueba del preflight sin Python del host — 2026-12-04**
-- Componente: `installer/detect_system.sh`; versión de código posterior al commit `2dd84d890928886718951889c2858008bf47604b`.
-- Procedimiento: `bash -n` sobre el detector; ejecución del script en un contenedor de prueba Debian 13 x86_64 con un `PATH` filtrado que contenía solo los comandos de sistema necesarios y excluía intérpretes Python.
-- Resultado: PASS para sintaxis Bash y para la propiedad específica de no buscar ni ejecutar Python del host. El detector imprimió que Python del host no es requerido ni evaluado.
-- Resultado global del preflight en ese contenedor: BLOCKED, como se esperaba, porque el contenedor no dispone de systemd activo. No se considera una prueba de compatibilidad de NOVA con Debian ni una validación del objetivo Linux Mint.
-- Alcance: prueba de código en entorno aislado, no ejecutada en el equipo Mint del usuario. Pendiente repetir en Linux Mint 22.3 x86_64 con Python no accesible en `PATH` y comprobar que el diagnóstico termina normalmente con systemd disponible.
+- Componente: `install.sh --check` y `installer/detect_system.sh`, código de `main` posterior al commit `bba9f2afd7c74bc73632d25e65b3ff3db447c9a7`.
+- Entorno: Linux Mint 22.3 x86_64, systemd activo; ejecución remota por SSH, con componentes de escritorio instalados y sin sesión gráfica activa.
+- Procedimiento: se creó un directorio temporal con enlaces simbólicos únicamente a herramientas de sistema requeridas; se ejecutó `PATH="$tmpbin" /bin/bash ./install.sh --check`, sin incluir ningún intérprete Python en el PATH. Para resolver un alias interactivo de `grep`, la segunda prueba obtuvo rutas ejecutables con `type -P`.
+- Resultado: PASS. El diagnóstico terminó con código 0, detectó Linux Mint 22.3, x86_64 y systemd; informó `Runtime NOVA: privado` y `Python host: no requerido ni evaluado`; detectó componentes de escritorio y distinguió correctamente que la sesión SSH actual no era gráfica.
+- Incidencia de la primera ejecución: el alias de shell `grep='grep --color=auto'` hizo que `command -v grep` no devolviera una ruta ejecutable para el PATH temporal. La prueba se repitió con `type -P` y finalizó correctamente. No fue un defecto del detector.
+- Alcance: PASS para el preflight read-only en el objetivo Linux Mint 22.3 x86_64 y para la independencia del Python del host en esa prueba. No valida todavía el paquete NOVA, el instalador de producción, la aplicación ni Ubuntu Server 24.04.
 - Seguridad: no se utilizó `sudo`; no se instaló NOVA ni se modificaron paquetes, Python, usuarios, servicios, red, firewall o Docker.
