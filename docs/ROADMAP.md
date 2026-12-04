@@ -26,9 +26,11 @@ Nota de secuencia: por decisión aprobada, continuar primero el desarrollo y las
 - [x] Aprobar distribución autónoma: NOVA proporciona y administra su propio runtime Python >=3.11; no exige Python/pip preinstalados ni modifica Python del sistema (2026-12-04).
 - [x] Aprobar GitHub Releases como canal único y paquete autónomo `.tar.gz` por plataforma/base y arquitectura; instalar desde descarga GitHub o archivo local, sin repositorios APT/PyPI (2026-12-04).
 - [ ] Definir manifiesto firmado, hashes y política de fijación de artefactos para releases.
+- [x] Probar runtime privado CPython 3.12.16 + dependencias actuales en Mint 22.3 x86_64 (2026-12-04): PASS temporal; no equivale a paquete offline ni valida ARM64.
 - [ ] Construir runtime privado y dependencias versionadas con verificación criptográfica para x86_64 y ARM64.
 - [ ] Implementar modalidad online que descargue automáticamente artefactos oficiales verificados.
 - [ ] Preparar modalidad offline con runtime y dependencias incluidos; verificar que online y offline produzcan la misma instalación.
+- [ ] Probar instalación de dependencias sin índices de red (`--no-index`) usando wheels locales y hashes; la prueba actual usó caché de pip y no demuestra offline.
 - [ ] Añadir hashes al lock y validar las dependencias en el runtime empaquetado Python 3.11+ y en ARM64.
 - [ ] Usuario de servicio sin privilegios.
 - [ ] Directorios de aplicación, configuración y datos.
