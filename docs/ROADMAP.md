@@ -27,6 +27,11 @@ Nota de secuencia: por decisión aprobada, continuar primero el desarrollo y las
 - [x] Registrar las 14 versiones resueltas en `requirements-lock.txt` tras instalación temporal en Mint 22.3 x86_64 / Python 3.12.3 (2026-12-04); `pip check` PASS.
 - [x] Aprobar distribución autónoma: NOVA proporciona y administra su propio runtime Python >=3.11; no exige Python/pip preinstalados ni modifica Python del sistema (2026-12-04).
 - [x] Aprobar GitHub Releases como canal único y paquete autónomo `.tar.gz` por plataforma/base y arquitectura; instalar desde descarga GitHub o archivo local, sin repositorios APT/PyPI (2026-12-04).
+- [x] Crear especificación inicial de bootstrap y formato de paquete (`docs/BOOTSTRAP_AND_PACKAGE_FORMAT.md`, 2026-12-04): diseño en desarrollo; define cadena de confianza, manifiesto Ed25519, SHA-256, extracción segura y criterios de aceptación.
+- [ ] Resolver autenticidad inicial del bootstrap, en especial verificación offline mediante huella/canal independiente.
+- [ ] Definir esquema final del manifiesto, codificación de clave pública, rotación/revocación y versión mínima de bootstrap.
+- [ ] Construir y validar OpenSSL portable/estático para x86_64 y ARM64; confirmar dependencias y tamaño.
+- [ ] Implementar prueba de concepto de firma Ed25519 y verificación SHA-256, incluyendo casos negativos.
 - [ ] Definir manifiesto firmado, hashes y política de fijación de artefactos para releases. Diseño aprobado: Ed25519 + SHA-256; clave pública anclada en bootstrap confiable.
 - [x] Aprobar OpenSSL incluido en el bootstrap como verificador temporal del instalador (2026-12-04): no se instala en el host ni será dependencia de ejecución de NOVA; build portable/estático, implementación y pruebas siguen pendientes.
 - [x] Probar runtime privado CPython 3.12.16 + dependencias actuales en Mint 22.3 x86_64 (2026-12-04): PASS temporal; no equivale a paquete offline ni valida ARM64.
