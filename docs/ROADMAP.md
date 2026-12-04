@@ -6,8 +6,8 @@
 - [x] Detección de distribución, versión, arquitectura e init.
 - [x] Detección de capacidades opcionales.
 - [ ] Validar en Ubuntu Server 24.04 limpio.
-- [ ] Repetir diagnóstico en Mint 22.3 con la detección de escritorio corregida (la ejecución anterior fue inconclusa para desktop/headless).
-- [x] Ejecutar diagnóstico preliminar en Linux Mint 22.3 x86_64 (2026-12-04): sintaxis y preflight ejecutados; desktop/headless quedó inconcluso. No certifica instalación ni módulos.
+- [x] Repetir diagnóstico en Mint 22.3 con la detección de escritorio corregida (2026-12-04): escritorio instalado detectado y sesión gráfica ausente en terminal SSH.
+- [x] Ejecutar diagnóstico preliminar en Linux Mint 22.3 x86_64 (2026-12-04): PASS para preflight y distinción desktop/sesión; no certifica instalación ni módulos.
 
 ## Estándar de seguimiento
 
