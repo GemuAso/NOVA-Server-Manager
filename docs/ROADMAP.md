@@ -19,7 +19,9 @@ Nota de secuencia: por decisión aprobada, continuar primero el desarrollo y las
 - [x] Definir runtime mínimo: Python 3.11 o superior (decisión aprobada 2026-12-04).
 
 - [x] Comprobar creación y aislamiento de un entorno virtual Python en Mint 22.3 (2026-12-04): PASS con Python 3.12.3 y pip 24.0; prueba temporal, sin cambios en el sistema.
-- [ ] Manifiesto de dependencias y estrategia offline (seleccionar versiones compatibles con Python >=3.11).
+- [x] Crear manifiesto inicial de dependencias directas con versiones fijadas: FastAPI 0.165.1 y Uvicorn 0.55.0 (2026-12-04).
+- [ ] Resolver/fijar dependencias transitivas con lockfile y hashes.
+- [ ] Diseñar y probar adquisición/instalación offline por plataforma y arquitectura.
 - [ ] Usuario de servicio sin privilegios.
 - [ ] Directorios de aplicación, configuración y datos.
 - [ ] Unidad systemd endurecida.
