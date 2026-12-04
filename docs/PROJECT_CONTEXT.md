@@ -39,7 +39,7 @@ Principios:
 - GitHub es el origen del código; Git no debe ser requisito del servidor final. Los releases deben proporcionar una experiencia de instalación autónoma: el usuario ejecuta el instalador y NOVA resuelve automáticamente runtime y dependencias.
 - La distribución se realiza exclusivamente mediante GitHub Releases y paquetes locales descargados desde allí; no se mantendrá un repositorio APT/DEB, PyPI ni índice de paquetes propio.
 - Cada release tendrá paquetes autónomos `.tar.gz` por plataforma/base y arquitectura. El mismo paquete podrá instalarse desde GitHub o desde un archivo local.
-- El paquete incluye runtime privado CPython, aplicación, dependencias Python, manifiesto de integridad y licencias. La instalación no utiliza APT/PyPI para obtener dependencias de NOVA.
+- El paquete de carga incluye runtime privado CPython, aplicación, dependencias Python y licencias. El manifiesto externo de release y su firma detached describen y autentican el paquete; el bootstrap separado contiene el instalador inicial, OpenSSL temporal y la clave pública anclada. La instalación no utiliza APT/PyPI para obtener dependencias de NOVA.
 - Runtime y aplicación se alojan bajo `/opt/nova`, nunca en bibliotecas Python globales del sistema. Configuración, datos y logs se separan en `/etc/nova`, `/var/lib/nova` y `/var/log/nova`.
 - Online y offline deben producir la misma instalación funcional.
 
@@ -155,8 +155,8 @@ Resultado requerido:
 - Experiencia autónoma obligatoria: no pedir al administrador que instale manualmente Python, pip, FastAPI, Uvicorn ni herramientas de desarrollo.
 - NOVA administra un runtime privado de Python >=3.11 dentro de su instalación. No depende del Python del sistema ni lo modifica.
 - El instalador detecta plataforma y arquitectura, selecciona artefactos compatibles y verifica su integridad antes de instalarlos.
-- El paquete offline incluye runtime, dependencias Python y todos los artefactos propios de NOVA necesarios para completar la instalación. El modo online descarga el paquete completo de GitHub Releases; la modalidad local instala el mismo archivo previamente descargado.
-- Un punto de entrada `install.sh` para clon Git durante desarrollo y paquetes de release.
+- El paquete offline incluye runtime, dependencias Python y todos los artefactos propios de NOVA necesarios para completar la instalación. El bootstrap de confianza se distribuye por separado para cada arquitectura; manifiesto y firma son activos separados de release. El modo online descarga estos activos desde GitHub Releases; la modalidad local usa los mismos archivos previamente descargados.
+- `install.sh` se conserva como punto de entrada de desarrollo/preflight; el bootstrap de release será un artefacto independiente.
 - El instalador final no debe requerir Git en el host.
 - Preparar dependencias offline por distribución y arquitectura; un tarball del código por sí solo no garantiza instalación offline.
 - Detectar distribución, versión, arquitectura, init y capacidades opcionales.
@@ -305,7 +305,7 @@ Aplicar obligatoriamente `docs/DOCUMENTATION_STANDARDS.md`. Actualizar este cont
 - Estado: Aprobado para el primer prototipo.
 - Canal único de distribución: GitHub Releases. No se creará repositorio APT/DEB, PyPI, índice de paquetes ni biblioteca externa para instalar NOVA.
 - Formato inicial: paquete autónomo `.tar.gz` por plataforma/base y arquitectura. El mismo archivo puede descargarse desde GitHub o copiarse localmente para instalarlo sin conexión.
-- El paquete contiene aplicación, runtime CPython privado, dependencias Python, instalador, manifiesto de versiones/hashes y licencias. La instalación final no consulta APT/PyPI ni requiere Git/pip/uv.
+- El paquete de carga contiene aplicación, runtime CPython privado, dependencias Python y licencias. El bootstrap separado contiene el punto de entrada, OpenSSL temporal y clave pública; manifiesto firmado y firma detached son activos separados de la release. La instalación final no consulta APT/PyPI ni requiere Git/pip/uv.
 - Los archivos de runtime y aplicación permanecen bajo `/opt/nova`; no se instalan módulos en bibliotecas Python globales del sistema. `/etc/nova`, `/var/lib/nova` y `/var/log/nova` se reservan para configuración, datos y logs.
 - GitHub Releases permite hasta 2 GiB por activo individual; cada paquete deberá quedar por debajo de ese límite.
 - Referencia para el prototipo: CPython 3.12.16, Python Build Standalone release 20261201. Artefactos publicados: x86_64 y aarch64 GNU/Linux, `install_only_stripped`. Los hashes exactos se registrarán en el manifiesto de construcción; no se consideran aún parte de un release NOVA.
