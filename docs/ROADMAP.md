@@ -28,7 +28,7 @@ Nota de secuencia: por decisión aprobada, continuar primero el desarrollo y las
 - [x] Aprobar distribución autónoma: NOVA proporciona y administra su propio runtime Python >=3.11; no exige Python/pip preinstalados ni modifica Python del sistema (2026-12-04).
 - [x] Aprobar GitHub Releases como canal único y paquete autónomo `.tar.gz` por plataforma/base y arquitectura; instalar desde descarga GitHub o archivo local, sin repositorios APT/PyPI (2026-12-04).
 - [ ] Definir manifiesto firmado, hashes y política de fijación de artefactos para releases. Diseño aprobado: Ed25519 + SHA-256; clave pública anclada en bootstrap confiable.
-- [x] Aprobar OpenSSL como verificador temporal del instalador (2026-12-04): no será dependencia de ejecución de NOVA; la versión/capacidad mínima, implementación y pruebas siguen pendientes.
+- [x] Aprobar OpenSSL incluido en el bootstrap como verificador temporal del instalador (2026-12-04): no se instala en el host ni será dependencia de ejecución de NOVA; build portable/estático, implementación y pruebas siguen pendientes.
 - [x] Probar runtime privado CPython 3.12.16 + dependencias actuales en Mint 22.3 x86_64 (2026-12-04): PASS temporal; no equivale a paquete offline ni valida ARM64.
 - [ ] Construir runtime privado y dependencias versionadas con verificación criptográfica para x86_64 y ARM64.
 - [ ] Implementar modalidad online que descargue automáticamente artefactos oficiales verificados.
