@@ -410,3 +410,8 @@ El usuario establece que todo resultado significativo debe quedar registrado en 
 - CI: no se encontró ninguna ejecución de GitHub Actions para ese commit; no hay resultado funcional de CI. No se infiere por qué no se inició.
 - No se instaló nada en el servidor del usuario ni se alteró su sistema. La línea queda bloqueada hasta disponer de un runner con acceso a las fuentes o de un entorno de prueba equivalente.
 - No continuar con la integración del verificador hasta que el usuario decida reanudar la validación o dejarla pausada.
+
+
+## Supersesión explícita de decisiones de distribución anteriores — 2026-12-04
+
+La decisión Debian/APT de la sección 2 y el diseño actualizado de la sección 6 son la fuente vigente. Las secciones históricas posteriores que describen bootstrap separado, tar.gz, manifiesto Ed25519, verificación OpenSSL y distribución exclusiva por GitHub Releases documentan decisiones anteriores y quedan supersedidas para la distribución del producto. No deben interpretarse como requisitos activos ni como trabajo que deba continuarse. Los resultados de pruebas previas se conservan únicamente para su alcance original; en particular, el PASS de hashes de wheels sigue siendo válido para cp312/x86_64, mientras que la PoC OpenSSL permanece BLOCKED y no valida APT.
