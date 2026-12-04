@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Read-only preflight. Does not install packages or change system settings.
 set -Eeuo pipefail
-[[ -r /etc/os-release ]] || { echo "ERROR: no se puede leer /etc/os-release."; exit 1; }
+
+[[ -r /etc/os-release ]] || { echo "ERROR: no se puede leer /etc/os-release." >&2; exit 1; }
 # shellcheck disable=SC1091
 . /etc/os-release
 
@@ -16,25 +17,61 @@ fi
 
 PYTHON_BIN=""
 for candidate in python3 python; do
-  if command -v "$candidate" >/dev/null 2>&1; then PYTHON_BIN="$candidate"; break; fi
+  if command -v "$candidate" >/dev/null 2>&1; then
+    PYTHON_BIN="$candidate"
+    break
+  fi
 done
 PYTHON_VERSION="not-found"
 PYTHON_OK="no"
 if [[ -n "$PYTHON_BIN" ]]; then
   PYTHON_VERSION="$("$PYTHON_BIN" -c 'import sys; print(".".join(map(str, sys.version_info[:3])))' 2>/dev/null || echo unknown)"
-  "$PYTHON_BIN" -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 10) else 1)' 2>/dev/null && PYTHON_OK="yes" || true
+  if "$PYTHON_BIN" -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 10) else 1)' 2>/dev/null; then
+    PYTHON_OK="yes"
+  fi
 fi
 
-has_command() { command -v "$1" >/dev/null 2>&1 && printf available || printf not-found; }
+has_command() {
+  if command -v "$1" >/dev/null 2>&1; then
+    printf available
+  else
+    printf not-found
+  fi
+}
 
+# Explicit conditionals prevent unsupported releases from tripping errexit.
 TARGET_MATCH="no"
 case "${ID:-}" in
-  ubuntu) [[ "${VERSION_ID:-}" == "24.04" ]] && TARGET_MATCH="yes" ;;
-  linuxmint) [[ "${VERSION_ID:-}" == 22* ]] && TARGET_MATCH="yes" ;;
+  ubuntu)
+    if [[ "${VERSION_ID:-}" == "24.04" ]]; then TARGET_MATCH="yes"; fi
+    ;;
+  linuxmint)
+    if [[ "${VERSION_ID:-}" == 22* ]]; then TARGET_MATCH="yes"; fi
+    ;;
 esac
 
 ARCH_OK="no"
-case "$ARCH" in x86_64|aarch64|arm64) ARCH_OK="yes" ;; esac
+case "$ARCH" in
+  x86_64|aarch64|arm64) ARCH_OK="yes" ;;
+esac
+
+# Desktop detection is informational only. It never changes the host.
+DESKTOP_INSTALLED="unknown"
+if command -v dpkg-query >/dev/null 2>&1; then
+  if dpkg-query -W -f='${binary:Package}\n' 2>/dev/null \
+      | grep -Eq '^(ubuntu-desktop(-minimal)?|mint-meta-(cinnamon|mate|xfce)|task-gnome-desktop|kde-plasma-desktop)(:[^ ]+)?$'; then
+    DESKTOP_INSTALLED="yes"
+  else
+    DESKTOP_INSTALLED="no"
+  fi
+elif [[ -d /usr/share/xsessions || -d /usr/share/wayland-sessions ]]; then
+  DESKTOP_INSTALLED="yes"
+fi
+
+GRAPHICAL_SESSION="no"
+if [[ -n "${XDG_CURRENT_DESKTOP:-}${DESKTOP_SESSION:-}${WAYLAND_DISPLAY:-}${DISPLAY:-}" ]]; then
+  GRAPHICAL_SESSION="yes"
+fi
 
 printf '\nNOVA Server Manager — detección del sistema\n'
 printf '%s\n' '--------------------------------------------'
@@ -46,6 +83,8 @@ printf 'Arquitectura : %s\n' "$ARCH"
 printf 'Kernel       : %s\n' "$KERNEL"
 printf 'Init         : %s\n' "$INIT"
 printf 'Python       : %s (%s)\n' "$PYTHON_VERSION" "${PYTHON_BIN:-not-found}"
+printf 'Escritorio instalado : %s\n' "$DESKTOP_INSTALLED"
+printf 'Sesión gráfica actual: %s\n' "$GRAPHICAL_SESSION"
 
 printf '\nCapacidades opcionales\n'
 printf '  NetworkManager : %s\n' "$(has_command nmcli)"
@@ -57,10 +96,33 @@ printf '  iproute2       : %s\n' "$(has_command ip)"
 printf '  Git            : %s\n' "$(has_command git)"
 
 printf '\nEvaluación preliminar\n'
-[[ "$TARGET_MATCH" == "yes" ]] && echo "  Plataforma: coincide con objetivos iniciales." || echo "  Plataforma: fuera de la matriz inicial."
-[[ "$ARCH_OK" == "yes" ]] && echo "  Arquitectura: contemplada inicialmente." || echo "  Arquitectura: requiere validación."
-[[ "$INIT" == "systemd" ]] && echo "  systemd: disponible." || echo "  systemd: no detectado (requisito inicial)."
-[[ "$PYTHON_OK" == "yes" ]] && echo "  Python >= 3.10: disponible." || echo "  Python >= 3.10: no disponible; se resolverá en instalación."
+if [[ "$TARGET_MATCH" == "yes" ]]; then
+  echo "  Plataforma: coincide con objetivos iniciales."
+else
+  echo "  Plataforma: fuera de la matriz inicial."
+fi
+if [[ "$ARCH_OK" == "yes" ]]; then
+  echo "  Arquitectura: contemplada inicialmente."
+else
+  echo "  Arquitectura: requiere validación."
+fi
+if [[ "$INIT" == "systemd" ]]; then
+  echo "  systemd: disponible."
+else
+  echo "  systemd: no detectado (requisito inicial)."
+fi
+if [[ "$PYTHON_OK" == "yes" ]]; then
+  echo "  Python >= 3.10: disponible."
+else
+  echo "  Python >= 3.10: no disponible; se resolverá en instalación."
+fi
+if [[ "$DESKTOP_INSTALLED" == "yes" ]]; then
+  echo "  Perfil: se detectaron componentes de escritorio; NOVA no los requiere."
+elif [[ "$DESKTOP_INSTALLED" == "no" ]]; then
+  echo "  Perfil: no se detectó un entorno de escritorio instalado."
+else
+  echo "  Perfil: no fue posible determinar si hay escritorio instalado."
+fi
 
 if [[ "$INIT" != "systemd" ]]; then
   echo
@@ -72,5 +134,6 @@ if [[ "$ARCH_OK" != "yes" ]]; then
   echo "RESULTADO: REQUIERE VALIDACIÓN — arquitectura fuera de matriz."
   exit 4
 fi
+
 echo
 echo "RESULTADO: diagnóstico completado. No se realizaron cambios."
