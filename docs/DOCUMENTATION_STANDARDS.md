@@ -102,3 +102,13 @@ Al cerrar una sesión o hito:
 4. No suponer que una conversación futura conocerá mensajes no registrados en Git.
 
 La documentación debe permitir que otra persona o asistente retome el trabajo sin depender del historial de chat.
+
+
+## 8. Regla de avance según resultados de pruebas
+
+- Registrar los resultados significativos de pruebas tanto si son satisfactorios como si no lo son. Un resultado satisfactorio no se deja únicamente en el chat: se incorpora al documento de contexto y, cuando corresponda, al roadmap y al diseño técnico.
+- Registrar siempre fecha, componente/commit, plataforma y arquitectura, procedimiento, estado (PASS, FAIL, INCONCLUSIVE o BLOCKED), alcance, limitaciones e incidencias, conforme a la sección 4.
+- Si el resultado es FAIL, INCONCLUSIVE o BLOCKED, detener el avance de la tarea o línea de trabajo afectada. Presentar al usuario el hallazgo y preguntarle explícitamente si desea continuar investigando/corrigiendo o dejar el trabajo hasta ese punto.
+- No continuar con cambios que dependan del resultado fallido o no concluyente hasta recibir esa decisión. Se pueden realizar únicamente acciones de diagnóstico necesarias para explicar el bloqueo si el usuario autoriza continuar.
+- Documentar también la decisión del usuario y el estado en que queda la tarea. No convertir un fallo en PASS por una repetición no equivalente; cada repetición debe conservar su propio alcance y resultado.
+- Una prueba PASS solo acredita el alcance ejecutado; no permite marcar como validado un componente o plataforma completa si quedan criterios de aceptación pendientes.
