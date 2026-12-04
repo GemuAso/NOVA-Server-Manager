@@ -21,7 +21,9 @@ La detección puede reconocer otros sistemas, pero eso no implica compatibilidad
 - FastAPI y Uvicorn están fijados a versiones concretas.
 - SQLite utiliza `sqlite3`, incluido en Python; no requiere paquete externo.
 - `requirements-lock.txt` fija versiones y SHA-256 de los 14 wheels obtenidos para CPython 3.12 / Linux x86_64; no es todavía un lock multiplataforma.
-- La instalación desde wheelhouse local sin índices pasó en una prueba temporal; queda pendiente ejecutar y validar el modo estricto `--require-hashes`, incluida una prueba negativa con un wheel alterado.
+- **Validación de hashes: PASS (2026-12-04)** en Linux Mint 22.3 x86_64 con CPython privado 3.12.16: pip descargó los 14 wheels con `--require-hashes`, los instaló desde wheelhouse local con `--no-index --require-hashes`, `pip check` e importaciones pasaron, y pip rechazó un wheel alterado por discrepancia de hash.
+- La descarga inicial utilizó la caché de pip y tuvo conexión disponible; la prueba valida instalación local sin índices, no aislamiento físico de red ni el paquete NOVA completo.
+- Python 3.11, ARM64/aarch64 y Ubuntu Server 24.04 siguen pendientes de validación.
 
 ## Estado
 Versión 0.1.0-dev.1 — etapa de estructura y detección del sistema.
