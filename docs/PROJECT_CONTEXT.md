@@ -337,3 +337,15 @@ Aplicar obligatoriamente `docs/DOCUMENTATION_STANDARDS.md`. Actualizar este cont
 - Cada dependencia está fijada por versión y SHA-256 del wheel exacto obtenido. El archivo está preparado para usarse como lista completa de instalación con `pip --require-hashes -r requirements-lock.txt`; no debe combinarse con `requirements.txt` como si este último contuviera los hashes.
 - Alcance: hashes de artefactos para CPython 3.12/cp312 sobre Linux x86_64. No cubre wheels de Python 3.11, ARM64/aarch64 ni otras plataformas. La futura matriz puede requerir varios hashes por dependencia o locks separados por objetivo.
 - Estado de verificación: incorporados, todavía no verificados mediante una ejecución de `pip --require-hashes`. Pendiente probar descarga con hash obligatorio, instalación local con `--no-index --require-hashes` y rechazo de un wheel alterado.
+
+
+**Validación estricta del lock con hashes — 2026-12-04**
+- Entorno: Linux Mint 22.3 x86_64; CPython privado 3.12.16 de Python Build Standalone, release 20261201.
+- El usuario actualizó el clon local con `git pull --ff-only`; el árbol estaba limpio antes de la actualización.
+- Prueba positiva: se verificó el SHA-256 del runtime; `pip download --require-hashes --only-binary=:all:` obtuvo exactamente 14 wheels; un segundo entorno virtual instaló esos artefactos exclusivamente desde el wheelhouse con `PIP_CONFIG_FILE=/dev/null`, `PIP_NO_INDEX=1`, `--no-index`, `--find-links` y `--require-hashes`.
+- Verificación: `pip check` informó `No broken requirements found`; FastAPI 0.165.1, Uvicorn 0.55.0, Pydantic 2.14.4 y Pydantic Core 2.50.5 se importaron correctamente.
+- Prueba negativa: una copia modificada de un wheel, conservando un ZIP válido, fue rechazada por pip debido a discrepancia de hash.
+- Resultado: PASS para descarga con hashes obligatorios, instalación local estricta y rechazo de artefacto alterado en el objetivo CPython 3.12/cp312 Linux x86_64.
+- Alcance y limitaciones: la descarga inicial se realizó con conexión disponible y pip informó uso de caché; no demuestra aislamiento físico de red, paquete NOVA completo ni instalación offline en un host limpio. Python 3.11, ARM64/aarch64 y Ubuntu Server 24.04 siguen pendientes.
+- Limpieza: los temporales se eliminaron mediante `trap`; no se usó sudo ni se modificaron el sistema, Python global, usuarios o servicios.
+- Próximo paso: diseñar y construir en un directorio temporal el paquete autónomo `.tar.gz` para GitHub Releases, primero para x86_64, sin instalar NOVA en el host de desarrollo.
