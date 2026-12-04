@@ -176,7 +176,9 @@ Estado de implementación:
 - No se ha instalado NOVA en ningún servidor.
 - No se han validado todavía los objetivos Ubuntu Server 24.04 ni Linux Mint 22.x mediante pruebas de aceptación.
 - No declarar el detector probado hasta ejecutar y revisar su salida en los sistemas objetivo.
-- La detección explícita de entorno desktop/headless y la revisión de robustez del script deben considerarse pendientes de auditoría.
+- Se añadió detección informativa de escritorio instalado y sesión gráfica actual; este cambio está publicado pero **pendiente de ejecutar en el host**.
+- Se corrigió la evaluación de versión objetivo para que una distribución/release no coincidente no provoque una salida prematura por `set -e`.
+- La salida anterior del 2026-12-04 corresponde a la versión previa del detector; repetir `--check` después de actualizar el clon para validar los cambios nuevos.
 
 
 ### Registro de validación — 2026-12-04
