@@ -9,8 +9,9 @@ Administrador modular de servidores Linux, instalable desde terminal y sin entor
 La detección puede reconocer otros sistemas, pero eso no implica compatibilidad certificada.
 
 ## Runtime y distribución
-- NOVA proporciona y administra su propio runtime privado CPython 3.11 o superior.
-- No requiere Python ni pip preinstalados y no modifica el Python del sistema.
+- NOVA proporciona y administra su propio runtime privado CPython 3.12.16 (Python Build Standalone) para el primer paquete.
+- No requiere Python ni pip preinstalados; el preflight no busca ni ejecuta Python del sistema y nunca lo modifica.
+- La autenticidad del paquete requerirá firma digital obligatoria y SHA-256.
 - La distribución se publicará en GitHub Releases como paquetes autónomos por plataforma/base y arquitectura.
 - El mismo paquete podrá descargarse desde GitHub o instalarse desde un archivo local, sin APT, PyPI ni otro repositorio de paquetes.
 - El runtime y la aplicación se instalarán bajo el árbol propio de NOVA (por ejemplo, `/opt/nova`), no en las bibliotecas globales del sistema.
