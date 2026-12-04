@@ -1,6 +1,7 @@
 # Hoja de ruta
 
 ## Etapa 0 — repositorio y detección
+- [ ] Corregir y probar el preflight para que no busque, ejecute ni requiera Python del host; la comprobación se trasladará al runtime privado del paquete.
 - [x] Estructura inicial.
 - [x] Instalador preliminar de terminal.
 - [x] Detección de distribución, versión, arquitectura e init.
