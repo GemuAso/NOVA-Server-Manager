@@ -30,7 +30,8 @@ Nota de secuencia: por decisión aprobada, continuar primero el desarrollo y las
 - [x] Crear especificación inicial de bootstrap y formato de paquete (`docs/BOOTSTRAP_AND_PACKAGE_FORMAT.md`, 2026-12-04): diseño en desarrollo; define cadena de confianza, manifiesto Ed25519, SHA-256, extracción segura y criterios de aceptación.
 - [ ] Resolver autenticidad inicial del bootstrap, en especial verificación offline mediante huella/canal independiente.
 - [ ] Definir esquema final del manifiesto, codificación de clave pública, rotación/revocación y versión mínima de bootstrap.
-- [ ] Construir OpenSSL 3.5.10 desde fuente oficial en CI x86_64; comprobar firma upstream, SHA-256, enlace estático de libcrypto/libssl, dependencias y pruebas Ed25519/SHA-256 según el criterio documentado.
+- [x] Incorporar scripts y workflow para la prueba de concepto OpenSSL 3.5.10 x86_64 (2026-12-04); sintaxis Bash PASS en copias temporales de los contenidos recuperados de main.
+- [ ] Ejecutar la prueba de concepto OpenSSL 3.5.10 desde fuente oficial en CI x86_64; comprobar firma upstream, SHA-256, enlace estático de libcrypto/libssl, dependencias y pruebas Ed25519/SHA-256. Estado 2026-12-04: BLOCKED, el entorno aislado no pudo resolver github.com y no se observó ejecución de CI. No integrar el binario hasta superar esta prueba.
 - [ ] Repetir el build y las pruebas de forma nativa en ARM64/aarch64; no inferir compatibilidad desde x86_64.
 - [ ] Implementar prueba de concepto de firma Ed25519 y verificación SHA-256, incluyendo casos negativos.
 - [ ] Definir manifiesto firmado, hashes y política de fijación de artefactos para releases. Diseño aprobado: Ed25519 + SHA-256; clave pública anclada en bootstrap confiable.
