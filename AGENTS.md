@@ -53,6 +53,11 @@ NOVA Server Manager is a modular Linux server administration system. It is desig
 - Follow `docs/DOCUMENTATION_STANDARDS.md` for all documentation updates, test records, status labels, and session handoffs.
 - Update the relevant documentation in the same logical change when a decision, workflow, architecture, test result, or implementation status changes.
 
+
+## Live testing on the functional Mint server
+
+The first package installation test is planned on the user's functional physical Linux Mint 22.3 x86_64 server. Read `docs/LIVE_SERVER_TEST_PLAN.md` before any host-related work. The plan is not authorization to execute commands. Obtain explicit approval separately for read-only inventory and again before package installation, service start, removal, purge, or any other privileged/state-changing action. Never modify or restart existing Jellyfin, GameAP, Docker, Tailscale, SSH, network, firewall, or unrelated services. Build packages outside the host. Do not run system upgrades or allow APT to change unrelated packages. First functional test must bind to loopback only; remote access is a later, separately reviewed phase.
+
 ## Current repository status
 
 The repository is at version `0.1.0-dev.1`. The current installer is preliminary and read-only (`./install.sh --check`). It is not a production installer and must not be presented or used as an installation procedure yet.
