@@ -34,6 +34,8 @@ NOVA Server Manager is a modular Linux server administration system. It is desig
 - Make the smallest coherent change; do not refactor unrelated areas.
 - Inspect actual code before asserting behavior. Mark features as planned, implemented, or tested accurately.
 - Never claim a test passed unless it was actually run; record platform and scope.
+- After every meaningful test, update the required documentation with its actual result, whether PASS, FAIL, INCONCLUSIVE or BLOCKED.
+- On a non-satisfactory result (FAIL, INCONCLUSIVE or BLOCKED), stop the affected workstream and ask the user whether to continue investigating or leave it at that point; document the result and decision before proceeding.
 - Prefer reproducible, non-destructive checks. Do not run privileged, destructive, network-changing, or service-changing commands without explicit user approval.
 - Do not install NOVA on a user's server as part of repository development unless explicitly authorized.
 - Do not commit secrets, tokens, credentials, private keys, real environment files, or host-specific private data.
