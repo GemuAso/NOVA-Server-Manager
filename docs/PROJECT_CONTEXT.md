@@ -320,3 +320,13 @@ Aplicar obligatoriamente `docs/DOCUMENTATION_STANDARDS.md`. Actualizar este cont
 - Limpieza y seguridad: entorno ubicado en `/tmp` y eliminado mediante `trap`; no se utilizó `sudo`, no se instaló NOVA, no se modificó Python global ni se crearon usuarios, servicios o directorios persistentes.
 - Alcance: prueba el runtime privado CPython 3.12.16 y el conjunto actual de dependencias en Mint 22.3 x86_64. No demuestra instalación offline porque pip mostró paquetes en caché; tampoco valida hashes de wheels, el paquete NOVA, ARM64, Python 3.11 ni Ubuntu Server 24.04.
 - Siguiente paso: preparar un conjunto local de wheels con hashes y probar instalación con `--no-index --find-links` en un entorno temporal sin acceso a índices; después construir y probar el paquete autónomo `.tar.gz`.
+
+
+**Prueba de instalación desde wheelhouse local — 2026-12-04**
+- Entorno: Linux Mint 22.3 x86_64; CPython privado 3.12.16 de Python Build Standalone (release 20261201).
+- Procedimiento reportado por el usuario: descarga y verificación SHA-256 del runtime; descarga de las dependencias fijadas a un wheelhouse local (14 archivos .whl); creación de un segundo entorno virtual independiente; instalación mediante PIP_NO_INDEX=1, --no-index y --find-links apuntando al wheelhouse.
+- Resultado: PASS para instalación desde artefactos locales sin consultar índices. Se instalaron FastAPI 0.165.1, Uvicorn 0.55.0 y las dependencias transitivas; pip check respondió No broken requirements found; FastAPI, Uvicorn, Pydantic y Pydantic Core se importaron correctamente.
+- Precisión del alcance: la fase de descarga del runtime y los wheels se ejecutó con conexión disponible y pip informó uso de caché. La prueba demuestra que la instalación desde el wheelhouse no consulta índices, pero no demuestra aislamiento físico de red ni una instalación completa del paquete NOVA.
+- Integridad: se calcularon SHA-256 para los 14 wheels como inventario temporal; esos hashes todavía no están anclados en un lock/manifiesto obligatorio. No considerar esto una verificación criptográfica reproducible de los wheels.
+- Limpieza: todo se ejecutó bajo /tmp y el trap eliminó los temporales. No se usó sudo, no se instaló NOVA ni se modificó Python global, usuarios, servicios o directorios persistentes.
+- Próximo paso: generar un lock/manifiesto con hashes obligatorios y verificar la instalación local con validación de hashes; después integrar runtime, aplicación, wheels e instalador en el .tar.gz autónomo de GitHub Releases.
