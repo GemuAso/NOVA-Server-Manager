@@ -16,7 +16,8 @@ La detección puede reconocer otros sistemas, pero eso no implica compatibilidad
 - Manifiesto inicial: `requirements.txt`.
 - FastAPI y Uvicorn están fijados a versiones concretas.
 - SQLite utiliza `sqlite3`, incluido en Python; no requiere paquete externo.
-- El lockfile transitivo y los paquetes offline aún están pendientes.
+- `requirements-lock.txt` registra versiones transitivas observadas en Mint 22.3 / Python 3.12.3; aún faltan hashes y validación multiplataforma.
+- La instalación temporal de dependencias y `pip check` pasaron en ese entorno; la instalación offline sigue pendiente.
 
 ## Estado
 Versión 0.1.0-dev.1 — etapa de estructura y detección del sistema.
