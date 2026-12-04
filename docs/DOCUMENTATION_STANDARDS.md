@@ -104,11 +104,35 @@ Al cerrar una sesión o hito:
 La documentación debe permitir que otra persona o asistente retome el trabajo sin depender del historial de chat.
 
 
-## 8. Regla de avance según resultados de pruebas
+## 8. Puerta obligatoria de pruebas y autorización para continuar
 
-- Registrar los resultados significativos de pruebas tanto si son satisfactorios como si no lo son. Un resultado satisfactorio no se deja únicamente en el chat: se incorpora al documento de contexto y, cuando corresponda, al roadmap y al diseño técnico.
-- Registrar siempre fecha, componente/commit, plataforma y arquitectura, procedimiento, estado (PASS, FAIL, INCONCLUSIVE o BLOCKED), alcance, limitaciones e incidencias, conforme a la sección 4.
-- Si el resultado es FAIL, INCONCLUSIVE o BLOCKED, detener el avance de la tarea o línea de trabajo afectada. Presentar al usuario el hallazgo y preguntarle explícitamente si desea continuar investigando/corrigiendo o dejar el trabajo hasta ese punto.
-- No continuar con cambios que dependan del resultado fallido o no concluyente hasta recibir esa decisión. Se pueden realizar únicamente acciones de diagnóstico necesarias para explicar el bloqueo si el usuario autoriza continuar.
-- Documentar también la decisión del usuario y el estado en que queda la tarea. No convertir un fallo en PASS por una repetición no equivalente; cada repetición debe conservar su propio alcance y resultado.
-- Una prueba PASS solo acredita el alcance ejecutado; no permite marcar como validado un componente o plataforma completa si quedan criterios de aceptación pendientes.
+Esta regla es obligatoria para asistentes, desarrolladores y CI cuando una prueba determine el siguiente paso del proyecto. No es una recomendación opcional.
+
+### 8.1 Antes de ejecutar
+
+Antes de una prueba significativa, comunicar o registrar:
+1. Hipótesis/requisito que se desea comprobar.
+2. Criterio de aceptación observable (qué evidencia exacta cuenta como PASS).
+3. Plataforma, versión, arquitectura y condiciones relevantes.
+4. Procedimiento/comando reproducible y alcance.
+5. Resultado esperado y riesgos/efectos secundarios.
+
+No ampliar el alcance de una prueba después de ejecutarla para declarar cubiertos criterios que no se probaron.
+
+### 8.2 Decisión posterior obligatoria
+
+| Resultado | Acción obligatoria |
+|---|---|
+| PASS | Registrar evidencia, alcance y limitaciones. Actualizar contexto/roadmap/diseño según corresponda. Continuar con el siguiente paso planificado si sus demás prerrequisitos están satisfechos. |
+| FAIL | Registrar error y evidencia. Detener inmediatamente la línea afectada y preguntar al usuario si desea continuar investigando/corrigiendo o dejar el trabajo hasta ese punto. |
+| INCONCLUSIVE | Registrar qué impidió concluir. Detener la línea afectada y preguntar al usuario si desea continuar o dejarla hasta ese punto. |
+| BLOCKED | Registrar la condición bloqueante. No sustituirla por una prueba no equivalente ni avanzar con trabajo dependiente. Preguntar al usuario cómo proceder. |
+
+### 8.3 Reglas de continuidad
+
+- Ante FAIL, INCONCLUSIVE o BLOCKED, no ejecutar más pruebas de esa línea ni implementar cambios dependientes hasta que el usuario autorice continuar. Se permite completar la documentación del resultado y explicar la pregunta de decisión.
+- Si el usuario autoriza continuar, el siguiente paso debe ser diagnóstico o corrección dirigido al fallo; definir nuevos criterios de aceptación antes de repetir la prueba.
+- Cada repetición constituye un registro independiente. Conservar el historial de intentos fallidos aunque una prueba posterior resulte PASS.
+- Registrar la decisión del usuario (continuar/dejar en pausa) y el estado resultante.
+- Un PASS acredita únicamente el criterio, commit, plataforma y alcance probados; no certifica automáticamente el producto completo ni otras arquitecturas.
+- Los comandos rutinarios de lectura que no evalúan un requisito ni cambian una decisión no necesitan registro individual. Los resultados de pruebas significativas sí se registran siempre, sean satisfactorios o no.
