@@ -175,20 +175,22 @@ Estado de implementación:
 - No hay todavía aplicación FastAPI, frontend, base SQLite operativa, helper privilegiado ni instalador de producción.
 - No se ha instalado NOVA en ningún servidor.
 - No se han validado todavía los objetivos Ubuntu Server 24.04 ni Linux Mint 22.x mediante pruebas de aceptación.
-- No declarar el detector probado hasta ejecutar y revisar su salida en los sistemas objetivo.
-- Se añadió detección informativa de escritorio instalado y sesión gráfica actual; este cambio está publicado pero **pendiente de ejecutar en el host**.
-- Se corrigió la evaluación de versión objetivo para que una distribución/release no coincidente no provoque una salida prematura por `set -e`.
-- La salida anterior del 2026-12-04 corresponde a la versión previa del detector; repetir `--check` después de actualizar el clon para validar los cambios nuevos.
+- La prueba reportada el 2026-12-04 ejecutó `bash -n installer/detect_system.sh` sin errores y `bash install.sh --check` hasta resultado completado. El diagnóstico general queda **probado en Linux Mint 22.3 x86_64 para el alcance de preflight**, no validado como instalador ni como compatibilidad completa.
+- La detección de escritorio en esa ejecución fue inconclusa por discrepancia con el entorno gráfico conocido; se corrigió el criterio y falta repetir la prueba con el último commit.
+- Se añadió detección informativa de escritorio instalado y sesión gráfica actual. En la prueba repetida, el detector informó `Escritorio instalado: no` y `Sesión gráfica actual: no`; el usuario indicó previamente que el host tiene entorno gráfico. Por tanto, el resultado de detección de escritorio se clasifica como **INCONCLUSIVE / posible falso negativo**, no como servidor headless validado.
+- Se publicó una mejora para reconocer paquetes de sesión y archivos .desktop de X11/Wayland; está **implementada, pendiente de prueba** en el host.
+- La evaluación de versiones objetivo usa condicionales explícitos compatibles con `set -e`.
 
 
-### Registro de validación — 2026-12-04
+### Registro de pruebas — 2026-12-04
 
 - Entorno: Linux Mint 22.3, `linuxmint`, arquitectura `x86_64`, kernel `7.0.0-43-generic`.
 - Ejecución reportada: `bash install.sh --check`.
-- Resultado observado: diagnóstico completado correctamente, sin cambios en el sistema.
+- Resultado observado: `bash -n installer/detect_system.sh` sin salida ni error; `bash install.sh --check` terminó con `RESULTADO: diagnóstico completado. No se realizaron cambios.`; `git status` mostró árbol limpio y rama sincronizada con origin/main.
+- Clasificación: PASS para sintaxis Bash y ejecución del diagnóstico preliminar; INCONCLUSIVE para detección desktop/headless, porque reportó que no había escritorio instalado ni sesión gráfica, discrepando con el contexto conocido del equipo.
 - Detectó systemd y Python 3.12.3; detectó como disponibles NetworkManager, Netplan, Docker, Tailscale, nftables, iproute2 y Git.
 - Alcance de esta validación: **solo ejecución del diagnóstico preliminar en este entorno**. No certifica instalación, funcionamiento de módulos, rollback de red ni compatibilidad completa.
-- Pendiente: validación en Ubuntu Server 24.04 headless; auditoría del detector (incluida la identificación desktop/headless y el tratamiento explícito de distribuciones fuera de la matriz).
+- Pendiente: repetir el diagnóstico después del commit de mejora de detección desktop; validar en Ubuntu Server 24.04 headless; añadir pruebas automatizadas de casos Mint/Ubuntu y releases fuera de matriz.
 
 ## 8. Hoja de ruta
 
@@ -235,4 +237,4 @@ Si el trabajo continúa desde un clon local, comprobar también `git status` y `
 
 ## 12. Mantenimiento de este documento
 
-Actualizar este contexto cuando cambien decisiones de producto, arquitectura, seguridad, compatibilidad, estado de implementación o criterios de aceptación. Registrar siempre si algo está **propuesto**, **aprobado**, **implementado** o **validado**, y en qué plataforma. No incorporar secretos ni información privada del servidor.
+Aplicar obligatoriamente `docs/DOCUMENTATION_STANDARDS.md`. Actualizar este contexto cuando cambien decisiones de producto, arquitectura, seguridad, compatibilidad, estado de implementación, resultados de pruebas o criterios de aceptación. Registrar siempre estado, plataforma, alcance y limitaciones. No incorporar secretos ni información privada del servidor.
