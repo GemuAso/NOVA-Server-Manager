@@ -178,6 +178,16 @@ Estado de implementación:
 - No declarar el detector probado hasta ejecutar y revisar su salida en los sistemas objetivo.
 - La detección explícita de entorno desktop/headless y la revisión de robustez del script deben considerarse pendientes de auditoría.
 
+
+### Registro de validación — 2026-12-04
+
+- Entorno: Linux Mint 22.3, `linuxmint`, arquitectura `x86_64`, kernel `7.0.0-43-generic`.
+- Ejecución reportada: `bash install.sh --check`.
+- Resultado observado: diagnóstico completado correctamente, sin cambios en el sistema.
+- Detectó systemd y Python 3.12.3; detectó como disponibles NetworkManager, Netplan, Docker, Tailscale, nftables, iproute2 y Git.
+- Alcance de esta validación: **solo ejecución del diagnóstico preliminar en este entorno**. No certifica instalación, funcionamiento de módulos, rollback de red ni compatibilidad completa.
+- Pendiente: validación en Ubuntu Server 24.04 headless; auditoría del detector (incluida la identificación desktop/headless y el tratamiento explícito de distribuciones fuera de la matriz).
+
 ## 8. Hoja de ruta
 
 1. **Etapa 0 — repositorio y detección:** estructura y diagnóstico read-only; validar el detector y documentar resultados en los dos sistemas objetivo.
