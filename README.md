@@ -28,3 +28,13 @@ No requiere sudo.
 - El mismo instalador funcionará desde Git o desde un paquete de lanzamiento.
 
 Licencia MIT. Consulta LICENSE.
+
+
+## Contexto para asistentes de IA y continuidad del proyecto
+
+- `AGENTS.md`: instrucciones que debe seguir un asistente de IA al trabajar en este repositorio.
+- `docs/PROJECT_CONTEXT.md`: contexto maestro, decisiones aprobadas, arquitectura prevista, estado real, criterios de aceptación y guía para retomar el trabajo.
+- `docs/ROADMAP.md`: etapas y tareas pendientes.
+- `docs/INSTALLER_DESIGN.md`: criterios específicos del instalador.
+
+Antes de continuar el desarrollo en una sesión nueva, leer `AGENTS.md` y `docs/PROJECT_CONTEXT.md`. Después contrastar lo documentado con el código, el historial y las pruebas reales.
