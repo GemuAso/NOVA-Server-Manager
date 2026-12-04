@@ -1,0 +1,226 @@
+# NOVA Server Manager — Contexto maestro del proyecto
+
+> Documento de continuidad para desarrolladores y asistentes de IA. Debe mantenerse actualizado junto con el código. Distingue siempre entre decisiones aprobadas, trabajo planificado e implementación realmente verificada.
+
+## 1. Identidad y propósito
+
+**NOVA Server Manager** es un administrador modular de servidores Linux, con instalación desde terminal y operación mediante una interfaz web ligera. Debe poder instalarse y administrarse en servidores sin entorno gráfico (headless), desde otro equipo de la red.
+
+El objetivo es ofrecer una consola central para descubrir, registrar y administrar servicios del servidor, gestionar conectividad de red, consultar métricas y logs, y realizar respaldos, actualizaciones y recuperaciones controladas.
+
+- Repositorio: https://github.com/GemuAso/NOVA-Server-Manager
+- Rama principal: `main`
+- Licencia: MIT
+- Versión actual declarada: `0.1.0-dev.1`
+- Idioma principal de interfaz/documentación para el usuario: español.
+- Estado: fase inicial de repositorio e identificación del sistema; NOVA todavía no es un producto instalable/operativo.
+
+## 2. Objetivos de plataforma y portabilidad
+
+Plataformas objetivo iniciales:
+- Ubuntu Server 24.04 LTS.
+- Linux Mint 22.x.
+
+Arquitecturas objetivo iniciales:
+- x86_64.
+- ARM64/aarch64.
+
+Estos objetivos no equivalen a compatibilidad certificada: cada plataforma/arquitectura debe probarse antes de declararla validada. No ampliar la matriz oficialmente soportada sin pruebas.
+
+Principios:
+- No exigir escritorio, monitor, teclado ni sesión gráfica.
+- No imponer requisitos de CPU, RAM, fabricante o modelo de hardware sin una necesidad demostrada.
+- Detectar capacidades reales del sistema en tiempo de ejecución.
+- No asumir nombres de interfaces, direcciones IP, subredes, gateways ni topologías concretas.
+- Docker, Tailscale, NetworkManager, Netplan, systemd-networkd, nftables y otras integraciones son opcionales. Su ausencia no debe impedir instalar el núcleo de NOVA.
+- El uso cotidiano debe poder continuar offline después de descargar/instalar los componentes requeridos.
+- GitHub es el origen del código; Git no debe ser requisito del servidor final. Los releases deberán ser paquetes autocontenidos en lo posible.
+
+## 3. Filosofía operativa y límites de seguridad
+
+- LAN-first: acceso desde la red local y, cuando corresponda, acceso remoto privado mediante Tailscale.
+- No abrir puertos en el router ni exponer NOVA a Internet por defecto.
+- No usar Tailscale Serve, Funnel, MagicDNS ni dominios como requisito. El acceso directo por IP debe ser posible.
+- Nunca alterar configuraciones existentes de red, firewall, Docker, systemd o aplicaciones sin autorización explícita.
+- Toda operación sensible debe ser visible, explicable, autorizada y auditable.
+- NOVA no debe ser una dependencia de los servicios que administra. Si NOVA se detiene o falla, los servicios administrados deben seguir funcionando de forma independiente.
+- Aplicar mínimo privilegio: proceso web/API sin privilegios y ayudante privilegiado separado, limitado a acciones permitidas mediante socket Unix/lista blanca.
+- Autenticación obligatoria para acceder al panel; autorización diferenciada para acciones críticas.
+- No almacenar secretos en texto plano ni incorporarlos al repositorio.
+- Separar descubrimiento de registro: detectar un servicio no significa que NOVA tenga autorización para administrarlo.
+- No realizar actualizaciones, eliminaciones, restauraciones ni cambios de configuración automáticos sin aprobación.
+
+## 4. Arquitectura prevista
+
+Arquitectura objetivo, todavía sujeta a implementación y validación:
+- Instalación nativa en el sistema, por ejemplo bajo `/opt/nova`; no usar Docker para alojar el núcleo de NOVA, para evitar dependencia circular.
+- Backend: Python + FastAPI.
+- Persistencia inicial: SQLite, con migraciones.
+- Frontend web ligero.
+- Integración con systemd para el ciclo de vida de NOVA.
+- Usuario de sistema no privilegiado para ejecutar la aplicación.
+- Helper privilegiado independiente y de alcance limitado para operaciones administrativas.
+- Puerto web predeterminado propuesto: 8765, configurable.
+- Instalador de terminal en Bash.
+- Instalación idempotente y desinstalación segura.
+- La caída o reinicio de NOVA no debe reiniciar ni detener servicios administrados.
+
+No presentar estos elementos como implementados hasta que existan en el repositorio y hayan sido verificados.
+
+## 5. Módulos funcionales previstos
+
+### 5.1 Panel general
+- Estado general del host, CPU, memoria, almacenamiento y red.
+- Estado de servicios registrados.
+- Alertas y eventos.
+- Accesos a logs, respaldos y operaciones recientes.
+
+### 5.2 Servicios y aplicaciones
+Adaptadores iniciales:
+- Docker.
+- Docker Compose.
+- systemd.
+
+Podman puede evaluarse como integración futura.
+
+Capacidades:
+- Descubrir servicios existentes sin registrarlos automáticamente.
+- Importar un proyecto Compose desde una ruta existente.
+- Registrar contenedores existentes.
+- Descubrir unidades systemd y permitir seleccionar cuáles administrar.
+- Ficha común por servicio: ID interno, nombre, tipo, identificador externo, estado, política de inicio, acceso, logs y operaciones.
+- Diferenciar estado actual de política de arranque.
+- Para Docker, contemplar políticas `no`, `always`, `unless-stopped` y `on-failure`.
+- Advertir que cambios en Compose pueden recrear contenedores.
+- Antes de actualizar una imagen: consultar, informar, pedir aprobación, respaldar Compose/env/deployment, descargar y recrear conservando volúmenes, verificar healthcheck y ofrecer rollback.
+- No prometer rollback offline si la imagen anterior no está disponible localmente o en un respaldo accesible.
+
+Docker no es requisito para instalar ni ejecutar el núcleo de NOVA.
+
+### 5.3 Red
+Sección principal con:
+- Wi-Fi: redes disponibles, conexión, perfiles, contraseña, DHCP/IP estática, prefijo/máscara, gateway, DNS, señal, estado y eliminación de perfiles.
+- Ethernet: DHCP/IP estática, prefijo/máscara, gateway, DNS, estado de enlace, reinicio y diagnóstico.
+- Diagnóstico: interfaces, direcciones, rutas, gateway, DNS y conectividad.
+- Detección de solapamientos y conflictos de rutas/subredes.
+- Abstracción por backend: NetworkManager cuando esté instalado; Netplan/systemd-networkd u otro backend compatible según el sistema.
+- No exigir que todas las herramientas estén instaladas; detectar en tiempo de ejecución.
+- No aplicar cambios de red sin autorización.
+
+**Recuperación de cambios de red:** antes de aplicar una modificación potencialmente disruptiva, guardar la configuración anterior y preparar un rollback temporal independiente del backend web de NOVA y de Tailscale (por ejemplo, unidad/timer systemd). Si no se confirma que la conectividad se conserva dentro del plazo, restaurar automáticamente. Debe existir recuperación por consola/SSH. No depender de polling permanente.
+
+### 5.4 Docker y Tailscale: requisito de conectividad
+Problema que el diseño debe resolver: publicar un puerto Docker directamente sobre una IP Tailscale puede impedir que el contenedor arranque cuando Tailscale está apagado, porque esa IP no existe en ese momento.
+
+Resultado requerido:
+- Los servicios deben iniciar y funcionar por LAN con Tailscale apagado.
+- Con Tailscale activo, deben poder ser accesibles por la IP Tailscale directa cuando esa sea la configuración autorizada.
+- No fijar IP Tailscale dinámica en Compose ni depender de que Tailscale esté activo para iniciar Docker.
+- Evaluar publicación en interfaces adecuadas y filtrado mediante firewall compatible con Docker (por ejemplo DOCKER-USER/nftables, según backend real).
+- No asumir que reglas UFW por sí solas protegen puertos publicados por Docker; validar el camino real del tráfico.
+- No abrir acceso WAN ni modificar el router.
+- Probar Tailscale apagado/encendido, reinicio de Docker y reinicio del host.
+- Descubrir la IP Tailscale dinámicamente; Tailscale es opcional.
+
+### 5.5 Respaldos, restauración, logs y actualizaciones
+- Retención predeterminada propuesta: 30 días, configurable (por ejemplo 60, 90, 180).
+- Retención de logs predeterminada propuesta: 30 días, configurable.
+- Separar respaldos de configuración (Compose/env/puertos/policies), deployment (imagen/digest/config runtime), configuración del sistema y datos voluminosos de aplicaciones (por ejemplo bibliotecas multimedia).
+- Registrar fecha, servicio, versión anterior/nueva, tamaño, expiración, estado y posibilidad de rollback.
+- Verificar espacio disponible antes de respaldar.
+- Restauración: respaldar primero el estado actual, restaurar configuración, recrear cuando aplique y comprobar healthcheck.
+- Integrar, cuando estén disponibles, logs de NOVA, Docker, journald, NetworkManager, Tailscale y aplicaciones.
+- Preferir mecanismos nativos como logrotate, journald y rotación de logs Docker. No presentar rotación por tamaño/cantidad como retención exacta en días.
+- Actualizaciones siempre bajo aprobación explícita.
+
+### 5.6 Seguridad y roles
+- Inicio de sesión obligatorio.
+- Roles/permisos diferenciados para consulta, start/stop, red/firewall, actualización/restauración/eliminación.
+- Confirmación reforzada para operaciones críticas.
+- Registro de auditoría.
+- Gestión segura de sesiones y secretos.
+- Configuración de firewall reversible y con recuperación.
+- Eliminar servicios solo con confirmación explícita y mostrando consecuencias.
+
+## 6. Instalador y distribución
+
+- Instalación desde terminal, compatible con servidor headless.
+- Un punto de entrada `install.sh` para clon Git durante desarrollo y paquetes de release.
+- El instalador final no debe requerir Git en el host.
+- Preparar dependencias offline por distribución y arquitectura; un tarball del código por sí solo no garantiza instalación offline.
+- Detectar distribución, versión, arquitectura, init, Python y capacidades opcionales.
+- No instalar paquetes ni modificar el sistema durante la fase de diagnóstico.
+- Instalación idempotente: volver a ejecutar no debe duplicar usuarios, servicios ni configuraciones.
+- Desinstalación segura: explicar qué se elimina y preservar datos/configuración por defecto salvo instrucción contraria.
+- No sobrescribir configuraciones preexistentes.
+- Las operaciones privilegiadas futuras deben ser explícitas, auditables y limitadas.
+
+## 7. Estado real del repositorio
+
+Archivos iniciales creados en `main`:
+- `README.md`
+- `.gitignore`
+- `LICENSE`
+- `VERSION`
+- `install.sh`
+- `installer/detect_system.sh`
+- `docs/ROADMAP.md`
+- `docs/INSTALLER_DESIGN.md`
+
+Estado de implementación:
+- Existe un instalador preliminar con `--check` y `--help`.
+- El detector intenta identificar distribución, versión, arquitectura, systemd y capacidades opcionales.
+- La etapa actual es de solo lectura: no instala paquetes, no crea usuarios ni servicios, y no cambia red, firewall, Docker o servicios.
+- La estructura inicial y los documentos existen en GitHub.
+- No hay todavía aplicación FastAPI, frontend, base SQLite operativa, helper privilegiado ni instalador de producción.
+- No se ha instalado NOVA en ningún servidor.
+- No se han validado todavía los objetivos Ubuntu Server 24.04 ni Linux Mint 22.x mediante pruebas de aceptación.
+- No declarar el detector probado hasta ejecutar y revisar su salida en los sistemas objetivo.
+- La detección explícita de entorno desktop/headless y la revisión de robustez del script deben considerarse pendientes de auditoría.
+
+## 8. Hoja de ruta
+
+1. **Etapa 0 — repositorio y detección:** estructura y diagnóstico read-only; validar el detector y documentar resultados en los dos sistemas objetivo.
+2. **Etapa 1 — instalador base:** runtime/dependencias, estrategia offline, usuario no privilegiado, directorios, unidad systemd endurecida, idempotencia y desinstalación segura.
+3. **Etapa 2 — aplicación base:** FastAPI, SQLite/migraciones, alta segura del administrador y puerto configurable.
+4. **Etapas siguientes:** gestión Docker/Compose/systemd, módulo de red con rollback, Tailscale/firewall, métricas, logs, respaldos, actualizaciones, restauración y dashboard.
+
+La hoja de ruta detallada y sus checks están en `docs/ROADMAP.md`.
+
+## 9. Primer entorno de validación
+
+El primer entorno previsto para pruebas es un equipo con Linux Mint 22.x y Docker ya instalado. Se usará como entorno de desarrollo/validación, no como molde de hardware para el producto.
+
+Reglas:
+- No instalar NOVA ni modificar servicios/red/firewall del equipo durante la etapa de definición y diagnóstico.
+- El usuario ejecuta comandos en terminal y comparte resultados.
+- Comenzar con pruebas de solo lectura.
+- Antes de cualquier operación privilegiada o cambio persistente, explicar exactamente qué cambia, riesgos, recuperación y solicitar autorización.
+- Más adelante se requiere validar también en una instalación limpia de Ubuntu Server 24.04 headless.
+
+No incluir direcciones IP, SSID, credenciales ni datos privados del host en documentación pública.
+
+## 10. Criterios de aceptación esenciales
+
+- Instalar y operar en Mint 22.x y Ubuntu Server 24.04 headless.
+- NOVA detenido/no disponible no afecta Jellyfin, Docker ni unidades systemd administradas.
+- Docker y servicios LAN funcionan con Tailscale apagado; acceso Tailscale directo funciona cuando está activo.
+- Cambios de IP fallidos ejecutan rollback sin depender de NOVA o Tailscale.
+- Wi-Fi y Ethernet permiten perfiles y configuración DHCP/estática con recuperación.
+- NOVA no deshabilita ni altera autostart de servicios sin autorización.
+- Actualizaciones fallidas permiten rollback cuando el artefacto anterior está disponible.
+- Retención de logs y respaldos respeta la política configurada.
+- Recuperación administrativa por SSH/consola sigue disponible.
+- No hay exposición WAN por defecto ni dependencia de cambios del router.
+
+## 11. Cómo retomar el trabajo en una conversación nueva
+
+Dar acceso al repositorio y usar una instrucción como:
+
+> Valida el repositorio https://github.com/GemuAso/NOVA-Server-Manager. Lee primero AGENTS.md y después docs/PROJECT_CONTEXT.md, docs/ROADMAP.md y docs/INSTALLER_DESIGN.md. Inspecciona la rama main, el árbol de archivos, el estado real del código y el historial reciente. Distingue decisiones aprobadas, funciones implementadas y pruebas realmente ejecutadas. No asumas que el contenido de los documentos está implementado. No modifiques ni instales nada todavía. Entrégame un informe de estado, pendientes, riesgos y el siguiente paso recomendado.
+
+Si el trabajo continúa desde un clon local, comprobar también `git status` y `git log -5 --oneline`: puede haber cambios locales no publicados que una sesión nueva o un clon limpio no verá.
+
+## 12. Mantenimiento de este documento
+
+Actualizar este contexto cuando cambien decisiones de producto, arquitectura, seguridad, compatibilidad, estado de implementación o criterios de aceptación. Registrar siempre si algo está **propuesto**, **aprobado**, **implementado** o **validado**, y en qué plataforma. No incorporar secretos ni información privada del servidor.
