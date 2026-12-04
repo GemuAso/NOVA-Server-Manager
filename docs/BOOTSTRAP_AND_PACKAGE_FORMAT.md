@@ -1,0 +1,209 @@
+# Bootstrap confiable y formato del paquete NOVA
+
+**Estado:** diseño en desarrollo.  
+**Fecha:** 2026-12-04.  
+**Alcance:** especificación previa a la implementación del verificador, el bootstrap y el paquete autónomo.
+
+Este documento define cómo debe comenzar una instalación NOVA sin exigir que el administrador instale herramientas adicionales en el host. No describe una funcionalidad ya implementada.
+
+## 1. Objetivos obligatorios
+
+1. El usuario no instala Python, pip, Git, OpenSSL, compiladores, gestores de paquetes ni dependencias propias de NOVA.
+2. El instalador contiene o transporta temporalmente todas las herramientas que necesita para autenticar el paquete.
+3. La firma digital se verifica antes de extraer o ejecutar cualquier componente del paquete.
+4. El SHA-256 y el tamaño del archivo se contrastan con datos cubiertos por la firma.
+5. El contenido se valida antes de realizar cambios persistentes.
+6. Una vez instalado, el servicio NOVA no depende del bootstrap ni de OpenSSL.
+7. El mismo paquete autenticado se instala tanto desde GitHub Releases como desde un archivo local/offline.
+8. Un fallo de autenticación, integridad, compatibilidad o extracción segura detiene la instalación sin continuar parcialmente.
+
+## 2. Vocabulario y componentes
+
+- **Bootstrap:** punto de entrada pequeño y confiable que el usuario ejecuta. Incluye el instalador inicial, el verificador OpenSSL, la clave pública de confianza y la lógica mínima de comprobación.
+- **Manifiesto:** documento de metadatos del paquete que se firma digitalmente.
+- **Firma detached:** archivo separado que contiene la firma Ed25519 de los bytes exactos del manifiesto.
+- **Paquete NOVA:** archivo autónomo .tar.gz que contiene aplicación, runtime privado, dependencias y recursos de instalación.
+- **Clave de firma:** clave privada mantenida fuera del repositorio y de los equipos de instalación. Nunca se distribuye.
+- **Clave pública anclada:** clave pública incluida en el bootstrap confiable; no se acepta una clave proporcionada únicamente por el paquete que se está verificando.
+
+## 3. Flujo de confianza propuesto
+
+### 3.1 Entrada online
+
+1. El usuario obtiene el bootstrap de un activo versionado de GitHub Releases mediante HTTPS.
+2. El bootstrap contiene una versión de OpenSSL aprobada para el proyecto y la clave pública Ed25519 fijada.
+3. El bootstrap descarga el manifiesto, la firma y el paquete de la misma release.
+4. Verifica la firma del manifiesto con la clave pública incorporada.
+5. Solo si la firma es válida, interpreta el manifiesto y comprueba nombre esperado, producto, versión, objetivo, arquitectura, tamaño y SHA-256 del paquete.
+6. Solo después de superar todas las comprobaciones permite la extracción segura y la instalación.
+
+La autenticidad inicial del propio bootstrap es una frontera distinta de la firma del paquete. En el primer diseño, la descarga HTTPS desde el repositorio oficial de GitHub es el canal de confianza inicial. Esto protege el transporte mediante TLS, pero no protege por sí solo frente a una toma de control de la cuenta o del repositorio. No afirmar que la firma del paquete autentica retroactivamente el bootstrap.
+
+### 3.2 Entrada offline
+
+El usuario dispone localmente de:
+- bootstrap correspondiente a la arquitectura;
+- manifiesto;
+- firma detached;
+- paquete NOVA.
+
+Se ejecuta exactamente el mismo proceso de verificación e instalación que en modo online. No se permite omitir la firma por tratarse de una instalación offline.
+
+La autenticidad del bootstrap offline debe resolverse mediante una huella verificada por un canal independiente o mediante un mecanismo de confianza equivalente, definido antes del release público. Un checksum que se entrega junto al bootstrap por el mismo medio no constituye por sí solo una raíz de confianza independiente.
+
+### 3.3 Límite de confianza
+
+La clave pública no puede provenir únicamente del manifiesto, del paquete ni de otro archivo no autenticado de la misma descarga. Debe residir en el bootstrap previamente confiable. La rotación de claves requiere una transición autenticada por una clave ya confiable o una nueva distribución de bootstrap cuya autenticidad se valide por el mecanismo de confianza inicial.
+
+La firma del manifiesto autentica el paquete descrito por ese manifiesto; no autentica automáticamente el bootstrap que verifica la firma. Esta distinción debe mantenerse en la documentación, mensajes de instalación y modelo de amenazas.
+
+## 4. OpenSSL dentro del bootstrap
+
+### Decisión aprobada
+
+OpenSSL se utiliza exclusivamente para la verificación previa a la instalación. Debe venir incluido dentro del bootstrap, ejecutarse desde un directorio temporal controlado y no instalarse globalmente ni quedar como dependencia del servicio.
+
+El usuario no debe instalar OpenSSL mediante APT, ni reemplazar la versión del sistema. La instalación de NOVA no debe modificar la instalación criptográfica existente del host.
+
+### Estado técnico
+
+El proyecto OpenSSL publica código fuente y recomienda normalmente usar binarios enlazados a bibliotecas compartidas del proveedor/distribución; el upstream no distribuye el toolkit oficial como binarios Linux listos para integrar. Por tanto, NOVA debe evaluar una compilación propia y reproducible por arquitectura, en vez de descargar un ejecutable arbitrario de terceros. Fuentes: https://openssl-library.org/source/ y https://github.com/openssl/openssl/blob/master/README.md.
+
+La serie OpenSSL 3.5 es una rama LTS upstream; la versión concreta debe fijarse en el momento de construir el bootstrap, registrar su procedencia, checksum, licencia y avisos, y mantener una política de actualización de seguridad. No fijar una versión solo por ser la última disponible el día del diseño. Fuente: https://openssl-library.org/source/.
+
+### Estrategia de construcción a evaluar
+
+- Construir OpenSSL desde un tarball oficial de fuente y verificar su firma/checksum upstream antes de compilar.
+- Generar un ejecutable portable/estático separado para x86_64 y ARM64/aarch64.
+- Preferir enlace estático también para las bibliotecas criptográficas y evaluar una libc portable (por ejemplo, build musl) para evitar depender de versiones concretas de glibc.
+- Deshabilitar componentes no necesarios para la verificación, manteniendo únicamente las funciones requeridas y los proveedores criptográficos necesarios.
+- No distribuir módulos externos de proveedores ni configuraciones que hagan que Ed25519 dependa de módulos descargados.
+- Registrar toolchain, opciones de compilación, versión, hashes, SBOM/licencias y resultado de pruebas.
+- Verificar con ldd cuando aplique y con pruebas en los sistemas objetivo; un resultado estático aparente no sustituye las pruebas reales de ejecución.
+
+Esta estrategia es una hipótesis técnica, no una decisión de implementación. OpenSSL upstream documenta que Ed25519 usa firma/verificación pura, sin digest externo, y que pkeyutl opera en modo de una sola pasada. En OpenSSL 3.0, la verificación de Ed25519 requiere -rawin y no debe especificarse -digest. Fuente: https://docs.openssl.org/3.0/man1/openssl-pkeyutl/.
+
+Comando candidato para la prueba de concepto (no usar todavía en producción):
+
+~~~bash
+openssl pkeyutl -verify \
+  -pubin -inkey nova-release-ed25519.pub.pem \
+  -rawin -in manifest.json \
+  -sigfile manifest.sig
+~~~
+
+La prueba de concepto debe confirmar el comportamiento exacto con la versión compilada y con una firma válida, una firma alterada, un manifiesto alterado y una clave incorrecta. El código final debe comprobar el código de salida, no interpretar texto localizado de consola.
+
+## 5. Formato de activos de una release
+
+Propuesta de activos separados:
+
+~~~text
+nova-bootstrap-<version>-linux-x86_64.tar.gz
+nova-bootstrap-<version>-linux-aarch64.tar.gz
+nova-manifest-<version>-<target>-<arch>.json
+nova-manifest-<version>-<target>-<arch>.sig
+nova-<version>-<target>-<arch>.tar.gz
+~~~
+
+La release solo publica las arquitecturas y plataformas cuyos activos hayan superado sus pruebas. El paquete .tar.gz no contiene su propia firma como fuente de confianza; manifiesto y firma son activos externos para evitar referencias circulares.
+
+El bootstrap contiene, como mínimo:
+
+~~~text
+bootstrap/
+  bin/nova-installer
+  bin/openssl
+  trust/release-ed25519.pub.pem
+  LICENSES/
+~~~
+
+El layout es conceptual y puede cambiar durante la implementación, sin cambiar los invariantes de seguridad.
+
+## 6. Manifiesto firmado
+
+El manifiesto será UTF-8 y tendrá un esquema versionado. La firma cubre los bytes exactos del archivo, incluidos espacios y saltos de línea. El verificador no debe parsear y volver a serializar el JSON antes de verificarlo.
+
+Campos mínimos propuestos:
+
+- schema_version: versión del esquema.
+- product: identificador fijo nova-server-manager.
+- release_version: versión NOVA exacta.
+- target_id: identificador cerrado de plataforma/base compatible.
+- architecture: x86_64 o aarch64.
+- artifact: nombre exacto del paquete.
+- artifact_size: tamaño exacto en bytes.
+- artifact_sha256: SHA-256 hexadecimal del paquete.
+- runtime: nombre, versión y variante del runtime privado.
+- bootstrap_min_version: versión mínima del bootstrap.
+- key_id: identificador de la clave que firmó el manifiesto.
+
+El esquema final debe rechazar campos obligatorios ausentes, tipos incorrectos, valores duplicados ambiguos, versiones no soportadas, objetivos no coincidentes, nombres de archivo inesperados y valores fuera de límites. La lista de claves autorizadas se resuelve en el bootstrap, nunca en el paquete.
+
+## 7. Secuencia obligatoria de verificación
+
+1. Validar argumentos, arquitectura y formato básico de los activos sin ejecutar su contenido.
+2. Validar que el bootstrap y su verificador corresponden a una versión admitida.
+3. Verificar la firma Ed25519 sobre los bytes exactos del manifiesto.
+4. Solo después de una firma válida, analizar y validar el esquema del manifiesto.
+5. Comparar producto, versión, objetivo, arquitectura y nombre esperado con la solicitud de instalación.
+6. Verificar tamaño y SHA-256 del paquete con el OpenSSL incluido.
+7. Validar la estructura TAR antes de extraer.
+8. Extraer a un directorio temporal aislado y validar permisos/propietarios y hashes internos si el manifiesto los incorpora.
+9. Ejecutar el instalador del paquete únicamente después de superar todas las comprobaciones.
+10. Aplicar cambios persistentes de forma idempotente, auditable y con recuperación ante fallo.
+
+Ante cualquier error, abortar sin ejecutar contenido del paquete. El directorio temporal se elimina de forma segura. No borrar ni sobrescribir instalaciones anteriores durante la fase de validación.
+
+## 8. Extracción segura
+
+La verificación de firma y hash no elimina riesgos de extracción. El extractor debe rechazar, como mínimo:
+
+- rutas absolutas;
+- componentes de ruta .. o escapes del directorio destino;
+- enlaces simbólicos o hard links que escapen del destino;
+- dispositivos, sockets, FIFO y tipos de entrada no requeridos;
+- nombres duplicados o colisiones ambiguas;
+- archivos fuera de los límites de tamaño/cantidad definidos;
+- archivos que intenten escribir fuera del staging.
+
+No extraer directamente sobre /opt/nova. Primero validar y extraer a staging temporal; la promoción al destino final ocurre solo tras validar el contenido completo.
+
+## 9. Política de fallos y resultados de pruebas
+
+Antes de cada prueba se documentarán: hipótesis, criterio de aceptación, procedimiento, plataforma/arquitectura, riesgos y resultado esperado.
+
+- **PASS:** registrar evidencia, alcance y limitaciones; actualizar contexto y roadmap cuando corresponda; continuar al siguiente paso dependiente.
+- **FAIL:** registrar el error y evidencia; detener la línea de trabajo afectada; preguntar al usuario si desea continuar investigando/corrigiendo o dejarla hasta ese punto.
+- **INCONCLUSIVE:** registrar qué impidió concluir; detener la línea afectada y consultar al usuario.
+- **BLOCKED:** registrar la condición bloqueante; no simular ni sustituir la prueba por una prueba no equivalente; consultar al usuario antes de continuar.
+- Cada repetición es un resultado separado. No borrar el registro del intento fallido cuando una repetición posterior pase.
+- No continuar con implementación que dependa de una prueba fallida, inconclusa o bloqueada hasta que el usuario decida continuar.
+
+Esta regla se aplica a pruebas locales, CI, seguridad, compatibilidad, empaquetado, instalación y operación. Los comandos rutinarios de lectura que no constituyan una prueba ni cambien una decisión no necesitan un registro individual.
+
+## 10. Criterios de aceptación antes de un primer release
+
+- [ ] Bootstrap x86_64 autenticable por el canal de confianza documentado.
+- [ ] Bootstrap ARM64 autenticable por el canal de confianza documentado.
+- [ ] OpenSSL portable incluido y sin dependencias no disponibles en cada plataforma objetivo.
+- [ ] Verificación Ed25519 positiva.
+- [ ] Rechazo de firma alterada, manifiesto alterado y clave no autorizada.
+- [ ] Verificación SHA-256 positiva y rechazo de paquete alterado.
+- [ ] Rechazo de manifiesto con producto/versión/arquitectura/target incorrectos.
+- [ ] Rechazo de TAR malicioso y rutas de escape.
+- [ ] Instalación local offline y online con resultado funcional equivalente.
+- [ ] Ninguna instalación de paquetes del sistema ni modificación del OpenSSL del host.
+- [ ] Servicio instalado arranca sin invocar OpenSSL ni el bootstrap.
+- [ ] Pruebas en Linux Mint 22.x y Ubuntu Server 24.04, x86_64; ARM64 se certifica solo con hardware/VM representativo y pruebas ejecutadas.
+- [ ] Documentación y release notes reflejan exactamente los resultados obtenidos.
+
+## 11. Pendientes que requieren resolución antes de implementar
+
+1. Definir cómo se autentica inicialmente el bootstrap, especialmente para instalaciones offline, y documentar el canal alternativo de verificación de huella.
+2. Construir una prueba de concepto de OpenSSL portable/estático en x86_64 y ARM64; confirmar dependencias reales y tamaño.
+3. Definir la versión OpenSSL exacta y su política de parches.
+4. Cerrar el esquema del manifiesto, codificación de clave pública y formato de firma.
+5. Definir rotación/revocación de claves y versiones mínimas de bootstrap.
+6. Implementar verificación y extracción segura en un entorno temporal.
+7. Ejecutar la matriz de pruebas antes de declarar el formato validado.
