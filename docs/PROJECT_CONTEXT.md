@@ -210,6 +210,8 @@ La hoja de ruta detallada y sus checks están en `docs/ROADMAP.md`.
 
 ## 9. Primer entorno de validación
 
+Orden de validación acordado: continuar primero el desarrollo y las pruebas no destructivas en el entorno actual Linux Mint 22.3. La validación en Ubuntu Server 24.04 headless se pospone para una fase posterior y no bloquea el avance inmediato; seguirá siendo obligatoria antes de declarar validada la matriz inicial de plataformas.
+
 El primer entorno previsto para pruebas es un equipo con Linux Mint 22.x y Docker ya instalado. Se usará como entorno de desarrollo/validación, no como molde de hardware para el producto.
 
 Reglas:
