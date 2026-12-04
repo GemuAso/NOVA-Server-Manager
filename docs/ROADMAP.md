@@ -16,7 +16,8 @@ Aplicar [Estándares de documentación y continuidad](DOCUMENTATION_STANDARDS.md
 Nota de secuencia: por decisión aprobada, continuar primero el desarrollo y las pruebas en Linux Mint 22.3. La prueba en Ubuntu Server 24.04 headless se conserva como requisito de validación posterior y no bloquea el trabajo inmediato.
 
 ## Etapa 1 — base del instalador
-- [ ] Definir runtime Python por plataforma.
+- [ ] Definir runtime Python por plataforma.\n
+- [x] Comprobar creación y aislamiento de un entorno virtual Python en Mint 22.3 (2026-12-04): PASS con Python 3.12.3 y pip 24.0; prueba temporal, sin cambios en el sistema.
 - [ ] Manifiesto de dependencias y estrategia offline.
 - [ ] Usuario de servicio sin privilegios.
 - [ ] Directorios de aplicación, configuración y datos.
