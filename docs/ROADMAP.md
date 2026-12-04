@@ -18,43 +18,28 @@ Aplicar [Estándares de documentación y continuidad](DOCUMENTATION_STANDARDS.md
 
 Nota de secuencia: por decisión aprobada, continuar primero el desarrollo y las pruebas en Linux Mint 22.3. La prueba en Ubuntu Server 24.04 headless se conserva como requisito de validación posterior y no bloquea el trabajo inmediato.
 
-## Etapa 1 — base del instalador
+## Etapa 1 — paquete Debian y distribución APT (arquitectura aprobada 2026-12-04)
 
-**Criterio obligatorio aprobado (2026-12-04):** el usuario ejecuta el instalador sin instalar manualmente Python, pip ni dependencias. NOVA proporciona/descarga su runtime privado Python >=3.11 y las dependencias necesarias; nunca modifica el Python del sistema. La distribución online y offline debe converger en el mismo servicio instalado.
-- [x] Definir runtime mínimo: Python 3.11 o superior (decisión aprobada 2026-12-04).
-- [x] Comprobar creación y aislamiento de un entorno virtual Python en Mint 22.3 (2026-12-04): PASS con Python 3.12.3 y pip 24.0; prueba temporal, sin cambios en el sistema.
-- [x] Crear manifiesto inicial de dependencias directas con versiones fijadas: FastAPI 0.165.1 y Uvicorn 0.55.0 (2026-12-04).
-- [x] Registrar las 14 versiones resueltas en `requirements-lock.txt` tras instalación temporal en Mint 22.3 x86_64 / Python 3.12.3 (2026-12-04); `pip check` PASS.
-- [x] Aprobar distribución autónoma: NOVA proporciona y administra su propio runtime Python >=3.11; no exige Python/pip preinstalados ni modifica Python del sistema (2026-12-04).
-- [x] Aprobar GitHub Releases como canal único y paquete autónomo `.tar.gz` por plataforma/base y arquitectura; instalar desde descarga GitHub o archivo local, sin repositorios APT/PyPI (2026-12-04).
-- [x] Crear especificación inicial de bootstrap y formato de paquete (`docs/BOOTSTRAP_AND_PACKAGE_FORMAT.md`, 2026-12-04): diseño en desarrollo; define cadena de confianza, manifiesto Ed25519, SHA-256, extracción segura y criterios de aceptación.
-- [ ] Resolver autenticidad inicial del bootstrap, en especial verificación offline mediante huella/canal independiente.
-- [ ] Definir esquema final del manifiesto, codificación de clave pública, rotación/revocación y versión mínima de bootstrap.
-- [x] Incorporar scripts y workflow para la prueba de concepto OpenSSL 3.5.10 x86_64 (2026-12-04); sintaxis Bash PASS en copias temporales de los contenidos recuperados de main.
-- [ ] Ejecutar la prueba de concepto OpenSSL 3.5.10 desde fuente oficial en CI x86_64; comprobar firma upstream, SHA-256, enlace estático de libcrypto/libssl, dependencias y pruebas Ed25519/SHA-256. Estado 2026-12-04: BLOCKED, el entorno aislado no pudo resolver github.com y no se observó ejecución de CI. No integrar el binario hasta superar esta prueba.
-- [ ] Repetir el build y las pruebas de forma nativa en ARM64/aarch64; no inferir compatibilidad desde x86_64.
-- [ ] Implementar prueba de concepto de firma Ed25519 y verificación SHA-256, incluyendo casos negativos.
-- [ ] Definir manifiesto firmado, hashes y política de fijación de artefactos para releases. Diseño aprobado: Ed25519 + SHA-256; clave pública anclada en bootstrap confiable.
-- [x] Aprobar OpenSSL incluido en el bootstrap como verificador temporal del instalador (2026-12-04): no se instala en el host ni será dependencia de ejecución de NOVA; build portable/estático, implementación y pruebas siguen pendientes.
-- [x] Probar runtime privado CPython 3.12.16 + dependencias actuales en Mint 22.3 x86_64 (2026-12-04): PASS temporal; no equivale a paquete offline ni valida ARM64.
-- [ ] Construir runtime privado y dependencias versionadas con verificación criptográfica para x86_64 y ARM64.
-- [ ] Implementar modalidad online que descargue automáticamente artefactos oficiales verificados.
-- [ ] Preparar modalidad offline con runtime y dependencias incluidos; verificar que online y offline produzcan la misma instalación.
-- [x] Probar instalación de dependencias desde wheels locales sin consultar índices (`--no-index --find-links`, 2026-12-04): PASS en Mint 22.3 x86_64 con CPython privado 3.12.16; 14 wheels instalados en un segundo entorno virtual y `pip check` PASS. La descarga de artefactos se realizó con conexión disponible; no se probó aislamiento físico de red.
-- [x] Incorporar SHA-256 al lock para los 14 wheels del objetivo CPython 3.12/cp312 Linux x86_64 (2026-12-04).
-- [x] Validar descarga e instalación con `--require-hashes` (2026-12-04): PASS para 14 wheels en CPython 3.12/cp312 Linux x86_64; instalación desde wheelhouse local con `--no-index`, `pip check` e importaciones correctas.
-- [x] Ejecutar prueba negativa de integridad (2026-12-04): PASS; pip rechazó una copia alterada de un wheel por discrepancia de SHA-256.
-- [ ] Validar el lock y runtime en Python 3.11.
-- [ ] Validar dependencias y runtime en ARM64/aarch64.
-- [ ] Validar en Ubuntu Server 24.04 headless.
-- [ ] Construir el paquete autónomo `.tar.gz` de GitHub Release para x86_64.
-- [ ] Probar instalación del paquete desde archivo local en un host de prueba limpio y sin conexión.
-- [ ] Implementar modalidad online que descargue el mismo paquete desde GitHub Releases y verifique su autenticidad.
-- [ ] Verificar que online y offline produzcan la misma instalación.
-- [ ] Usuario de servicio sin privilegios.
-- [ ] Directorios de aplicación, configuración y datos.
-- [ ] Unidad systemd endurecida.
-- [ ] Instalación idempotente y desinstalación segura.
+**Decisión vigente:** sustituye el diseño anterior de paquete autónomo .tar.gz, bootstrap independiente y distribución exclusiva por GitHub Releases. Se conserva el historial y los resultados previos, pero no se trasladan como PASS de la nueva arquitectura.
+
+- [x] Aprobar paquete Debian .deb como unidad de instalación.
+- [x] Aprobar APT como canal online: repositorio estático firmado alojado en GitHub Pages del repositorio actual.
+- [x] Aprobar instalación offline: mismo paquete .deb firmado más bundle completo de dependencias del sistema para cada plataforma/base y arquitectura.
+- [x] Mantener runtime privado CPython 3.12.16 y dependencias Python dentro del paquete NOVA.
+- [x] Crear especificaciones de repositorio APT, paquete Debian y seguridad GitHub.
+- [ ] Definir clave OpenPGP APT, custodia, rotación, revocación y recuperación.
+- [ ] Definir matriz de paquetes: Ubuntu Server 24.04 / Linux Mint 22.x y amd64 / arm64; confirmar compatibilidad real por pruebas.
+- [ ] Implementar construcción reproducible del .deb y scripts Debian idempotentes.
+- [ ] Declarar dependencias del sistema y construir bundle offline completo, con inventario y hashes.
+- [ ] Implementar repositorio APT (pool, Packages, Release, InRelease) y verificar firma/hashes con APT.
+- [ ] Configurar GitHub Pages y publicación desde workflow protegido.
+- [ ] Endurecer repositorio: protección de rama, reglas de tags, permisos mínimos Actions, acciones fijadas por SHA y entornos protegidos.
+- [ ] Implementar instalación mediante sudo apt install nova-server-manager, actualización y eliminación.
+- [ ] Implementar instalación/actualización offline sin WAN, con verificación previa de firma y dependencias.
+- [ ] Probar actualización entre versiones, rollback documentado y preservación de datos/configuración.
+- [ ] Validar primero Mint 22.3 x86_64; después Ubuntu Server 24.04 headless y ARM64 con pruebas independientes.
+
+**Registro heredado:** la validación estricta de hashes de 14 wheels (PASS, Mint 22.3 x86_64 / CPython 3.12) sigue siendo válida para ese conjunto Python y puede reutilizarse dentro del .deb. No valida el paquete Debian, dependencias del sistema, firma APT ni instalación offline completa. La prueba de concepto OpenSSL continúa BLOCKED en su alcance original y queda supersedida como mecanismo de distribución; no se reintentará ni integrará sin una nueva decisión.
 
 ## Etapa 2 — aplicación
 - [ ] FastAPI.
@@ -68,3 +53,19 @@ Nota de secuencia: por decisión aprobada, continuar primero el desarrollo y las
 - [ ] Gestión Wi-Fi y Ethernet con rollback.
 - [ ] Tailscale y firewall.
 - [ ] Logs, respaldos, actualizaciones y rollback.
+
+
+### Plan de prueba en caliente — primer objetivo de validación
+
+- [x] Seleccionar Linux Mint 22.3 x86_64 físico como primer entorno disponible de prueba (2026-12-04); decisión de estrategia, no resultado de compatibilidad del paquete.
+- [x] Definir prueba en caliente por fases con salvaguardas y reversión en `LIVE_SERVER_TEST_PLAN.md`.
+- [ ] Inspeccionar y diseñar el paquete mínimo sin modificar el servidor.
+- [ ] Construir `.deb` amd64 fuera del servidor y validar contenido/scripts/dependencias.
+- [ ] Obtener autorización y realizar inventario de solo lectura del servidor funcional.
+- [ ] Simular APT y revisar impacto; no permitir cambios ajenos a NOVA.
+- [ ] Obtener autorización específica e instalar el `.deb` local.
+- [ ] Validar servicio local en loopback y no interferencia con servicios existentes.
+- [ ] Obtener autorización para retirar el paquete o documentar la decisión de conservarlo.
+- [ ] Repetir comprobaciones de no interferencia y registrar resultado.
+
+No se considera iniciada la prueba por el hecho de haber aprobado el plan. Cada fase es una puerta de autorización y aceptación independiente.
