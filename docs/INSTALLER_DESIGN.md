@@ -80,3 +80,15 @@ Esta decisión sustituye los puntos históricos 24–30 de la primera propuesta 
 11. No afirmar que el canal offline es completo hasta probar en una VM limpia sin WAN que el bundle resuelve dependencias e instala el servicio. Probar también actualización y eliminación offline.
 12. Plataformas y arquitecturas solo se declaran soportadas tras PASS independiente. El lock Python cp312/x86_64 actual no cubre arm64 ni Python 3.11.
 13. No se autoriza aún instalar paquetes en el servidor AMD ni modificar su configuración APT, GitHub Pages o secretos de firma. Primero diseñar, revisar y probar pipeline en CI.
+
+
+## Prueba inicial sobre servidor funcional
+
+La estrategia de primera prueba se define en `LIVE_SERVER_TEST_PLAN.md`. El único entorno disponible inicialmente es el servidor físico Linux Mint 22.3 x86_64, por lo que se hará una prueba en caliente cuidadosamente segmentada. La aprobación del plan no autoriza ejecución en el host.
+
+- Construir el paquete fuera del servidor.
+- Separar diagnóstico de solo lectura, simulación APT, instalación, arranque y desinstalación como fases con autorizaciones explícitas.
+- La instalación no debe actualizar paquetes generales ni modificar servicios ajenos.
+- La primera prueba de servicio será local (127.0.0.1); el acceso LAN/Tailscale se deja para una fase posterior de seguridad y red.
+- Prohibido reiniciar el host, Docker, Jellyfin, GameAP, Tailscale, SSH o alterar red/firewall.
+- En caso de FAIL, INCONCLUSIVE o BLOCKED, detener la línea y pedir decisión al usuario según `DOCUMENTATION_STANDARDS.md`.
