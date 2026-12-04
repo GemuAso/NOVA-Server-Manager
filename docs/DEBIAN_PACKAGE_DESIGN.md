@@ -57,3 +57,17 @@ No afirmar que dpkg -i resuelve dependencias. El bundle debe preparar la clausur
 
 ## Estado
 Diseño aprobado; construcción, scripts, dependencias y pruebas todavía no implementados.
+
+
+## Requisitos adicionales para la primera prueba en caliente
+
+La primera instalación se hará sobre el servidor físico funcional Linux Mint 22.3 x86_64; ver `LIVE_SERVER_TEST_PLAN.md`. El paquete de prueba debe:
+- No ejecutar operaciones sobre Docker, Tailscale, red, firewall ni servicios ajenos a NOVA desde scripts Debian.
+- Mantener el proceso de aplicación sin privilegios.
+- Tener una política de arranque explícita y revisable; la primera prueba funcional debe escuchar solo en 127.0.0.1.
+- No abrir puertos ni alterar reglas de firewall.
+- Usar rutas NOVA dedicadas y fallar de forma segura ante colisiones o datos preexistentes inesperados.
+- Hacer que `remove` preserve configuración/datos; `purge` será una operación separada y nunca automática.
+- No forzar actualizaciones o eliminaciones de paquetes existentes. La simulación APT debe revisarse antes de instalar; si propone cambios ajenos a NOVA, cancelar.
+
+La construcción se hará en CI o entorno aislado, nunca instalando toolchains en el servidor funcional. La primera prueba valida únicamente Mint 22.3 amd64 y el alcance ejecutado; no reemplaza pruebas en VM limpia para certificación amplia ni valida el canal APT/offline completo.
