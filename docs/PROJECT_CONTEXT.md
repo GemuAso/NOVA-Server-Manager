@@ -175,22 +175,29 @@ Estado de implementación:
 - No hay todavía aplicación FastAPI, frontend, base SQLite operativa, helper privilegiado ni instalador de producción.
 - No se ha instalado NOVA en ningún servidor.
 - No se han validado todavía los objetivos Ubuntu Server 24.04 ni Linux Mint 22.x mediante pruebas de aceptación.
-- La prueba reportada el 2026-12-04 ejecutó `bash -n installer/detect_system.sh` sin errores y `bash install.sh --check` hasta resultado completado. El diagnóstico general queda **probado en Linux Mint 22.3 x86_64 para el alcance de preflight**, no validado como instalador ni como compatibilidad completa.
-- La detección de escritorio en esa ejecución fue inconclusa por discrepancia con el entorno gráfico conocido; se corrigió el criterio y falta repetir la prueba con el último commit.
-- Se añadió detección informativa de escritorio instalado y sesión gráfica actual. En la prueba repetida, el detector informó `Escritorio instalado: no` y `Sesión gráfica actual: no`; el usuario indicó previamente que el host tiene entorno gráfico. Por tanto, el resultado de detección de escritorio se clasifica como **INCONCLUSIVE / posible falso negativo**, no como servidor headless validado.
-- Se publicó una mejora para reconocer paquetes de sesión y archivos .desktop de X11/Wayland; está **implementada, pendiente de prueba** en el host.
+- El 2026-12-04 se corrigió un error de sintaxis en la lógica de detección de escritorio (`623608fb5cb6b3a50269d9012feca05e6973335b`). La prueba posterior confirmó que el script se ejecuta correctamente.
+- En la prueba repetida, `Escritorio instalado: yes` y `Sesión gráfica actual: no`. El usuario confirmó que la ejecución se realizó por SSH con la tapa del portátil cerrada. El resultado es coherente: el escritorio está instalado, pero la shell SSH no pertenece a una sesión gráfica activa.
+- El diagnóstico general queda **probado en Linux Mint 22.3 x86_64 para el alcance de preflight**, no validado como instalador ni como compatibilidad completa.
 - La evaluación de versiones objetivo usa condicionales explícitos compatibles con `set -e`.
 
 
 ### Registro de pruebas — 2026-12-04
 
-- Entorno: Linux Mint 22.3, `linuxmint`, arquitectura `x86_64`, kernel `7.0.0-43-generic`.
-- Ejecución reportada: `bash install.sh --check`.
-- Resultado observado: `bash -n installer/detect_system.sh` sin salida ni error; `bash install.sh --check` terminó con `RESULTADO: diagnóstico completado. No se realizaron cambios.`; `git status` mostró árbol limpio y rama sincronizada con origin/main.
-- Clasificación: PASS para sintaxis Bash y ejecución del diagnóstico preliminar; INCONCLUSIVE para detección desktop/headless, porque reportó que no había escritorio instalado ni sesión gráfica, discrepando con el contexto conocido del equipo.
-- Detectó systemd y Python 3.12.3; detectó como disponibles NetworkManager, Netplan, Docker, Tailscale, nftables, iproute2 y Git.
-- Alcance de esta validación: **solo ejecución del diagnóstico preliminar en este entorno**. No certifica instalación, funcionamiento de módulos, rollback de red ni compatibilidad completa.
-- Pendiente: repetir el diagnóstico después del commit de mejora de detección desktop; validar en Ubuntu Server 24.04 headless; añadir pruebas automatizadas de casos Mint/Ubuntu y releases fuera de matriz.
+**Prueba inicial (antes de la corrección):**
+- Entorno: Linux Mint 22.3, arquitectura `x86_64`, kernel `7.0.0-43-generic`; ejecución remota por SSH.
+- Comandos: `bash -n installer/detect_system.sh` y `bash install.sh --check`.
+- Resultado: FAIL por error de sintaxis en el detector. La versión inicial también había producido una detección inconclusa del escritorio.
+- Acción: corregida la estructura del bloque de detección de escritorio y publicada en el commit `623608fb5cb6b3a50269d9012feca05e6973335b`.
+
+**Reprueba posterior a la corrección:**
+- Componente/commit: `installer/detect_system.sh`, commit `623608fb5cb6b3a50269d9012feca05e6973335b`.
+- Entorno: Linux Mint 22.3, arquitectura `x86_64`, kernel `7.0.0-43-generic`, Python 3.12.3; portátil con entorno de escritorio instalado, tapa cerrada y terminal conectada por SSH.
+- Comando reportado: `bash install.sh --check`.
+- Resultado: PASS para ejecución del preflight. El comando terminó con `RESULTADO: diagnóstico completado. No se realizaron cambios.`
+- Detección: escritorio instalado `yes`; sesión gráfica actual `no`; systemd disponible; NetworkManager, Netplan, Docker, Tailscale, nftables, iproute2 y Git disponibles.
+- Interpretación: PASS para distinguir escritorio instalado de sesión gráfica activa en el escenario SSH probado.
+- Alcance: **solo diagnóstico preliminar en este entorno**. No certifica instalación, funcionamiento de módulos, rollback de red ni compatibilidad completa.
+- Pendiente: validar en Ubuntu Server 24.04 headless; añadir pruebas automatizadas de Mint/Ubuntu y releases fuera de matriz.
 
 ## 8. Hoja de ruta
 
