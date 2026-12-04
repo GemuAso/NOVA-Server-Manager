@@ -1,7 +1,9 @@
 # Hoja de ruta
 
 ## Etapa 0 — repositorio y detección
-- [ ] Corregir y probar el preflight para que no busque, ejecute ni requiera Python del host; la comprobación se trasladará al runtime privado del paquete.
+- [x] Eliminar del preflight la búsqueda, ejecución y requisito de Python del host (2026-12-04).
+- [x] Validar sintaxis Bash y ejecutar el preflight con `PATH` sin Python en contenedor de prueba (2026-12-04): PASS para la independencia de Python; el diagnóstico global quedó BLOCKED por ausencia de systemd en ese contenedor.
+- [ ] Repetir la prueba en Linux Mint 22.3 x86_64 con systemd activo y Python fuera de `PATH`.
 - [x] Estructura inicial.
 - [x] Instalador preliminar de terminal.
 - [x] Detección de distribución, versión, arquitectura e init.
