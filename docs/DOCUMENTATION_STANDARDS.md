@@ -136,3 +136,17 @@ No ampliar el alcance de una prueba después de ejecutarla para declarar cubiert
 - Registrar la decisión del usuario (continuar/dejar en pausa) y el estado resultante.
 - Un PASS acredita únicamente el criterio, commit, plataforma y alcance probados; no certifica automáticamente el producto completo ni otras arquitecturas.
 - Los comandos rutinarios de lectura que no evalúan un requisito ni cambian una decisión no necesitan registro individual. Los resultados de pruebas significativas sí se registran siempre, sean satisfactorios o no.
+
+
+## 9. Pruebas en caliente sobre un servidor funcional
+
+Cuando no exista VM y se utilice un host que presta servicios reales:
+- Tratarlo como producción, no como entorno desechable. Diseñar primero el alcance y las salvaguardas.
+- Separar preparación/build externo, inventario de solo lectura, simulación de cambios, instalación, arranque, validación y reversión en fases distintas.
+- Obtener autorización explícita para cada fase que requiera privilegios o modifique estado; la aprobación del plan no equivale a autorización para ejecutar.
+- Prohibir actualizaciones generales, reinicios del host y cambios en servicios, contenedores, red, firewall o datos ajenos al producto probado.
+- Revisar simulación APT antes de instalar; cancelar si propone cambios no aprobados fuera del alcance.
+- Establecer criterio de reversión y acceso administrativo independiente antes de la primera modificación.
+- La prueba debe empezar con la menor exposición de red posible (loopback) y no validar acceso remoto hasta una revisión separada.
+- Comparar el estado de servicios y conectividad antes/después; registrar evidencia sanitizada y no almacenar secretos ni detalles privados del host.
+- Detener la línea ante cualquier efecto colateral o resultado FAIL/INCONCLUSIVE/BLOCKED y solicitar decisión al usuario.
