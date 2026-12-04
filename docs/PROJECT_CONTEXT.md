@@ -370,3 +370,19 @@ Aplicar obligatoriamente `docs/DOCUMENTATION_STANDARDS.md`. Actualizar este cont
 - Incidencia de la primera ejecución: el alias de shell `grep='grep --color=auto'` hizo que `command -v grep` no devolviera una ruta ejecutable para el PATH temporal. La prueba se repitió con `type -P` y finalizó correctamente. No fue un defecto del detector.
 - Alcance: PASS para el preflight read-only en el objetivo Linux Mint 22.3 x86_64 y para la independencia del Python del host en esa prueba. No valida todavía el paquete NOVA, el instalador de producción, la aplicación ni Ubuntu Server 24.04.
 - Seguridad: no se utilizó `sudo`; no se instaló NOVA ni se modificaron paquetes, Python, usuarios, servicios, red, firewall o Docker.
+
+
+## Decisión de verificación criptográfica previa a la instalación — 2026-12-04
+
+- Estado: **Aprobado como diseño**.
+- El usuario aprobó utilizar OpenSSL como herramienta del sistema para verificar la firma Ed25519 del manifiesto y el SHA-256 del paquete antes de extraer, instalar o ejecutar su contenido.
+- OpenSSL será un requisito temporal del instalador, no una dependencia de ejecución de NOVA. Una vez instalado, el servicio debe funcionar con su runtime privado CPython y dependencias empaquetadas, sin invocar ni requerir OpenSSL para su operación habitual.
+- El usuario final no deberá instalar manualmente dependencias propias de NOVA ni recurrir a APT/PyPI para completar la instalación. El instalador detectará OpenSSL y su capacidad compatible; si falta o no puede verificar la firma, se detendrá de forma segura. No se instalará OpenSSL automáticamente desde APT.
+- La clave pública de confianza debe estar anclada en el punto de entrada confiable del instalador y ser independiente del paquete autenticado. No se aceptará como confiable una clave entregada únicamente dentro del mismo paquete.
+- La versión mínima de OpenSSL, el comando exacto, el formato de firma/manifiesto, la estrategia de rotación de claves y el mecanismo de distribución confiable del bootstrap quedan pendientes de especificación y pruebas.
+- Estado real: no existe todavía implementación de firma, verificación Ed25519, validación de manifiesto ni paquete NOVA firmado. Esta aprobación no constituye una prueba de seguridad.
+- Restricción de avance: si una prueba de esta cadena falla, queda inconclusa o bloqueada, detener esa línea de trabajo y consultar al usuario antes de continuar; registrar el resultado y su decisión.
+
+## Regla permanente de registro y avance de pruebas — 2026-12-04
+
+El usuario establece que todo resultado significativo debe quedar registrado en los documentos necesarios, tanto si es satisfactorio como si no. Los resultados PASS deben registrarse con su alcance y limitaciones; ante FAIL, INCONCLUSIVE o BLOCKED, se debe pausar la tarea afectada, consultar si se continúa investigando o se deja hasta ese punto y documentar el resultado y la decisión. No se debe avanzar sobre una premisa fallida o no demostrada.
