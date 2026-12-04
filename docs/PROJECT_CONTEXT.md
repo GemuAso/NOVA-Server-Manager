@@ -296,7 +296,7 @@ Aplicar obligatoriamente `docs/DOCUMENTATION_STANDARDS.md`. Actualizar este cont
 - Estado: Aprobado.
 - Requisito: NOVA debe instalarse como un servicio convencional del sistema, sin preparación manual de dependencias por parte del administrador.
 - El paquete/instalador debe proporcionar o descargar automáticamente un runtime privado Python >=3.11 y todas las dependencias Python requeridas por la aplicación.
-- No se exige Python, pip, Git ni herramientas de desarrollo en el servidor final. El Python del sistema permanece intacto.
+- No se exige Python, pip, Git ni herramientas de desarrollo en el servidor final. El usuario tampoco instalará OpenSSL, curl/wget, compiladores, extractores ni herramientas auxiliares para NOVA: el bootstrap incluirá el transporte HTTPS, el verificador y el mecanismo de extracción que necesite. Solo se permiten requisitos base del sistema operativo, identificados y comprobados automáticamente. El Python del sistema permanece intacto.
 - Se prepararán artefactos por plataforma/base compatible y arquitectura (x86_64 y ARM64). Online descarga artefactos oficiales versionados y verifica su integridad; offline contiene runtime y dependencias.
 - Ambas modalidades deben producir la misma instalación y servicio systemd. Se permite depender de componentes base del sistema operativo necesarios para systemd y bibliotecas nativas; esas precondiciones deben documentarse y comprobarse automáticamente.
 - Esta es una decisión de arquitectura, no una función implementada ni una compatibilidad validada. Pendiente diseñar el formato final de distribución, construir los artefactos y probar instalación limpia online/offline.
