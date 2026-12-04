@@ -20,7 +20,8 @@ Nota de secuencia: por decisión aprobada, continuar primero el desarrollo y las
 
 - [x] Comprobar creación y aislamiento de un entorno virtual Python en Mint 22.3 (2026-12-04): PASS con Python 3.12.3 y pip 24.0; prueba temporal, sin cambios en el sistema.
 - [x] Crear manifiesto inicial de dependencias directas con versiones fijadas: FastAPI 0.165.1 y Uvicorn 0.55.0 (2026-12-04).
-- [ ] Resolver/fijar dependencias transitivas con lockfile y hashes.
+- [x] Registrar las 14 versiones resueltas en `requirements-lock.txt` tras instalación temporal en Mint 22.3 x86_64 / Python 3.12.3 (2026-12-04); `pip check` PASS.
+- [ ] Añadir hashes al lock y validar el conjunto en Python 3.11 y ARM64.
 - [ ] Diseñar y probar adquisición/instalación offline por plataforma y arquitectura.
 - [ ] Usuario de servicio sin privilegios.
 - [ ] Directorios de aplicación, configuración y datos.
