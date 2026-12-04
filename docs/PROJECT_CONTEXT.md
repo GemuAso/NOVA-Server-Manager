@@ -268,4 +268,6 @@ Aplicar obligatoriamente `docs/DOCUMENTATION_STANDARDS.md`. Actualizar este cont
 - Motivo: alinear el runtime con las versiones actuales de FastAPI y Uvicorn que requieren Python >=3.11; consultar metadatos publicados en PyPI antes de fijar versiones concretas.
 - Efecto: el preflight debe aceptar Python 3.11 o superior y bloquear si no encuentra un intérprete compatible. No debe instalar ni actualizar Python automáticamente durante el diagnóstico.
 - Entorno actual: Linux Mint 22.3 con Python 3.12.3; cumple el requisito.
-- Pendiente: seleccionar versiones y fijar dependencias directas/transitivas; diseñar paquetes offline por plataforma y arquitectura.
+- Dependencias directas iniciales aprobadas y fijadas en `requirements.txt`: `fastapi==0.165.1` y `uvicorn==0.55.0`. Ambas versiones declaran Python >=3.11 en PyPI (consulta 2026-12-04). Se usa Uvicorn sin el extra `standard` para mantener mínima la superficie de dependencias; SQLite procede de la biblioteca estándar de Python (`sqlite3`).
+- Estado: manifiesto directo inicial implementado; todavía no se ha instalado ni probado el conjunto en un entorno NOVA.
+- Pendiente: generar y verificar un lockfile con dependencias transitivas y hashes; diseñar/validar paquetes offline por plataforma y arquitectura.
