@@ -22,9 +22,9 @@ Plataformas objetivo iniciales:
 - Linux Mint 22.x.
 
 Runtime mínimo aprobado:
-- Python 3.11 o superior.
-- El instalador debe localizar un intérprete compatible y comprobar su versión antes de cualquier cambio persistente.
-- Si no hay Python 3.11+, la instalación se detiene sin modificar el host. La estrategia de provisión/instalación del runtime se definirá en la etapa 1; no se asumirá que el sistema puede actualizar Python automáticamente.
+- Python 3.11 o superior, administrado privadamente por NOVA.
+- El instalador debe seleccionar automáticamente el runtime compatible con el sistema operativo/base y la arquitectura.
+- La ausencia de Python o pip en el host no debe impedir la instalación: NOVA proporciona su runtime y dependencias. Nunca reemplaza, actualiza ni modifica el Python del sistema.
 
 Arquitecturas objetivo iniciales:
 - x86_64.
@@ -39,7 +39,9 @@ Principios:
 - No asumir nombres de interfaces, direcciones IP, subredes, gateways ni topologías concretas.
 - Docker, Tailscale, NetworkManager, Netplan, systemd-networkd, nftables y otras integraciones son opcionales. Su ausencia no debe impedir instalar el núcleo de NOVA.
 - El uso cotidiano debe poder continuar offline después de descargar/instalar los componentes requeridos.
-- GitHub es el origen del código; Git no debe ser requisito del servidor final. Los releases deberán ser paquetes autocontenidos en lo posible.
+- GitHub es el origen del código; Git no debe ser requisito del servidor final. Los releases deben proporcionar una experiencia de instalación autónoma: el usuario ejecuta el instalador y NOVA resuelve automáticamente runtime y dependencias.
+- Los paquetes de release deben incluir el runtime privado de Python y las dependencias de aplicación, o descargarlos automáticamente desde artefactos oficiales versionados y verificados. El modo offline debe incluir esos mismos componentes.
+- Online y offline deben producir la misma instalación funcional. Los artefactos se prepararán y probarán por plataforma/base compatible y arquitectura.
 
 ## 3. Filosofía operativa y límites de seguridad
 
@@ -150,10 +152,15 @@ Resultado requerido:
 ## 6. Instalador y distribución
 
 - Instalación desde terminal, compatible con servidor headless.
+- Experiencia autónoma obligatoria: no pedir al administrador que instale manualmente Python, pip, FastAPI, Uvicorn ni herramientas de desarrollo.
+- NOVA administra un runtime privado de Python >=3.11 dentro de su instalación. No depende del Python del sistema ni lo modifica.
+- El instalador detecta plataforma y arquitectura, selecciona artefactos compatibles y verifica su integridad antes de instalarlos.
+- El paquete offline incluye runtime, dependencias Python y todos los artefactos propios de NOVA necesarios para completar la instalación. El modo online descarga los mismos artefactos verificados.
 - Un punto de entrada `install.sh` para clon Git durante desarrollo y paquetes de release.
 - El instalador final no debe requerir Git en el host.
 - Preparar dependencias offline por distribución y arquitectura; un tarball del código por sí solo no garantiza instalación offline.
-- Detectar distribución, versión, arquitectura, init, Python >=3.11 y capacidades opcionales.
+- Detectar distribución, versión, arquitectura, init y capacidades opcionales.
+- No exigir Python ni pip en el host. La comprobación del runtime privado forma parte de la instalación, no del preflight de solo lectura.
 - No instalar paquetes ni modificar el sistema durante la fase de diagnóstico.
 - Instalación idempotente: volver a ejecutar no debe duplicar usuarios, servicios ni configuraciones.
 - Desinstalación segura: explicar qué se elimina y preservar datos/configuración por defecto salvo instrucción contraria.
@@ -264,10 +271,10 @@ Aplicar obligatoriamente `docs/DOCUMENTATION_STANDARDS.md`. Actualizar este cont
 
 **Decisión de compatibilidad Python — 2026-12-04**
 - Estado: Aprobado.
-- Requisito mínimo del proyecto: Python 3.11.
+- Requisito mínimo del runtime privado de NOVA: Python 3.11.
 - Motivo: alinear el runtime con las versiones actuales de FastAPI y Uvicorn que requieren Python >=3.11; consultar metadatos publicados en PyPI antes de fijar versiones concretas.
-- Efecto: el preflight debe aceptar Python 3.11 o superior y bloquear si no encuentra un intérprete compatible. No debe instalar ni actualizar Python automáticamente durante el diagnóstico.
-- Entorno actual: Linux Mint 22.3 con Python 3.12.3; cumple el requisito.
+- Efecto: el instalador proporciona y administra su propio runtime compatible. El preflight no exige un intérprete Python en el host. No debe instalar, actualizar ni sustituir el Python del sistema.
+- Entorno actual de desarrollo: Linux Mint 22.3 con Python 3.12.3; satisface la versión mínima, pero las pruebas actuales utilizan el Python del sistema dentro de un entorno virtual temporal y no prueban aún el runtime empaquetado.
 - Dependencias directas iniciales aprobadas y fijadas en `requirements.txt`: `fastapi==0.165.1` y `uvicorn==0.55.0`. Ambas versiones declaran Python >=3.11 en PyPI (consulta 2026-12-04). Se usa Uvicorn sin el extra `standard` para mantener mínima la superficie de dependencias; SQLite procede de la biblioteca estándar de Python (`sqlite3`).
 - Estado: manifiesto directo y lock de versiones implementados. La instalación de dependencias se probó en un entorno virtual temporal; todavía no existe una aplicación NOVA que las consuma.
 - Se añadió `requirements-lock.txt` con las 14 versiones exactas resueltas durante la prueba de Mint 22.3 x86_64 con Python 3.12.3. Este archivo fija versiones, pero todavía no contiene hashes y no demuestra compatibilidad de wheels en otras plataformas.
@@ -283,3 +290,13 @@ Aplicar obligatoriamente `docs/DOCUMENTATION_STANDARDS.md`. Actualizar este cont
 - Alcance: verifica la resolución e instalación de dependencias en Python 3.12.3 sobre x86_64. No verifica Python 3.11, ARM64, hashes, instalación offline, ni una aplicación FastAPI de NOVA.
 - Lock de versiones: se creó `requirements-lock.txt` con las versiones observadas. No debe tratarse todavía como lock criptográficamente verificado porque no incluye hashes.
 - Siguiente paso: validar el uso del lock, incorporar hashes y preparar adquisición de wheels offline.
+
+
+**Decisión de distribución autónoma — 2026-12-04**
+- Estado: Aprobado.
+- Requisito: NOVA debe instalarse como un servicio convencional del sistema, sin preparación manual de dependencias por parte del administrador.
+- El paquete/instalador debe proporcionar o descargar automáticamente un runtime privado Python >=3.11 y todas las dependencias Python requeridas por la aplicación.
+- No se exige Python, pip, Git ni herramientas de desarrollo en el servidor final. El Python del sistema permanece intacto.
+- Se prepararán artefactos por plataforma/base compatible y arquitectura (x86_64 y ARM64). Online descarga artefactos oficiales versionados y verifica su integridad; offline contiene runtime y dependencias.
+- Ambas modalidades deben producir la misma instalación y servicio systemd. Se permite depender de componentes base del sistema operativo necesarios para systemd y bibliotecas nativas; esas precondiciones deben documentarse y comprobarse automáticamente.
+- Esta es una decisión de arquitectura, no una función implementada ni una compatibilidad validada. Pendiente diseñar el formato final de distribución, construir los artefactos y probar instalación limpia online/offline.
