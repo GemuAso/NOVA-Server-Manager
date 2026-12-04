@@ -36,5 +36,6 @@ Licencia MIT. Consulta LICENSE.
 - `docs/PROJECT_CONTEXT.md`: contexto maestro, decisiones aprobadas, arquitectura prevista, estado real, criterios de aceptación y guía para retomar el trabajo.
 - `docs/ROADMAP.md`: etapas y tareas pendientes.
 - `docs/INSTALLER_DESIGN.md`: criterios específicos del instalador.
+- `docs/DOCUMENTATION_STANDARDS.md`: cuándo actualizar documentación, cómo registrar pruebas y estándares para cambios y continuidad de IA.
 
 Antes de continuar el desarrollo en una sesión nueva, leer `AGENTS.md` y `docs/PROJECT_CONTEXT.md`. Después contrastar lo documentado con el código, el historial y las pruebas reales.
