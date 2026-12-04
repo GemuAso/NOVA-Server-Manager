@@ -6,8 +6,12 @@
 - [x] Detección de distribución, versión, arquitectura e init.
 - [x] Detección de capacidades opcionales.
 - [ ] Validar en Ubuntu Server 24.04 limpio.
-- [ ] Repetir diagnóstico en Mint 22.3 con la detección de escritorio actualizada.
-- [x] Ejecutar diagnóstico preliminar en Linux Mint 22.3 x86_64 (2026-12-04); no equivale a certificar la instalación ni los módulos.
+- [ ] Repetir diagnóstico en Mint 22.3 con la detección de escritorio corregida (la ejecución anterior fue inconclusa para desktop/headless).
+- [x] Ejecutar diagnóstico preliminar en Linux Mint 22.3 x86_64 (2026-12-04): sintaxis y preflight ejecutados; desktop/headless quedó inconcluso. No certifica instalación ni módulos.
+
+## Estándar de seguimiento
+
+Aplicar [Estándares de documentación y continuidad](DOCUMENTATION_STANDARDS.md). Las pruebas parciales no cierran una etapa: registrar entorno, commit, comando, resultado y alcance; solo marcar validado al superar los criterios de aceptación de la etapa.
 
 ## Etapa 1 — base del instalador
 - [ ] Definir runtime Python por plataforma.
