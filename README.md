@@ -12,6 +12,12 @@ La detección puede reconocer otros sistemas, pero eso no implica compatibilidad
 - Python 3.11 o superior.
 - La instalación requiere un intérprete compatible; si no está disponible, debe detenerse antes de modificar el sistema.
 
+## Dependencias Python
+- Manifiesto inicial: `requirements.txt`.
+- FastAPI y Uvicorn están fijados a versiones concretas.
+- SQLite utiliza `sqlite3`, incluido en Python; no requiere paquete externo.
+- El lockfile transitivo y los paquetes offline aún están pendientes.
+
 ## Estado
 Versión 0.1.0-dev.1 — etapa de estructura y detección del sistema.
 
