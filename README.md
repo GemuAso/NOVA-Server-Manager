@@ -8,6 +8,10 @@ Administrador modular de servidores Linux, instalable desde terminal y sin entor
 
 La detección puede reconocer otros sistemas, pero eso no implica compatibilidad certificada.
 
+## Requisito de runtime
+- Python 3.11 o superior.
+- La instalación requiere un intérprete compatible; si no está disponible, debe detenerse antes de modificar el sistema.
+
 ## Estado
 Versión 0.1.0-dev.1 — etapa de estructura y detección del sistema.
 
