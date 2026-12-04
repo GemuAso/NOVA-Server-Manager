@@ -349,3 +349,14 @@ Aplicar obligatoriamente `docs/DOCUMENTATION_STANDARDS.md`. Actualizar este cont
 - Alcance y limitaciones: la descarga inicial se realizó con conexión disponible y pip informó uso de caché; no demuestra aislamiento físico de red, paquete NOVA completo ni instalación offline en un host limpio. Python 3.11, ARM64/aarch64 y Ubuntu Server 24.04 siguen pendientes.
 - Limpieza: los temporales se eliminaron mediante `trap`; no se usó sudo ni se modificaron el sistema, Python global, usuarios o servicios.
 - Próximo paso: diseñar y construir en un directorio temporal el paquete autónomo `.tar.gz` para GitHub Releases, primero para x86_64, sin instalar NOVA en el host de desarrollo.
+
+
+### Cambio del preflight — 2026-12-04
+
+- Estado: implementado en el repositorio; pendiente de pruebas de aceptación.
+- Decisión confirmada por el usuario: runtime de distribución CPython 3.12.16 (Python Build Standalone); la verificación del paquete exigirá firma digital y SHA-256.
+- Se elimina del detector preliminar cualquier búsqueda, ejecución o comprobación del Python instalado en el host. El diagnóstico informa que Python del sistema no es requerido ni evaluado.
+- El preflight conserva las comprobaciones de distribución/versión, arquitectura, systemd y capacidades opcionales. La disponibilidad de systemd y la arquitectura fuera de la matriz siguen siendo criterios existentes.
+- La versión y funcionalidad del runtime privado se comprobarán durante la instalación del paquete, después de verificar autenticidad e integridad; este cambio no implementa todavía esa instalación.
+- Alcance: el cambio afecta únicamente el diagnóstico read-only. No instala NOVA ni modifica Python, paquetes, usuarios, servicios, red, firewall o Docker del host.
+- Pruebas pendientes: sintaxis Bash, ejecución del preflight en Mint 22.3 sin Python accesible en PATH y revisión del diff.
