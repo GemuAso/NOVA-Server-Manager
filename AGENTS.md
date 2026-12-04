@@ -34,8 +34,11 @@ NOVA Server Manager is a modular Linux server administration system. It is desig
 - Make the smallest coherent change; do not refactor unrelated areas.
 - Inspect actual code before asserting behavior. Mark features as planned, implemented, or tested accurately.
 - Never claim a test passed unless it was actually run; record platform and scope.
-- After every meaningful test, update the required documentation with its actual result, whether PASS, FAIL, INCONCLUSIVE or BLOCKED.
-- On a non-satisfactory result (FAIL, INCONCLUSIVE or BLOCKED), stop the affected workstream and ask the user whether to continue investigating or leave it at that point; document the result and decision before proceeding.
+- Before running a meaningful test, state its hypothesis, acceptance criteria, exact scope/platform, procedure and expected result.
+- After every meaningful test, update the required documentation with its actual result, whether PASS, FAIL, INCONCLUSIVE or BLOCKED; include evidence, scope and limitations.
+- PASS: once recorded, proceed to the next planned step whose prerequisites are satisfied.
+- FAIL, INCONCLUSIVE or BLOCKED: stop the affected workstream immediately. Report the observed result and ask the user whether to continue diagnosis/correction or leave the work at that point. Do not perform dependent implementation or substitute a non-equivalent test until the user chooses to continue.
+- A retry is a separate test record; never erase a prior failure or merge unlike test scopes into one PASS. Record the user's decision and resulting work state.
 - Prefer reproducible, non-destructive checks. Do not run privileged, destructive, network-changing, or service-changing commands without explicit user approval.
 - Do not install NOVA on a user's server as part of repository development unless explicitly authorized.
 - Do not commit secrets, tokens, credentials, private keys, real environment files, or host-specific private data.
