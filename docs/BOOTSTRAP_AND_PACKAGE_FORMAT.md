@@ -69,13 +69,14 @@ El usuario no debe instalar OpenSSL mediante APT, ni reemplazar la versión del 
 
 El proyecto OpenSSL publica código fuente y recomienda normalmente usar binarios enlazados a bibliotecas compartidas del proveedor/distribución; el upstream no distribuye el toolkit oficial como binarios Linux listos para integrar. Por tanto, NOVA debe evaluar una compilación propia y reproducible por arquitectura, en vez de descargar un ejecutable arbitrario de terceros. Fuentes: https://openssl-library.org/source/ y https://github.com/openssl/openssl/blob/master/README.md.
 
-La serie OpenSSL 3.5 es una rama LTS upstream; la versión concreta debe fijarse en el momento de construir el bootstrap, registrar su procedencia, checksum, licencia y avisos, y mantener una política de actualización de seguridad. No fijar una versión solo por ser la última disponible el día del diseño. Fuente: https://openssl-library.org/source/.
+La serie OpenSSL 3.5 es una rama LTS upstream. Para la primera prueba de concepto se selecciona **OpenSSL 3.5.10** (publicada el 2026-12-01) como candidata, no como fijación de producción. El activo oficial openssl-3.5.10.tar.gz publica SHA-256 `809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03`; la release incluye firma detached PGP. La fuente debe verificarse con SHA-256 y firma PGP usando el certificado upstream cuya huella primaria publicada es `B146647E45A7B33947AB226B2A2C87D161692D40`. La versión definitiva debe mantenerse en una rama LTS soportada, con procedencia, checksum, licencia, avisos y política de actualización de seguridad. Fuentes: https://openssl-library.org/source/ y https://github.com/openssl/openssl/releases/tag/openssl-3.5.10.
 
 ### Estrategia de construcción a evaluar
 
-- Construir OpenSSL desde un tarball oficial de fuente y verificar su firma/checksum upstream antes de compilar.
-- Generar un ejecutable portable/estático separado para x86_64 y ARM64/aarch64.
-- Preferir enlace estático también para las bibliotecas criptográficas y evaluar una libc portable (por ejemplo, build musl) para evitar depender de versiones concretas de glibc.
+- Construir OpenSSL desde un tarball oficial de fuente y verificar su firma PGP y SHA-256 upstream antes de compilar.
+- Primera prueba de concepto: x86_64 sobre Ubuntu 24.04 CI, con bibliotecas OpenSSL estáticas (`no-shared`) y dependencias de sistema limitadas a la libc y componentes base de la plataforma objetivo.
+- Comprobar las dependencias dinámicas reales con `ldd`; no se aceptan `libcrypto`/`libssl` externas ni bibliotecas ausentes. Si la base glibc mínima no es compatible entre Mint 22.x y Ubuntu 24.04, evaluar una compilación musl estática.
+- Tras superar x86_64, repetir la construcción nativa para ARM64/aarch64; no declarar esa arquitectura cubierta por un build cruzado o por inferencia.
 - Deshabilitar componentes no necesarios para la verificación, manteniendo únicamente las funciones requeridas y los proveedores criptográficos necesarios.
 - No distribuir módulos externos de proveedores ni configuraciones que hagan que Ed25519 dependa de módulos descargados.
 - Registrar toolchain, opciones de compilación, versión, hashes, SBOM/licencias y resultado de pruebas.
@@ -187,6 +188,19 @@ Antes de cada prueba se documentarán: hipótesis, criterio de aceptación, proc
 - No continuar con implementación que dependa de una prueba fallida, inconclusa o bloqueada hasta que el usuario decida continuar.
 
 Esta regla se aplica a pruebas locales, CI, seguridad, compatibilidad, empaquetado, instalación y operación. Los comandos rutinarios de lectura que no constituyan una prueba ni cambien una decisión no necesitan un registro individual.
+
+### Plan de aceptación de la prueba de concepto OpenSSL 3.5.10 (x86_64)
+
+La prueba se ejecutará en CI aislado, sin instalar nada en el servidor del usuario. PASS requiere cumplir todos los puntos:
+
+1. La fuente oficial coincide con el SHA-256 fijado y la firma PGP valida con la clave upstream esperada.
+2. La compilación genera el ejecutable OpenSSL 3.5.10 con bibliotecas OpenSSL estáticas.
+3. `ldd` no muestra `libcrypto` ni `libssl` externas y no informa bibliotecas ausentes.
+4. Una firma Ed25519 válida se verifica correctamente; un manifiesto modificado y una firma incorrecta se rechazan.
+5. SHA-256 del contenido de prueba `abc` coincide con el vector conocido `ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad`.
+6. La prueba no instala ni modifica paquetes o configuraciones del host.
+
+Este PASS solo valida el build y las operaciones criptográficas en el runner x86_64 usado. No certifica aún Mint, Ubuntu Server, ARM64, el bootstrap completo ni la instalación NOVA. Si un criterio falla o no puede comprobarse, se aplica la puerta de decisión de la sección 9 y no se continúa con trabajo dependiente.
 
 ## 10. Criterios de aceptación antes de un primer release
 
