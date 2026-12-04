@@ -1,0 +1,51 @@
+# AGENTS.md — NOVA Server Manager
+
+## Purpose
+
+NOVA Server Manager is a modular Linux server administration system. It is designed for terminal-based installation and headless operation, with a LAN-first and offline-capable operating model. Read `docs/PROJECT_CONTEXT.md` before planning or changing project behavior; it is the canonical product context and decision record.
+
+## Required first steps
+
+1. Read this file and `README.md`.
+2. Read `docs/PROJECT_CONTEXT.md` in full.
+3. Read `docs/ROADMAP.md` and `docs/INSTALLER_DESIGN.md` before changing the installer or project scope.
+4. Inspect the current repository and Git history/status. Documentation describes intent; source code and tests describe what is actually implemented.
+5. Report the current stage, verified facts, open work, risks, and a proposed plan before making material changes.
+
+## Product invariants
+
+- Support headless servers; never require a desktop environment.
+- Initial target platforms: Ubuntu Server 24.04 LTS and Linux Mint 22.x. Do not claim other platforms are certified without tests.
+- Initial target architectures: x86_64 and ARM64/aarch64, subject to validation.
+- Docker, Tailscale, NetworkManager, Netplan, nftables and other integrations are optional capabilities, not installation prerequisites.
+- LAN-first; do not expose services to the public Internet or require router changes.
+- Daily operation should work offline after installation and dependency acquisition.
+- Never assume a specific CPU, RAM amount, device model, interface name, IP address, or network topology.
+- Do not overwrite existing network, firewall, Docker, systemd, or application configuration without explicit authorization.
+- Network changes must have an independent, time-bounded rollback/recovery mechanism.
+- NOVA must not be a runtime dependency of services it manages. If NOVA stops, Docker, systemd services, Tailscale and applications must continue operating.
+- Use least privilege: unprivileged application process and a narrowly scoped privileged helper for approved system actions.
+- Discover existing services separately from services explicitly registered for management.
+- No automatic destructive actions, service updates, removals, or configuration changes without clear authorization and auditability.
+
+## Engineering workflow and safety
+
+- Make the smallest coherent change; do not refactor unrelated areas.
+- Inspect actual code before asserting behavior. Mark features as planned, implemented, or tested accurately.
+- Never claim a test passed unless it was actually run; record platform and scope.
+- Prefer reproducible, non-destructive checks. Do not run privileged, destructive, network-changing, or service-changing commands without explicit user approval.
+- Do not install NOVA on a user's server as part of repository development unless explicitly authorized.
+- Do not commit secrets, tokens, credentials, private keys, real environment files, or host-specific private data.
+- Keep the installer idempotent, auditable, and safe to rerun. Git is for development; final installation packages must not require Git.
+- Ask before adding significant dependencies or changing an approved product decision.
+
+## Documentation routing
+
+- Product goals, approved decisions, constraints, current status: `docs/PROJECT_CONTEXT.md`.
+- Milestones and pending work: `docs/ROADMAP.md`.
+- Installer behavior and design constraints: `docs/INSTALLER_DESIGN.md`.
+- Update the relevant documentation in the same change when a decision, workflow, architecture, or implementation status changes.
+
+## Current repository status
+
+The repository is at version `0.1.0-dev.1`. The current installer is preliminary and read-only (`./install.sh --check`). It is not a production installer and must not be presented or used as an installation procedure yet.
