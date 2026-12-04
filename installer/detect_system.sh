@@ -15,32 +15,6 @@ elif [[ -d /run/openrc ]]; then
   INIT="openrc"
 fi
 
-PYTHON_BIN=""
-PYTHON_VERSION="not-found"
-PYTHON_OK="no"
-PYTHON_FALLBACK=""
-for candidate in python3 python3.15 python3.14 python3.13 python3.12 python3.11 python; do
-  if ! command -v "$candidate" >/dev/null 2>&1; then
-    continue
-  fi
-  if [[ -z "$PYTHON_FALLBACK" ]]; then
-    PYTHON_FALLBACK="$candidate"
-  fi
-  if "$candidate" -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 11) else 1)' 2>/dev/null; then
-    PYTHON_BIN="$candidate"
-    break
-  fi
-done
-if [[ -z "$PYTHON_BIN" ]]; then
-  PYTHON_BIN="$PYTHON_FALLBACK"
-fi
-if [[ -n "$PYTHON_BIN" ]]; then
-  PYTHON_VERSION="$("$PYTHON_BIN" -c 'import sys; print(".".join(map(str, sys.version_info[:3])))' 2>/dev/null || echo unknown)"
-  if "$PYTHON_BIN" -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 11) else 1)' 2>/dev/null; then
-    PYTHON_OK="yes"
-  fi
-fi
-
 has_command() {
   if command -v "$1" >/dev/null 2>&1; then
     printf available
@@ -95,7 +69,8 @@ printf 'Versión      : %s\n' "${VERSION_ID:-unknown}"
 printf 'Arquitectura : %s\n' "$ARCH"
 printf 'Kernel       : %s\n' "$KERNEL"
 printf 'Init         : %s\n' "$INIT"
-printf 'Python       : %s (%s)\n' "$PYTHON_VERSION" "${PYTHON_BIN:-not-found}"
+printf 'Runtime NOVA : privado (se valida durante la instalación)\n'
+printf 'Python host  : no requerido ni evaluado\n'
 printf 'Escritorio instalado : %s\n' "$DESKTOP_INSTALLED"
 printf 'Sesión gráfica actual: %s\n' "$GRAPHICAL_SESSION"
 
@@ -124,11 +99,8 @@ if [[ "$INIT" == "systemd" ]]; then
 else
   echo "  systemd: no detectado (requisito inicial)."
 fi
-if [[ "$PYTHON_OK" == "yes" ]]; then
-  echo "  Python >= 3.11: disponible."
-else
-  echo "  Python >= 3.11: no disponible; requisito mínimo incumplido."
-fi
+echo "  Runtime privado CPython 3.12.16: se comprobará al instalar el paquete."
+echo "  Python del host: no es un requisito de NOVA."
 if [[ "$DESKTOP_INSTALLED" == "yes" ]]; then
   echo "  Perfil: se detectaron componentes de escritorio; NOVA no los requiere."
 else
@@ -139,11 +111,6 @@ if [[ "$INIT" != "systemd" ]]; then
   echo
   echo "RESULTADO: BLOQUEADO — NOVA requiere systemd."
   exit 3
-fi
-if [[ "$PYTHON_OK" != "yes" ]]; then
-  echo
-  echo "RESULTADO: BLOQUEADO — se requiere Python 3.11 o superior; no se realizaron cambios."
-  exit 5
 fi
 if [[ "$ARCH_OK" != "yes" ]]; then
   echo
