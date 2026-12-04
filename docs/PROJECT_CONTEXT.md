@@ -386,3 +386,15 @@ Aplicar obligatoriamente `docs/DOCUMENTATION_STANDARDS.md`. Actualizar este cont
 ## Regla permanente de registro y avance de pruebas — 2026-12-04
 
 El usuario establece que todo resultado significativo debe quedar registrado en los documentos necesarios, tanto si es satisfactorio como si no. Los resultados PASS deben registrarse con su alcance y limitaciones; ante FAIL, INCONCLUSIVE o BLOCKED, se debe pausar la tarea afectada, consultar si se continúa investigando o se deja hasta ese punto y documentar el resultado y la decisión. No se debe avanzar sobre una premisa fallida o no demostrada.
+
+
+## Diseño del bootstrap confiable y política de pruebas — 2026-12-04
+
+- Documento técnico: [BOOTSTRAP_AND_PACKAGE_FORMAT.md](BOOTSTRAP_AND_PACKAGE_FORMAT.md).
+- Estado: diseño en desarrollo; no existe todavía bootstrap, OpenSSL empaquetado, manifiesto firmado, firma Ed25519, verificación del paquete ni extracción segura implementados.
+- El bootstrap es un activo separado por arquitectura. Contendrá el punto de entrada, el verificador OpenSSL portable/estático y la clave pública de release anclada. El usuario no instala OpenSSL ni herramientas adicionales en el host; el verificador se ejecuta temporalmente y no queda como dependencia del servicio NOVA.
+- OpenSSL upstream distribuye fuente y no proporciona binarios oficiales Linux listos para incorporar. Se evaluará construirlo desde fuente oficial, con artefactos reproducibles por arquitectura y sin dependencias dinámicas no disponibles. La hipótesis de build estático/musl debe demostrarse mediante pruebas; no se declara resuelta.
+- El paquete se describe mediante manifiesto UTF-8 versionado y firmado como bytes exactos con Ed25519. El manifiesto firmado cubre, como mínimo, versión, target, arquitectura, nombre, tamaño y SHA-256 del paquete. La firma se valida antes de interpretar el manifiesto o extraer el paquete.
+- La autenticidad inicial del bootstrap es distinta de la autenticidad del paquete. Online se considera inicialmente HTTPS de GitHub como raíz de confianza de transporte, con el riesgo residual de compromiso de cuenta/repositorio. Offline requiere huella autenticada por un canal independiente o mecanismo equivalente antes del primer release. No se afirma que la firma del paquete autentique el bootstrap.
+- Los paquetes online y offline deben pasar por la misma verificación y producir el mismo resultado. La instalación no debe instalar ni modificar OpenSSL del sistema.
+- La regla de pruebas se concreta como una puerta obligatoria: antes de cada prueba significativa se definen hipótesis, criterios PASS, plataforma/arquitectura, procedimiento, alcance y riesgos. PASS se registra con evidencia y limitaciones y permite avanzar cuando los prerrequisitos estén satisfechos. FAIL, INCONCLUSIVE o BLOCKED detiene la línea afectada; se registra y se pregunta al usuario si autoriza continuar con diagnóstico/corrección o prefiere dejarla en pausa. No se ejecutan pruebas dependientes ni se implementan cambios basados en una premisa fallida sin esa autorización. Cada repetición conserva su propio registro.
