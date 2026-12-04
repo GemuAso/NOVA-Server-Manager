@@ -31,7 +31,9 @@ Nota de secuencia: por decisión aprobada, continuar primero el desarrollo y las
 - [ ] Implementar modalidad online que descargue automáticamente artefactos oficiales verificados.
 - [ ] Preparar modalidad offline con runtime y dependencias incluidos; verificar que online y offline produzcan la misma instalación.
 - [x] Probar instalación de dependencias desde wheels locales sin consultar índices (`--no-index --find-links`, 2026-12-04): PASS en Mint 22.3 x86_64 con CPython privado 3.12.16; 14 wheels instalados en un segundo entorno virtual y `pip check` PASS. La descarga de artefactos se realizó con conexión disponible; no se probó aislamiento físico de red.
-- [ ] Añadir hashes obligatorios al lock/manifiesto y repetir la instalación local con verificación de integridad.
+- [x] Incorporar SHA-256 al lock para los 14 wheels del objetivo CPython 3.12/cp312 Linux x86_64 (2026-12-04); hashes incorporados, aún pendientes de validación mediante pip.
+- [ ] Validar el lock con `pip --require-hashes` en descarga e instalación local (`--no-index`).
+- [ ] Ejecutar prueba negativa: alterar una copia de un wheel y comprobar que pip la rechaza por hash.
 - [ ] Validar las dependencias en el runtime empaquetado Python 3.11+ y en ARM64.
 - [ ] Usuario de servicio sin privilegios.
 - [ ] Directorios de aplicación, configuración y datos.
