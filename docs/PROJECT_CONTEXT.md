@@ -375,11 +375,11 @@ Aplicar obligatoriamente `docs/DOCUMENTATION_STANDARDS.md`. Actualizar este cont
 ## Decisión de verificación criptográfica previa a la instalación — 2026-12-04
 
 - Estado: **Aprobado como diseño**.
-- El usuario aprobó utilizar OpenSSL como herramienta del sistema para verificar la firma Ed25519 del manifiesto y el SHA-256 del paquete antes de extraer, instalar o ejecutar su contenido.
+- El usuario aprobó utilizar OpenSSL para verificar la firma Ed25519 del manifiesto y el SHA-256 del paquete antes de extraer, instalar o ejecutar su contenido. Para respetar la instalación autónoma, OpenSSL debe venir incluido en el bootstrap confiable del instalador y ejecutarse temporalmente.
 - OpenSSL será un requisito temporal del instalador, no una dependencia de ejecución de NOVA. Una vez instalado, el servicio debe funcionar con su runtime privado CPython y dependencias empaquetadas, sin invocar ni requerir OpenSSL para su operación habitual.
-- El usuario final no deberá instalar manualmente dependencias propias de NOVA ni recurrir a APT/PyPI para completar la instalación. El instalador detectará OpenSSL y su capacidad compatible; si falta o no puede verificar la firma, se detendrá de forma segura. No se instalará OpenSSL automáticamente desde APT.
+- El usuario final no deberá instalar OpenSSL ni ninguna otra dependencia adicional en el host, ni recurrir a APT/PyPI para completar la instalación. El bootstrap llevará su propio verificador OpenSSL; no lo instalará globalmente y no dejará una dependencia permanente. Si el verificador incluido falta, no es compatible o no puede verificar la firma, el proceso se detendrá de forma segura.
 - La clave pública de confianza debe estar anclada en el punto de entrada confiable del instalador y ser independiente del paquete autenticado. No se aceptará como confiable una clave entregada únicamente dentro del mismo paquete.
-- La versión mínima de OpenSSL, el comando exacto, el formato de firma/manifiesto, la estrategia de rotación de claves y el mecanismo de distribución confiable del bootstrap quedan pendientes de especificación y pruebas.
+- La versión/build portable o estática de OpenSSL, el comando exacto, el formato de firma/manifiesto, la estrategia de rotación de claves y el mecanismo de distribución confiable del bootstrap quedan pendientes de especificación y pruebas. También debe validarse que el verificador incluido funcione en x86_64 y ARM64 sin bibliotecas adicionales ausentes.
 - Estado real: no existe todavía implementación de firma, verificación Ed25519, validación de manifiesto ni paquete NOVA firmado. Esta aprobación no constituye una prueba de seguridad.
 - Restricción de avance: si una prueba de esta cadena falla, queda inconclusa o bloqueada, detener esa línea de trabajo y consultar al usuario antes de continuar; registrar el resultado y su decisión.
 
