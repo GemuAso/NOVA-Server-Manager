@@ -12,3 +12,6 @@
 10. Objetivos iniciales: Ubuntu Server 24.04 LTS y Linux Mint 22.x.
 11. NOVA se ejecutará mediante systemd y no será dependencia de los servicios administrados.
 12. La gestión de red distinguirá Wi-Fi y Ethernet, con perfiles y recuperación ante pérdida de conectividad.
+
+13. El diagnóstico preliminar informa si detecta paquetes/metapaquetes de escritorio y si la sesión actual es gráfica; esta detección es informativa y nunca debe convertirse en requisito de instalación.
+14. La detección de plataforma debe usar condicionales explícitos compatibles con `set -e`, sin terminar anticipadamente cuando una versión no coincide.
