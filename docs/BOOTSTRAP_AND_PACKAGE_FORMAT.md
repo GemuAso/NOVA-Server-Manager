@@ -120,6 +120,12 @@ bootstrap/
 
 El layout es conceptual y puede cambiar durante la implementación, sin cambiar los invariantes de seguridad.
 
+### Herramientas y requisitos del host
+
+La regla de producto es que el usuario no tenga que instalar herramientas adicionales para ejecutar el instalador o NOVA. Los únicos requisitos externos permitidos serán componentes base de las plataformas oficialmente objetivo, definidos y comprobados por el preflight (por ejemplo, systemd y una shell base compatible). No se debe convertir OpenSSL, curl, wget, Python, pip, Git, compiladores, gestores de paquetes ni bibliotecas Python en requisitos que el usuario deba instalar manualmente.
+
+El bootstrap debe incluir el cliente HTTPS necesario para el modo online y el verificador criptográfico. La extracción debe usar un componente controlado por NOVA o una herramienta incluida en el bootstrap; no debe depender de que el usuario instale un extractor adicional. Si alguna utilidad base del sistema se utiliza por diseño, debe figurar explícitamente en la matriz de requisitos y verificarse automáticamente antes de iniciar la instalación. La ausencia de una herramienta no puede resolverse silenciosamente con APT/PyPI.
+
 ## 6. Manifiesto firmado
 
 El manifiesto será UTF-8 y tendrá un esquema versionado. La firma cubre los bytes exactos del archivo, incluidos espacios y saltos de línea. El verificador no debe parsear y volver a serializar el JSON antes de verificarlo.
@@ -202,8 +208,9 @@ Esta regla se aplica a pruebas locales, CI, seguridad, compatibilidad, empaqueta
 
 1. Definir cómo se autentica inicialmente el bootstrap, especialmente para instalaciones offline, y documentar el canal alternativo de verificación de huella.
 2. Construir una prueba de concepto de OpenSSL portable/estático en x86_64 y ARM64; confirmar dependencias reales y tamaño.
-3. Definir la versión OpenSSL exacta y su política de parches.
-4. Cerrar el esquema del manifiesto, codificación de clave pública y formato de firma.
-5. Definir rotación/revocación de claves y versiones mínimas de bootstrap.
-6. Implementar verificación y extracción segura en un entorno temporal.
-7. Ejecutar la matriz de pruebas antes de declarar el formato validado.
+3. Definir e implementar el transporte HTTPS incluido en bootstrap y el extractor seguro incluido/controlado por NOVA, sin pedir herramientas adicionales al usuario.
+4. Definir la versión OpenSSL exacta y su política de parches.
+5. Cerrar el esquema del manifiesto, codificación de clave pública y formato de firma.
+6. Definir rotación/revocación de claves y versiones mínimas de bootstrap.
+7. Implementar verificación y extracción segura en un entorno temporal.
+8. Ejecutar la matriz de pruebas antes de declarar el formato validado.
