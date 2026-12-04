@@ -228,3 +228,14 @@ Este PASS solo valida el build y las operaciones criptográficas en el runner x8
 6. Definir rotación/revocación de claves y versiones mínimas de bootstrap.
 7. Implementar verificación y extracción segura en un entorno temporal.
 8. Ejecutar la matriz de pruebas antes de declarar el formato validado.
+
+
+### Ejecución inicial de la prueba de concepto OpenSSL — 2026-12-04
+
+- Commit de los scripts: `f342b6433fc64a751d166dab1a283376ee327ce3`.
+- Alcance de sintaxis: PASS. Se ejecutó `bash -n` sobre copias temporales de los contenidos de `scripts/build_openssl_verifier.sh` y `tests/bootstrap/test_openssl_verifier.sh` recuperados de ese estado de `main`, en un entorno de desarrollo Debian 13 x86_64. Esto acredita únicamente sintaxis Bash de esos contenidos.
+- Ejecución de compilación: BLOCKED antes de iniciar. El entorno aislado de esta sesión no pudo resolver `github.com` al intentar obtener el repositorio/fuentes (`Could not resolve host: github.com`). No se descargó ni compiló OpenSSL, no se verificó la firma PGP upstream y no se ejecutaron las pruebas Ed25519, SHA-256 ni de linkage.
+- CI: no se observó ninguna ejecución de GitHub Actions asociada al commit; por tanto, no hay resultado de CI que pueda considerarse PASS o FAIL. No se atribuye la ausencia de ejecución a una causa concreta.
+- No se modificó ningún equipo del usuario ni se instalaron paquetes. Las dependencias de compilación declaradas pertenecen únicamente al runner de CI.
+- Estado: los scripts y el workflow están incorporados, pero la prueba de concepto completa permanece BLOCKED por falta de un runner con acceso a las fuentes. No declarar OpenSSL integrado, portable o validado.
+- Próximo paso sujeto a decisión del usuario: reanudar la validación en un entorno de CI con acceso a GitHub o dejar esta línea pausada. Conforme a la puerta de pruebas, no avanzar con la integración del binario hasta resolver este bloqueo.
