@@ -16,6 +16,8 @@ La detección puede reconocer otros sistemas, pero eso no implica compatibilidad
 - El mismo paquete podrá descargarse desde GitHub o instalarse desde un archivo local, sin APT, PyPI ni otro repositorio de paquetes.
 - El runtime y la aplicación se instalarán bajo el árbol propio de NOVA (por ejemplo, `/opt/nova`), no en las bibliotecas globales del sistema.
 - Los paquetes online y offline contendrán los mismos componentes y producirán la misma instalación.
+- El usuario no instalará OpenSSL ni otras herramientas adicionales: el bootstrap incluirá temporalmente el verificador criptográfico; no se instalará globalmente ni será dependencia de ejecución.
+- La firma del manifiesto se verificará antes de extraer o ejecutar el paquete. La autenticidad inicial del bootstrap, especialmente offline, tiene un procedimiento propio pendiente de cerrar.
 
 ## Dependencias Python
 - Manifiesto inicial: `requirements.txt`.
@@ -55,5 +57,6 @@ Licencia MIT. Consulta LICENSE.
 - `docs/ROADMAP.md`: etapas y tareas pendientes.
 - `docs/INSTALLER_DESIGN.md`: criterios específicos del instalador.
 - `docs/DOCUMENTATION_STANDARDS.md`: cuándo actualizar documentación, cómo registrar pruebas y estándares para cambios y continuidad de IA.
+- `docs/BOOTSTRAP_AND_PACKAGE_FORMAT.md`: diseño de confianza, bootstrap, manifiesto, firma, integridad y extracción segura.
 
 Antes de continuar el desarrollo en una sesión nueva, leer `AGENTS.md` y `docs/PROJECT_CONTEXT.md`. Después contrastar lo documentado con el código, el historial y las pruebas reales.
