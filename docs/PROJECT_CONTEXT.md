@@ -37,11 +37,13 @@ Principios:
 - Docker, Tailscale, NetworkManager, Netplan, systemd-networkd, nftables y otras integraciones son opcionales. Su ausencia no debe impedir instalar el núcleo de NOVA.
 - El uso cotidiano debe poder continuar offline después de descargar/instalar los componentes requeridos.
 - GitHub es el origen del código; Git no debe ser requisito del servidor final. Los releases deben proporcionar una experiencia de instalación autónoma: el usuario ejecuta el instalador y NOVA resuelve automáticamente runtime y dependencias.
-- La distribución se realiza exclusivamente mediante GitHub Releases y paquetes locales descargados desde allí; no se mantendrá un repositorio APT/DEB, PyPI ni índice de paquetes propio.
-- Cada release tendrá paquetes autónomos `.tar.gz` por plataforma/base y arquitectura. El mismo paquete podrá instalarse desde GitHub o desde un archivo local.
-- El paquete de carga incluye runtime privado CPython, aplicación, dependencias Python y licencias. El manifiesto externo de release y su firma detached describen y autentican el paquete; el bootstrap separado contiene el instalador inicial, OpenSSL temporal y la clave pública anclada. La instalación no utiliza APT/PyPI para obtener dependencias de NOVA.
-- Runtime y aplicación se alojan bajo `/opt/nova`, nunca en bibliotecas Python globales del sistema. Configuración, datos y logs se separan en `/etc/nova`, `/var/lib/nova` y `/var/log/nova`.
-- Online y offline deben producir la misma instalación funcional.
+- Distribución vigente aprobada el 2026-12-04: paquete Debian .deb como unidad de instalación; canal online mediante repositorio APT estático alojado en GitHub Pages y canal offline mediante paquete local más dependencias del sistema.
+- APT será el mecanismo normal para instalar, actualizar y eliminar NOVA. El repositorio será firmado y limitado con Signed-By; nunca se usará trusted=yes.
+- El mismo .deb firmado se publicará en APT y se entregará para instalación local. El conjunto offline incluirá los paquetes Debian de dependencias del sistema necesarios para cada combinación certificada de distribución/base y arquitectura; runtime privado CPython y dependencias Python se integrarán dentro del paquete NOVA.
+- La firma APT utilizará metadatos OpenPGP (InRelease/Release) y hashes de índices/paquetes. El diseño anterior de manifiesto detached Ed25519 y bootstrap OpenSSL queda sustituido para la distribución del producto. Se conserva el historial de la prueba de concepto, sin convertir sus resultados en validación APT.
+- GitHub Pages aloja archivos estáticos; la generación de índices y la firma ocurren antes de publicar. GitHub Actions construirá y probará artefactos con permisos mínimos. La publicación estará restringida a refs protegidas y un entorno de despliegue.
+- La clave privada de firma APT permanecerá fuera del repositorio, de los servidores NOVA y de los artefactos públicos. La firma requiere un proceso aislado/controlado; no se aprueba guardarla como secreto ordinario de Actions sin evaluar expresamente el riesgo.
+- Instalación online y offline deben converger en el mismo paquete y estado instalado. El uso cotidiano del servicio no requerirá conexión WAN.
 
 ## 3. Filosofía operativa y límites de seguridad
 
@@ -151,21 +153,21 @@ Resultado requerido:
 
 ## 6. Instalador y distribución
 
-- Instalación desde terminal, compatible con servidor headless.
-- Experiencia autónoma obligatoria: no pedir al administrador que instale manualmente Python, pip, FastAPI, Uvicorn ni herramientas de desarrollo.
-- NOVA administra un runtime privado de Python >=3.11 dentro de su instalación. No depende del Python del sistema ni lo modifica.
-- El instalador detecta plataforma y arquitectura, selecciona artefactos compatibles y verifica su integridad antes de instalarlos.
-- El paquete offline incluye runtime, dependencias Python y todos los artefactos propios de NOVA necesarios para completar la instalación. El bootstrap de confianza se distribuye por separado para cada arquitectura; manifiesto y firma son activos separados de release. El modo online descarga estos activos desde GitHub Releases; la modalidad local usa los mismos archivos previamente descargados.
-- `install.sh` se conserva como punto de entrada de desarrollo/preflight; el bootstrap de release será un artefacto independiente.
-- El instalador final no debe requerir Git en el host.
-- Preparar dependencias offline por distribución y arquitectura; un tarball del código por sí solo no garantiza instalación offline.
-- Detectar distribución, versión, arquitectura, init y capacidades opcionales.
-- No exigir Python ni pip en el host. El preflight solo comprueba SO/base, arquitectura, systemd y capacidades; no bloquea por ausencia de Python del sistema. La comprobación del runtime privado forma parte de la instalación.
-- No instalar paquetes ni modificar el sistema durante la fase de diagnóstico.
-- Instalación idempotente: volver a ejecutar no debe duplicar usuarios, servicios ni configuraciones.
-- Desinstalación segura: explicar qué se elimina y preservar datos/configuración por defecto salvo instrucción contraria.
-- No sobrescribir configuraciones preexistentes.
-- Las operaciones privilegiadas futuras deben ser explícitas, auditables y limitadas.
+- Formato de instalación: Debian .deb; APT es el canal online principal y el archivo local/conjunto de dependencias es el canal offline oficial.
+- El paquete declara arquitectura, versión, dependencias del sistema, relaciones de actualización y scripts Debian idempotentes.
+- El paquete incorpora runtime privado CPython 3.12.16, aplicación y dependencias Python fijadas; no requiere Python, pip ni Git en el host.
+- Los componentes NOVA se instalan bajo /opt/nova; configuración, datos y logs se separan en /etc/nova, /var/lib/nova y /var/log/nova.
+- Las dependencias del sistema se declaran con metadatos Debian y se resuelven por APT online. Para offline se genera un conjunto reproducible de paquetes .deb para cada distribución/base y arquitectura.
+- La eliminación normal preservará datos y configuración; la política de purge se definirá y probará expresamente.
+- El repositorio APT se alojará inicialmente en GitHub Pages del mismo repositorio, mediante un flujo de publicación separado del código fuente. No se requiere un repositorio Git nuevo en esta etapa.
+- Estructura Debian estándar: pool/, dists/stable/main/binary-amd64, binary-arm64, índices Packages, Release e InRelease.
+- La confianza APT usa clave OpenPGP dedicada, publicada como clave pública y configurada con Signed-By. La clave privada no se guarda en Git ni en los hosts NOVA. Rotación, revocación y recuperación se definirán antes de un primer release.
+- GitHub Actions construye, prueba y prepara el repositorio. Publicación con permisos mínimos, acciones fijadas por SHA completo, refs protegidas, sin secretos en workflows de PR y entorno protegido.
+- El bundle offline debe verificar autenticidad con clave pública previamente confiada y validar que todos los paquetes .deb necesarios están presentes antes de ejecutar cambios.
+- No exigir escritorio, Git, pip, herramientas de compilación ni WAN para instalar desde el bundle offline.
+- No instalar paquetes ni modificar el sistema durante preflight.
+- Instalación idempotente y desinstalación segura; no sobrescribir configuraciones preexistentes ni eliminar datos por defecto.
+- Aún no se ha implementado el paquete .deb, el repositorio APT, la firma, GitHub Pages, el bundle offline ni scripts Debian.
 
 ## 7. Estado real del repositorio
 
