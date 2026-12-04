@@ -310,3 +310,13 @@ Aplicar obligatoriamente `docs/DOCUMENTATION_STANDARDS.md`. Actualizar este cont
 - GitHub Releases permite hasta 2 GiB por activo individual; cada paquete deberá quedar por debajo de ese límite.
 - Referencia para el prototipo: CPython 3.12.16, Python Build Standalone release 20261201. Artefactos publicados: x86_64 y aarch64 GNU/Linux, `install_only_stripped`. Los hashes exactos se registrarán en el manifiesto de construcción; no se consideran aún parte de un release NOVA.
 - Estado real: el repositorio NOVA todavía no tiene releases ni paquetes instalables. La decisión no implica que el instalador esté implementado.
+
+
+**Prueba de runtime privado y dependencias — 2026-12-04**
+- Entorno: Linux Mint 22.3 x86_64; prueba temporal ejecutada por el usuario.
+- Runtime: CPython 3.12.16 de Python Build Standalone, release `20261201`, variante `x86_64-unknown-linux-gnu-install_only_stripped`. El SHA-256 del artefacto descargado coincidió con el digest publicado por la release oficial.
+- Procedimiento: descarga y verificación SHA-256; extracción y reubicación a otra ruta temporal; creación de un entorno virtual con el intérprete privado; instalación de `requirements.txt` bajo las restricciones de `requirements-lock.txt`; `pip check`; importaciones de `ssl`, `sqlite3`, FastAPI, Uvicorn, Pydantic y Pydantic Core; inspección de dependencias compartidas de `pydantic_core._pydantic_core` con `ldd`.
+- Resultado: PASS. Python 3.12.16 funcionó desde la ruta reubicada; FastAPI 0.165.1, Uvicorn 0.55.0, Pydantic 2.14.4 y Pydantic Core 2.50.5 se instalaron e importaron; `pip check` no encontró dependencias rotas; `ldd` no reportó bibliotecas `not found`.
+- Limpieza y seguridad: entorno ubicado en `/tmp` y eliminado mediante `trap`; no se utilizó `sudo`, no se instaló NOVA, no se modificó Python global ni se crearon usuarios, servicios o directorios persistentes.
+- Alcance: prueba el runtime privado CPython 3.12.16 y el conjunto actual de dependencias en Mint 22.3 x86_64. No demuestra instalación offline porque pip mostró paquetes en caché; tampoco valida hashes de wheels, el paquete NOVA, ARM64, Python 3.11 ni Ubuntu Server 24.04.
+- Siguiente paso: preparar un conjunto local de wheels con hashes y probar instalación con `--no-index --find-links` en un entorno temporal sin acceso a índices; después construir y probar el paquete autónomo `.tar.gz`.
