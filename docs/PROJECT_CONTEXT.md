@@ -247,3 +247,11 @@ Si el trabajo continúa desde un clon local, comprobar también `git status` y `
 ## 12. Mantenimiento de este documento
 
 Aplicar obligatoriamente `docs/DOCUMENTATION_STANDARDS.md`. Actualizar este contexto cuando cambien decisiones de producto, arquitectura, seguridad, compatibilidad, estado de implementación, resultados de pruebas o criterios de aceptación. Registrar siempre estado, plataforma, alcance y limitaciones. No incorporar secretos ni información privada del servidor.
+
+**Prueba de runtime Python y entorno virtual — 2026-12-04**
+- Entorno: Linux Mint 22.3 x86_64; Python del sistema 3.12.3; systemd 255.
+- Procedimiento ejecutado por el usuario: creación temporal mediante `python3 -m venv`, consulta de versión de Python y pip dentro del entorno, e inspección de `sys.executable`, `sys.prefix` y `sys.base_prefix`.
+- Resultado: PASS. El entorno virtual se creó y ejecutó correctamente; Python 3.12.3 y pip 24.0 estuvieron disponibles dentro de él; `sys.prefix` fue distinto de `sys.base_prefix`, confirmando el aislamiento.
+- Limpieza: el directorio temporal bajo `/tmp` se eliminó mediante `trap`; no se instalaron dependencias ni se modificó Python global, usuarios, directorios del sistema o servicios.
+- Alcance: prueba de capacidad de Python/venv en el entorno Mint actual. No valida todavía el manifiesto de dependencias, FastAPI, instalación offline, usuario de servicio ni instalador de producción.
+- Próximo paso: definir y probar el manifiesto mínimo de dependencias y el mecanismo de adquisición offline, sin instalar todavía NOVA en el host.
