@@ -21,3 +21,6 @@
 
 17. Runtime mínimo aprobado el 2026-12-04: Python 3.11 o superior. El preflight debe localizar un intérprete compatible; si solo encuentra versiones inferiores o no encuentra Python, debe bloquear y no modificar el host. La estrategia para proporcionar el runtime se define en la etapa 1.
 18. En la prueba de Mint 22.3 del 2026-12-04, `python3 -m venv` creó un entorno funcional con Python 3.12.3 y pip 24.0; `sys.prefix` distinto de `sys.base_prefix` confirmó el aislamiento. Este resultado demuestra capacidad del entorno de prueba, no define por sí solo la matriz final de runtime ni valida la instalación.
+
+19. El manifiesto directo inicial fija FastAPI 0.165.1 y Uvicorn 0.55.0 para Python >=3.11. El archivo `requirements-lock.txt` registra versiones transitivas observadas en Mint 22.3 x86_64 con Python 3.12.3; hasta incorporar hashes y validar otras plataformas, es un lock de versiones, no un lock de integridad completo.
+20. Prueba de dependencias del 2026-12-04: instalación temporal desde `requirements.txt` completada, `pip check` sin dependencias rotas e importación de ambas librerías exitosa. No se validaron Python 3.11, ARM64 ni instalación offline.
