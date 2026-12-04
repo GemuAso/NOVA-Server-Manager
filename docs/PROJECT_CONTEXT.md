@@ -269,5 +269,17 @@ Aplicar obligatoriamente `docs/DOCUMENTATION_STANDARDS.md`. Actualizar este cont
 - Efecto: el preflight debe aceptar Python 3.11 o superior y bloquear si no encuentra un intérprete compatible. No debe instalar ni actualizar Python automáticamente durante el diagnóstico.
 - Entorno actual: Linux Mint 22.3 con Python 3.12.3; cumple el requisito.
 - Dependencias directas iniciales aprobadas y fijadas en `requirements.txt`: `fastapi==0.165.1` y `uvicorn==0.55.0`. Ambas versiones declaran Python >=3.11 en PyPI (consulta 2026-12-04). Se usa Uvicorn sin el extra `standard` para mantener mínima la superficie de dependencias; SQLite procede de la biblioteca estándar de Python (`sqlite3`).
-- Estado: manifiesto directo inicial implementado; todavía no se ha instalado ni probado el conjunto en un entorno NOVA.
-- Pendiente: generar y verificar un lockfile con dependencias transitivas y hashes; diseñar/validar paquetes offline por plataforma y arquitectura.
+- Estado: manifiesto directo y lock de versiones implementados. La instalación de dependencias se probó en un entorno virtual temporal; todavía no existe una aplicación NOVA que las consuma.
+- Se añadió `requirements-lock.txt` con las 14 versiones exactas resueltas durante la prueba de Mint 22.3 x86_64 con Python 3.12.3. Este archivo fija versiones, pero todavía no contiene hashes y no demuestra compatibilidad de wheels en otras plataformas.
+- Pendiente: incorporar hashes verificables al lock, comprobar resolución en Python 3.11 y ARM64, y diseñar/validar paquetes offline por plataforma y arquitectura.
+
+
+**Prueba de instalación de dependencias — 2026-12-04**
+- Entorno: Linux Mint 22.3 x86_64, CPython 3.12.3; entorno virtual temporal bajo `/tmp`.
+- Procedimiento reportado por el usuario: `python3 -m venv`, `pip install -r requirements.txt`, `pip check`, importación de FastAPI/Uvicorn y `pip freeze`.
+- Resultado: PASS. Se instalaron FastAPI 0.165.1, Uvicorn 0.55.0 y sus dependencias; `pip check` respondió `No broken requirements found`; ambas librerías se importaron y reportaron sus versiones esperadas.
+- Dependencias resueltas: annotated-doc 0.0.7, annotated-types 0.8.0, anyio 4.16.0, click 8.5.1, h11 0.16.0, idna 3.21, opentelemetry-api 1.45.3, pydantic 2.14.4, pydantic-core 2.50.5, starlette 1.10.0, typing-inspection 0.4.5 y typing_extensions 4.16.0.
+- Limpieza: el entorno temporal se eliminó mediante `trap`; no se instalaron paquetes globales ni se modificó el sistema.
+- Alcance: verifica la resolución e instalación de dependencias en Python 3.12.3 sobre x86_64. No verifica Python 3.11, ARM64, hashes, instalación offline, ni una aplicación FastAPI de NOVA.
+- Lock de versiones: se creó `requirements-lock.txt` con las versiones observadas. No debe tratarse todavía como lock criptográficamente verificado porque no incluye hashes.
+- Siguiente paso: validar el uso del lock, incorporar hashes y preparar adquisición de wheels offline.
