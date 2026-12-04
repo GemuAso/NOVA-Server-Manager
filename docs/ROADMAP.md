@@ -6,6 +6,7 @@
 - [x] Detección de distribución, versión, arquitectura e init.
 - [x] Detección de capacidades opcionales.
 - [ ] Validar en Ubuntu Server 24.04 limpio.
+- [ ] Repetir diagnóstico en Mint 22.3 con la detección de escritorio actualizada.
 - [x] Ejecutar diagnóstico preliminar en Linux Mint 22.3 x86_64 (2026-12-04); no equivale a certificar la instalación ni los módulos.
 
 ## Etapa 1 — base del instalador
