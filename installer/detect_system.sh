@@ -39,7 +39,6 @@ has_command() {
   fi
 }
 
-# Explicit conditionals prevent unsupported releases from tripping errexit.
 TARGET_MATCH="no"
 case "${ID:-}" in
   ubuntu)
@@ -55,88 +54,19 @@ case "$ARCH" in
   x86_64|aarch64|arm64) ARCH_OK="yes" ;;
 esac
 
-# Desktop detection is informational only. It never changes the host.
-# A missing metapackage does not prove that no desktop is installed.
+# Desktop installation is independent of whether this shell has a GUI session.
+# A missing metapackage alone is not evidence that no desktop is installed.
 DESKTOP_INSTALLED="unknown"
 if command -v dpkg-query >/dev/null 2>&1; then
-  if dpkg-query -W -f='${binary:Package}\n' 2>/dev/null \
-      | grep -Eq '^(ubuntu-desktop(-minimal)?|mint-meta-(cinnamon|mate|xfce)|task-gnome-desktop|kde-plasma-desktop|xfce4-session|cinnamon-session|mate-session-manager|gnome-session|plasma-workspace)(:[^ ]+)?
-
-GRAPHICAL_SESSION="no"
-if [[ -n "${XDG_CURRENT_DESKTOP:-}${DESKTOP_SESSION:-}${WAYLAND_DISPLAY:-}${DISPLAY:-}" ]]; then
-  GRAPHICAL_SESSION="yes"
-fi
-
-printf '\nNOVA Server Manager — detección del sistema\n'
-printf '%s\n' '--------------------------------------------'
-printf 'Distribución : %s\n' "${PRETTY_NAME:-${NAME:-unknown}}"
-printf 'ID           : %s\n' "${ID:-unknown}"
-printf 'ID_LIKE      : %s\n' "${ID_LIKE:-not-declared}"
-printf 'Versión      : %s\n' "${VERSION_ID:-unknown}"
-printf 'Arquitectura : %s\n' "$ARCH"
-printf 'Kernel       : %s\n' "$KERNEL"
-printf 'Init         : %s\n' "$INIT"
-printf 'Python       : %s (%s)\n' "$PYTHON_VERSION" "${PYTHON_BIN:-not-found}"
-printf 'Escritorio instalado : %s\n' "$DESKTOP_INSTALLED"
-printf 'Sesión gráfica actual: %s\n' "$GRAPHICAL_SESSION"
-
-printf '\nCapacidades opcionales\n'
-printf '  NetworkManager : %s\n' "$(has_command nmcli)"
-printf '  Netplan        : %s\n' "$(has_command netplan)"
-printf '  Docker         : %s\n' "$(has_command docker)"
-printf '  Tailscale      : %s\n' "$(has_command tailscale)"
-printf '  nftables       : %s\n' "$(has_command nft)"
-printf '  iproute2       : %s\n' "$(has_command ip)"
-printf '  Git            : %s\n' "$(has_command git)"
-
-printf '\nEvaluación preliminar\n'
-if [[ "$TARGET_MATCH" == "yes" ]]; then
-  echo "  Plataforma: coincide con objetivos iniciales."
-else
-  echo "  Plataforma: fuera de la matriz inicial."
-fi
-if [[ "$ARCH_OK" == "yes" ]]; then
-  echo "  Arquitectura: contemplada inicialmente."
-else
-  echo "  Arquitectura: requiere validación."
-fi
-if [[ "$INIT" == "systemd" ]]; then
-  echo "  systemd: disponible."
-else
-  echo "  systemd: no detectado (requisito inicial)."
-fi
-if [[ "$PYTHON_OK" == "yes" ]]; then
-  echo "  Python >= 3.10: disponible."
-else
-  echo "  Python >= 3.10: no disponible; se resolverá en instalación."
-fi
-if [[ "$DESKTOP_INSTALLED" == "yes" ]]; then
-  echo "  Perfil: se detectaron componentes de escritorio; NOVA no los requiere."
-elif [[ "$DESKTOP_INSTALLED" == "no" ]]; then
-  echo "  Perfil: no se detectó un entorno de escritorio instalado."
-else
-  echo "  Perfil: no fue posible determinar si hay escritorio instalado."
-fi
-
-if [[ "$INIT" != "systemd" ]]; then
-  echo
-  echo "RESULTADO: BLOQUEADO — NOVA requiere systemd."
-  exit 3
-fi
-if [[ "$ARCH_OK" != "yes" ]]; then
-  echo
-  echo "RESULTADO: REQUIERE VALIDACIÓN — arquitectura fuera de matriz."
-  exit 4
-fi
-
-echo
-echo "RESULTADO: diagnóstico completado. No se realizaron cambios."
-; then
+  if dpkg-query -W -f='${binary:Package}\n' 2>/dev/null |
+      grep -Eq '^(ubuntu-desktop(-minimal)?|mint-meta-(cinnamon|mate|xfce)|task-gnome-desktop|kde-plasma-desktop|xfce4-session|cinnamon-session|mate-session-manager|gnome-session|plasma-workspace)(:[^[:space:]]+)?$'; then
     DESKTOP_INSTALLED="yes"
   fi
 fi
+
 if [[ "$DESKTOP_INSTALLED" != "yes" ]]; then
-  if find /usr/share/xsessions /usr/share/wayland-sessions -maxdepth 1 -type f -name '*.desktop' -print -quit 2>/dev/null | grep -q .; then
+  if command -v find >/dev/null 2>&1 &&
+      find /usr/share/xsessions /usr/share/wayland-sessions -maxdepth 1 -type f -name '*.desktop' -print -quit 2>/dev/null | grep -q .; then
     DESKTOP_INSTALLED="yes"
   fi
 fi
@@ -191,10 +121,8 @@ else
 fi
 if [[ "$DESKTOP_INSTALLED" == "yes" ]]; then
   echo "  Perfil: se detectaron componentes de escritorio; NOVA no los requiere."
-elif [[ "$DESKTOP_INSTALLED" == "no" ]]; then
-  echo "  Perfil: no se detectó un entorno de escritorio instalado."
 else
-  echo "  Perfil: no fue posible determinar si hay escritorio instalado."
+  echo "  Perfil: detección de escritorio inconclusa; no se asume un servidor headless."
 fi
 
 if [[ "$INIT" != "systemd" ]]; then
