@@ -398,3 +398,13 @@ El usuario establece que todo resultado significativo debe quedar registrado en 
 - La autenticidad inicial del bootstrap es distinta de la autenticidad del paquete. Online se considera inicialmente HTTPS de GitHub como raíz de confianza de transporte, con el riesgo residual de compromiso de cuenta/repositorio. Offline requiere huella autenticada por un canal independiente o mecanismo equivalente antes del primer release. No se afirma que la firma del paquete autentique el bootstrap.
 - Los paquetes online y offline deben pasar por la misma verificación y producir el mismo resultado. La instalación no debe instalar ni modificar OpenSSL del sistema.
 - La regla de pruebas se concreta como una puerta obligatoria: antes de cada prueba significativa se definen hipótesis, criterios PASS, plataforma/arquitectura, procedimiento, alcance y riesgos. PASS se registra con evidencia y limitaciones y permite avanzar cuando los prerrequisitos estén satisfechos. FAIL, INCONCLUSIVE o BLOCKED detiene la línea afectada; se registra y se pregunta al usuario si autoriza continuar con diagnóstico/corrección o prefiere dejarla en pausa. No se ejecutan pruebas dependientes ni se implementan cambios basados en una premisa fallida sin esa autorización. Cada repetición conserva su propio registro.
+
+
+## Prueba de concepto OpenSSL — estado inicial, 2026-12-04
+
+- Se incorporaron `scripts/build_openssl_verifier.sh`, `tests/bootstrap/test_openssl_verifier.sh` y `.github/workflows/openssl-verifier-poc.yml` para construir OpenSSL 3.5.10 desde la fuente oficial, verificar SHA-256 y firma PGP upstream, y ejecutar pruebas Ed25519, SHA-256 y linkage en CI x86_64.
+- PASS limitado: `bash -n` sobre copias temporales de los contenidos de ambos scripts recuperados del commit `f342b6433fc64a751d166dab1a283376ee327ce3`, en Debian 13 x86_64. Solo acredita sintaxis Bash; no valida los archivos en el runner ni su comportamiento.
+- BLOCKED: el entorno aislado de esta sesión no pudo resolver `github.com` al intentar obtener el repositorio/fuentes. No se descargó ni compiló OpenSSL ni se ejecutaron las pruebas criptográficas o de linkage.
+- CI: no se encontró ninguna ejecución de GitHub Actions para ese commit; no hay resultado funcional de CI. No se infiere por qué no se inició.
+- No se instaló nada en el servidor del usuario ni se alteró su sistema. La línea queda bloqueada hasta disponer de un runner con acceso a las fuentes o de un entorno de prueba equivalente.
+- No continuar con la integración del verificador hasta que el usuario decida reanudar la validación o dejarla pausada.
