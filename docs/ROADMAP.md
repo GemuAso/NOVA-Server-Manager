@@ -24,7 +24,8 @@ Nota de secuencia: por decisión aprobada, continuar primero el desarrollo y las
 - [x] Crear manifiesto inicial de dependencias directas con versiones fijadas: FastAPI 0.165.1 y Uvicorn 0.55.0 (2026-12-04).
 - [x] Registrar las 14 versiones resueltas en `requirements-lock.txt` tras instalación temporal en Mint 22.3 x86_64 / Python 3.12.3 (2026-12-04); `pip check` PASS.
 - [x] Aprobar distribución autónoma: NOVA proporciona y administra su propio runtime Python >=3.11; no exige Python/pip preinstalados ni modifica Python del sistema (2026-12-04).
-- [ ] Definir formato de release/paquete y matriz de artefactos por sistema operativo/base y arquitectura.
+- [x] Aprobar GitHub Releases como canal único y paquete autónomo `.tar.gz` por plataforma/base y arquitectura; instalar desde descarga GitHub o archivo local, sin repositorios APT/PyPI (2026-12-04).
+- [ ] Definir manifiesto firmado, hashes y política de fijación de artefactos para releases.
 - [ ] Construir runtime privado y dependencias versionadas con verificación criptográfica para x86_64 y ARM64.
 - [ ] Implementar modalidad online que descargue automáticamente artefactos oficiales verificados.
 - [ ] Preparar modalidad offline con runtime y dependencias incluidos; verificar que online y offline produzcan la misma instalación.
