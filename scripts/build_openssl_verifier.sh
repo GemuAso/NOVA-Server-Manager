@@ -6,6 +6,21 @@ set -Eeuo pipefail
 OPENSSL_VERSION="3.5.10"
 OPENSSL_SHA256="809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03"
 OPENSSL_PRIMARY_FINGERPRINT="B146647E45A7B33947AB226B2A2C87D161692D40"
+
+case "$(uname -m)" in
+  x86_64)
+    OPENSSL_TARGET="linux-x86_64"
+    NOVA_ARCH="x86_64"
+    ;;
+  aarch64)
+    OPENSSL_TARGET="linux-aarch64"
+    NOVA_ARCH="aarch64"
+    ;;
+  *)
+    printf 'ERROR: unsupported build architecture: %s\\n' "$(uname -m)" >&2
+    exit 2
+    ;;
+esac
 OUTPUT_DIR="${1:?Usage: build_openssl_verifier.sh OUTPUT_DIR}"
 
 # Resolve the output directory before changing into the temporary source tree.
