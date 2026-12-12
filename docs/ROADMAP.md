@@ -32,10 +32,10 @@ Nota de secuencia: por decisión aprobada, continuar primero el desarrollo y las
 - [ ] Definir esquema final del manifiesto, codificación de clave pública, rotación/revocación y versión mínima de bootstrap.
 - [x] Incorporar scripts y workflow para la prueba de concepto OpenSSL 3.5.10 x86_64 (2026-12-04); sintaxis Bash PASS en copias temporales de los contenidos recuperados de main.
 - [x] Ejecutar la prueba de concepto OpenSSL 3.5.10 desde fuente oficial en CI x86_64 (2026-12-12): PASS en GitHub Actions, commit `e2c49b8b60bfec2175e253d077cf311eff731e7f`. SHA-256 de fuente y firma PGP upstream válidos; build generado en la ruta esperada; pruebas Ed25519 positiva/negativas, vector SHA-256 y linkage PASS; artefacto CI cargado. Alcance exclusivo del runner Ubuntu 24.04 x86_64; no valida ARM64, bootstrap completo ni instalación NOVA. El bloqueo del 2026-12-04 se conserva como antecedente histórico y fue resuelto por la corrección de ruta.
-- [ ] Repetir el build y las pruebas de forma nativa en ARM64/aarch64; no inferir compatibilidad desde x86_64.
-- [ ] Implementar prueba de concepto de firma Ed25519 y verificación SHA-256, incluyendo casos negativos.
+- [x] Repetir el build y las pruebas de forma nativa en ARM64/aarch64 (2026-12-12): PASS en run #20; evidencia y alcance registrados abajo. No inferir compatibilidad con otras distribuciones/ABI.
+- [x] Implementar y ejecutar prueba de concepto de firma Ed25519 y verificación SHA-256, incluyendo casos negativos, en CI nativo x86_64 y ARM64 (2026-12-12): PASS; no equivale a integrar el verificador en el bootstrap.
 - [ ] Definir manifiesto firmado, hashes y política de fijación de artefactos para releases. Diseño aprobado: Ed25519 + SHA-256; clave pública anclada en bootstrap confiable.
-- [x] Aprobar OpenSSL incluido en el bootstrap como verificador temporal del instalador (2026-12-04): no se instala en el host ni será dependencia de ejecución de NOVA; build portable/estático, implementación y pruebas siguen pendientes.
+- [x] Aprobar OpenSSL incluido en el bootstrap como verificador temporal del instalador (2026-12-04): no se instala en el host ni será dependencia de ejecución de NOVA. POC compilada y probada nativamente en x86_64 y ARM64 (2026-12-12); sigue pendiente resolver portabilidad de libc e integración.
 - [x] Probar runtime privado CPython 3.12.16 + dependencias actuales en Mint 22.3 x86_64 (2026-12-04): PASS temporal; no equivale a paquete offline ni valida ARM64.
 - [ ] Construir runtime privado y dependencias versionadas con verificación criptográfica para x86_64 y ARM64.
 - [ ] Implementar modalidad online que descargue automáticamente artefactos oficiales verificados.
@@ -92,3 +92,13 @@ Nota de secuencia: por decisión aprobada, continuar primero el desarrollo y las
 - Ejecución verificable: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/48996567441
 - Límite: esto valida la compilación y pruebas en los dos runners nativos, no compatibilidad universal con cualquier distribución/versión de glibc ni instalación final. No prueba autenticidad inicial del bootstrap, extracción segura, integración con `install.sh`, ni el paquete NOVA completo. No se ejecutó nada en equipos del usuario.
 - Siguiente: revisión de seguridad del código, cadena de confianza y formato de manifiesto antes de integrar el verificador. Después, pruebas aisladas en VM limpia para los sistemas objetivo. No integrar todavía en el instalador.
+
+
+### Verificación de política HTTPS en CI — ejecución #26 (2026-12-12)
+
+- Commit: `fcad5d03e70c0748e5d6d45c201a77851873ea74`, rama `fix/openssl-verifier-output-path`, PR #2.
+- Ejecución: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/48997686628.
+- Resultado global: **PASS**. Los jobs nativos `x86_64` (runner `ubuntu-24.04`) y `aarch64` (runner `ubuntu-24.04-arm`) completaron correctamente build, pruebas criptográficas/linkage y carga de artefactos.
+- Se añadió una comprobación explícita en CI que exige que las tres descargas del script de build declaren `--proto '=https' --proto-redir '=https' --tlsv1.2`. La comprobación pasó en ambas arquitecturas.
+- Esto valida la política HTTPS declarada en el script y el POC del verificador en esos runners; no valida el bootstrap completo, la raíz de confianza inicial, el formato final del manifiesto, extracción segura, compatibilidad universal de libc ni la instalación NOVA.
+- No se ejecutó ni instaló nada en equipos del usuario. APT continúa limitado a herramientas de compilación en runners efímeros.
