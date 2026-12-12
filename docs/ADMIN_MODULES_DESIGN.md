@@ -116,3 +116,15 @@ Alcance implementado en código:
 **Corrección aplicada:** commit `6c27be7acafe039933e5e2e91267642f3ecf75ef` ajusta el mock para diferenciar ambos patrones. Commit `43c6871775ba506555690ecb7c08d5e5c34d4803` amplía el filtro `push` a `tests/**` y agrega smoke HTTP del endpoint. Se detectó que `pull_request` conservaba el filtro antiguo; corregido en commit `3214e99bec902350c4d03b4c0d0f6e37a983c212`. No aparece aún un run asociado al head actual; la revalidación debe lanzarse manualmente en la rama de esta fase.
 
 No se ejecutaron comandos ni pruebas en el AMD; no se cambió configuración de red, perfiles, DNS, firewall ni servicios.
+
+
+### Revalidación integrada CI — 2026-12-12
+
+La rama administrativa superó el workflow integrado en GitHub Actions:
+- Run #44 **PASS**: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49005619419.
+- Rama/commit: `feature/admin-modules-phase1` / `6895d1a43d441f02e8e9c7498b17854b2712058b`.
+- Entorno: runner Ubuntu 24.04 x86_64; CPython 3.12.16 de `actions/setup-python@v5`.
+- Resultado: 17/17 pruebas unitarias PASS, compilación Python PASS, API FastAPI y smoke HTTP de los endpoints read-only (incluido `/api/network/diagnostics`) PASS, sintaxis del launcher PASS.
+- Los fallos anteriores se conservan en PROJECT_CONTEXT.md y ROADMAP.md; esta ejecución es una revalidación independiente.
+- Alcance: CI automatizada únicamente. No demuestra funcionamiento con daemon Docker/permisos reales del AMD, no valida Ubuntu Server headless ni ARM64, y no autoriza ni prueba mutaciones, helper privilegiado o rollback.
+- La validación manual no destructiva de consultas en AMD sigue pendiente y debe mantenerse en loopback como usuario normal, sin sudo ni cambios de host.
