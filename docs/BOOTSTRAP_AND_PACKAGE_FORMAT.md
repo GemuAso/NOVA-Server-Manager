@@ -251,3 +251,15 @@ Este PASS solo valida el build y las operaciones criptográficas en el runner x8
 - Artefacto: `nova-openssl-verifier-3.5.10-linux-x86_64`, artifact ID `16625594959`, tamaño 3,297,607 bytes, retención 14 días. No es un GitHub Release ni forma todavía parte de un paquete NOVA.
 - Todas las pruebas se ejecutaron en GitHub Actions. No se requiere que el usuario instale OpenSSL, compiladores, GPG o paquetes de build; estos se instalan solo en el runner efímero. No se ejecutó nada en el servidor funcional.
 - Alcance no cubierto: ARM64/aarch64, bootstrap autenticado, transporte HTTPS incluido, extracción segura, esquema final del manifiesto, firma de release, paquete autónomo NOVA e instalación online/offline.
+
+## Evidencia CI de OpenSSL 3.5.10 en x86_64 y ARM64 — 2026-12-12
+
+Run #20 del workflow `openssl-verifier-poc.yml`, commit `79433a6e84ab5b2e7027be8d79fc11dd65db6882`: ambos jobs nativos finalizaron `success`. El script compiló el verificador para `linux-x86_64` y `linux-aarch64`; las pruebas aceptaron la firma Ed25519 válida, rechazaron las firmas/casos negativos, validaron el vector SHA-256 `abc` y comprobaron dependencias.
+
+- x86_64 artifact ID `16625892379`; ZIP SHA-256 `c8169ba8aaed9e72679ebb140f74b8ef8cefbe8e5dbb171e75dd42ba640478d2`.
+- aarch64 artifact ID `16626391746`; ZIP SHA-256 `f5565e8224c7716f04c5bdb5df8d4bb0299f46e1e6127a5439ebe9d0370e1373`.
+- Los binarios no requieren `libcrypto`/`libssl` compartidas, pero dependen de la libc y del cargador nativos. No son binarios universales para cualquier Linux.
+- Artefactos de CI con retención de 14 días; no son releases ni paquete final NOVA.
+- Ejecución/logs: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/48996567441.
+
+La prueba no valida autenticidad inicial del bootstrap, extracción segura, esquema/manifiesto final, firma del paquete, integración de instalación ni operación offline. No se instaló ni ejecutó nada en los equipos del usuario. La integración debe esperar la revisión de seguridad y las pruebas de bootstrap en entorno aislado.
