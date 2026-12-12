@@ -96,3 +96,21 @@ D. Red: diagnóstico read-only; rollback independiente antes de cualquier mutaci
 E. Integración del instalador, autenticación, roles y pruebas de aceptación en Mint y Ubuntu Server.
 
 Cada entrega actualiza PROJECT_CONTEXT.md y ROADMAP.md. Las pruebas fallidas o inconclusas se registran y detienen la línea afectada según DOCUMENTATION_STANDARDS.md.
+
+
+### Implementación del diagnóstico read-only — estado pendiente de CI (2026-12-12)
+
+Se añadieron `nova/core/network.py`, `tests/test_network_readonly.py` y el endpoint `GET /api/network/diagnostics`. El dashboard de desarrollo muestra el resultado del diagnóstico.
+
+Alcance implementado en código:
+- Interfaces y direcciones IPv4/IPv6 a partir de `ip -j`.
+- Tabla de rutas a partir de `ip -j route show table all`.
+- Estado de NetworkManager y systemd-networkd consultado mediante `systemctl is-active`.
+- Perfiles NetworkManager limitados a nombre, UUID, tipo y dispositivo; no se consultan ni muestran secretos.
+- Detección de Netplan y nombres de archivos YAML, sin leer su contenido.
+- DNS mediante `resolvectl dns`, con fallback de lectura a `/etc/resolv.conf`.
+- Ejecución sin shell, argumentos fijos, timeout y límite de salida.
+
+**No validado:** GitHub Actions run #27 falló en una prueba unitaria por una duplicación en la lista simulada de archivos Netplan. El detalle está registrado en PROJECT_CONTEXT.md y ROADMAP.md. No se corrigió ni se reintentó: la línea queda detenida hasta decisión del usuario.
+
+No se ejecutaron comandos ni pruebas en el AMD; no se cambió configuración de red, perfiles, DNS, firewall ni servicios.
