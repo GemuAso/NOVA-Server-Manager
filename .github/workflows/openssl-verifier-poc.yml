@@ -17,15 +17,28 @@ permissions:
   contents: read
 
 jobs:
-  build-and-test-x86_64:
-    name: Build and test OpenSSL 3.5.10 (x86_64)
-    runs-on: ubuntu-24.04
+  build-and-test:
+    name: Build and test OpenSSL 3.5.10 (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     env:
       BUILD_JOBS: "2"
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Confirm native runner architecture
+        run: |
+          actual="$(uname -m)"
+          test "$actual" = "${{ matrix.arch }}"
 
       - name: Install build-only tools
         run: |
@@ -35,19 +48,19 @@ jobs:
 
       - name: Build pinned OpenSSL verifier
         run: |
-          bash scripts/build_openssl_verifier.sh dist/openssl/linux-x86_64
+          bash scripts/build_openssl_verifier.sh dist/openssl/linux-${{ matrix.arch }}
 
       - name: Run cryptographic and linkage tests
         run: |
-          bash tests/bootstrap/test_openssl_verifier.sh dist/openssl/linux-x86_64/openssl
+          bash tests/bootstrap/test_openssl_verifier.sh dist/openssl/linux-${{ matrix.arch }}/openssl
 
       - name: Upload proof-of-concept artifact
         uses: actions/upload-artifact@v4
         with:
-          name: nova-openssl-verifier-3.5.10-linux-x86_64
+          name: nova-openssl-verifier-3.5.10-linux-${{ matrix.arch }}
           path: |
-            dist/openssl/linux-x86_64/openssl
-            dist/openssl/linux-x86_64/build-info.txt
-            dist/openssl/linux-x86_64/openssl.sha256
+            dist/openssl/linux-${{ matrix.arch }}/openssl
+            dist/openssl/linux-${{ matrix.arch }}/build-info.txt
+            dist/openssl/linux-${{ matrix.arch }}/openssl.sha256
           if-no-files-found: error
           retention-days: 14
