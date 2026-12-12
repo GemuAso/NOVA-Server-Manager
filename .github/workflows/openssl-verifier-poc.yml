@@ -40,6 +40,12 @@ jobs:
           actual="$(uname -m)"
           test "$actual" = "${{ matrix.arch }}"
 
+      - name: Enforce HTTPS-only source downloads
+        run: |
+          policy="--proto '=https' --proto-redir '=https' --tlsv1.2"
+          count="$(grep -Fc -- "$policy" scripts/build_openssl_verifier.sh)"
+          test "$count" -eq 3
+
       - name: Install build-only tools
         run: |
           sudo apt-get update
