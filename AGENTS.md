@@ -99,3 +99,12 @@ The following commands are project workflow shortcuts, not shell commands and no
 
 ### Scope and precedence
 These shortcuts do not override system/developer safety requirements, explicit user constraints, branch isolation, least privilege, approval gates, or the rule that source/tests outrank documentation when determining implementation status. Pasting the module does not authorize destructive operations, production installation, privileged actions, network changes, or merging.
+
+
+## Session handoff — 2026-12-12
+
+- Active administrative work remains on `feature/admin-modules-phase1`; PR #4 is open/draft and must not be merged without explicit approval.
+- PR #4 CI run #38 passed the read-only test suite, HTTP smoke endpoints (including `/api/network/diagnostics`) and launcher syntax on Ubuntu 24.04 x86_64: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49003583636. This is CI evidence only, not AMD host validation or proof of network mutation/rollback.
+- PR #5 (workflow copy to `main`) remains open/draft. Runs #39 and #40 failed because `main` has no `nova/` tree or tests; compileall reports `Can't list 'nova'`, unittest reports 0 tests and exit code 5. Run #40: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49004264238.
+- Treat the PR #5 failure as a stop condition. Do not edit/retry that workflow until the user explicitly authorizes diagnosis/correction. Do not merge either PR.
+- The user-reported AMD PASS applies only to the base development dashboard in loopback as an unprivileged user. No admin-module manual validation or mutating operation is authorized.
