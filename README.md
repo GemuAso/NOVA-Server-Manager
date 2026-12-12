@@ -60,3 +60,10 @@ Licencia MIT. Consulta LICENSE.
 - `docs/BOOTSTRAP_AND_PACKAGE_FORMAT.md`: diseño de confianza, bootstrap, manifiesto, firma, integridad y extracción segura.
 
 Antes de continuar el desarrollo en una sesión nueva, leer `AGENTS.md` y `docs/PROJECT_CONTEXT.md`. Después contrastar lo documentado con el código, el historial y las pruebas reales.
+
+
+## Modo de desarrollo nativo (experimental)
+
+NOVA dispone de un primer dashboard/API de monitorización read-only para desarrollo. Consulta el sistema Linux, interfaces/rutas, servicios systemd activos y Docker sin ejecutar operaciones de modificación. Se ejecuta como usuario normal, dentro de un entorno virtual local, y escucha solo en loopback.
+
+Consulta [docs/DEV_MODE.md](docs/DEV_MODE.md) antes de utilizarlo. Este modo no es el instalador de producción, no crea servicios systemd y no debe exponerse directamente a la LAN o Internet.
