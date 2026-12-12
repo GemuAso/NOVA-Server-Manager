@@ -57,10 +57,18 @@ Nota de secuencia: por decisión aprobada, continuar primero el desarrollo y las
 - [ ] Instalación idempotente y desinstalación segura.
 
 ## Etapa 2 — aplicación
-- [ ] FastAPI.
+- [x] Crear primer modo de desarrollo nativo y aislado, separado del instalador (2026-12-12).
+- [x] API FastAPI y dashboard HTML de monitorización read-only.
+- [x] Collectors read-only de sistema, memoria, CPU, filesystem raíz, interfaces/rutas, systemd activos y Docker/containers.
+- [x] Launcher de desarrollo con venv privado local, dependencias con hashes y bind loopback por defecto.
+- [ ] CI smoke test de la rama limpia.
+- [ ] Ejecutar y validar dashboard y collectors en el AMD Linux Mint 22.3 (prueba manual autorizada, todavía no ejecutada).
+- [ ] Confirmar permisos reales de lectura de Docker como usuario normal.
+- [ ] Mejorar métricas de CPU y telemetría periódica.
 - [ ] SQLite y migraciones.
-- [ ] Alta segura del administrador inicial.
-- [ ] Puerto configurable (8765 por defecto).
+- [ ] Alta segura del administrador inicial antes de cualquier acceso remoto.
+- [ ] Autenticación/autorización y configuración segura de acceso LAN.
+- [ ] Puerto configurable (8765 por defecto en producción; 8766 reservado para desarrollo).
 
 ## Módulos posteriores
 - [ ] Registro y descubrimiento Docker / Compose / systemd.
