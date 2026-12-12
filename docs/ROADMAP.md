@@ -83,10 +83,10 @@ Nota de secuencia: por decisión aprobada, continuar primero el desarrollo y las
 Diseño aprobado y documentado en `docs/ADMIN_MODULES_DESIGN.md` (2026-12-12). Desarrollo en rama aislada `feature/admin-modules-phase1`, basada en `feature/native-dev-mode-clean`. No fusionar sin autorización.
 
 - [ ] Base común: modelos de recursos, persistencia SQLite/migraciones, auditoría y contratos de adaptadores.
-- [ ] Módulo systemd: descubrir unidades activas/inactivas, consultar estado y logs; registro explícito e idempotente.
+- [x] Módulo systemd read-only: descubrir unidades activas/inactivas, consultar estado y logs; CI PASS runs #10/#11. Registro explícito persistente pendiente.
 - [ ] Plano de seguridad antes de mutaciones: autenticación, autorización por operación, helper privilegiado separado con lista blanca, socket Unix y auditoría.
 - [ ] Módulo systemd: start/stop/restart/enable/disable solo después de completar el plano de seguridad y pruebas con dobles.
-- [ ] Módulo Docker: distinguir CLI/daemon/permisos; descubrir contenedores detenidos y activos; identificar Compose sin inferir archivos; registro explícito.
+- [x] Módulo Docker read-only: distinguir CLI/daemon/acceso; descubrir contenedores detenidos y activos; agrupar Compose por labels; CI PASS run #19 (2026-12-12). Registro explícito persistente pendiente.
 - [ ] Operaciones Docker limitadas solo después de resolver autorización y permisos; no otorgar grupo docker automáticamente.
 - [ ] Módulo de red: descubrir backend, interfaces, perfiles, direcciones, rutas y DNS en modo read-only.
 - [ ] Diseñar y probar rollback de red independiente de FastAPI/Tailscale antes de cualquier cambio real.
@@ -114,3 +114,29 @@ Diseño aprobado y documentado en `docs/ADMIN_MODULES_DESIGN.md` (2026-12-12). D
 - Diez pruebas unitarias, compilación Python, endpoints HTTP y launcher Bash: PASS en CI.
 - El fallo inicial permanece documentado. El PASS no valida mutaciones ni ejecución en el AMD.
 - Estado del adaptador systemd: implementado y probado en CI (solo lectura); validación AMD pendiente. Las operaciones administrativas siguen bloqueadas por falta de autenticación y helper privilegiado.
+
+
+## Registro de avance — módulos administrativos (2026-12-12)
+
+### Docker/Compose: adaptador de descubrimiento read-only — PASS CI
+
+- Rama: `feature/admin-modules-phase1`.
+- Commits del adaptador, pruebas y API/dashboard: `e3b447c566beef774544889a1cccf7a4e47b0bb8`, `b29d065243dee9c467d0084866bfe8ed9dde002f` y `bc53742bb174b5c6adcaa56222cab1fb2ccfb1f4`.
+- GitHub Actions run #19: **PASS**. https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49001816481
+- Job `smoke`: instalación de dependencias, sintaxis Python, pruebas de collectors read-only, arranque de API y comprobación HTTP, sintaxis del launcher: todos los pasos completados correctamente.
+- Alcance: CI valida detección de CLI/daemon/acceso, inventario de contenedores activos y detenidos, extracción de etiquetas Compose, límites y endpoints en Ubuntu 24.04 x86_64. No valida permisos Docker en el AMD, operaciones mutantes, registro persistente, helper ni autenticación.
+- No se modificó el daemon, socket, grupo Docker ni contenedores reales.
+- Estado: adaptador Docker read-only implementado y probado en CI; validación manual no destructiva en AMD pendiente.
+
+### Estado actualizado de la etapa 3
+
+- [x] Adaptador systemd read-only: inventario, detalle y logs; validado en CI en los runs #10 y #11. La incidencia inicial del run #9 se conserva documentada.
+- [x] Adaptador Docker read-only: daemon, contenedores activos/detenidos y agrupación Compose por labels; validado en CI run #19.
+- [ ] Ejecutar consultas read-only de systemd y Docker en el AMD, en el modo de desarrollo ya autorizado, sin iniciar/detener/recrear servicios ni cambiar permisos. Confirmar primero que el servidor temporal sigue en la rama/commit apropiados y con bind loopback.
+- [ ] Implementar adaptador de diagnóstico de red read-only: identificar backend (NetworkManager, Netplan y systemd-networkd), interfaces, perfiles, direcciones, rutas y DNS.
+- [ ] Diseñar persistencia/registro y auditoría antes de permitir que un recurso descubierto pase a administrado.
+- [ ] Completar autenticación/autorización y helper privilegiado independiente antes de añadir cualquier endpoint mutante.
+- [ ] Diseñar y probar rollback de red independiente de FastAPI/Tailscale antes de cualquier cambio de configuración real.
+- [ ] Validar posteriormente en Ubuntu Server 24.04 headless.
+
+Las operaciones start/stop/restart/enable/disable de systemd, start/stop/recreate/update de Docker/Compose y cambios DHCP/IP/DNS siguen **no implementadas y no autorizadas para pruebas reales**. El PASS de CI de adaptadores read-only no las habilita.
