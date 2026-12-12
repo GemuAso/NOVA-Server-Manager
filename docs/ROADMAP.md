@@ -81,3 +81,14 @@ Nota de secuencia: por decisión aprobada, continuar primero el desarrollo y las
 - Seguridad/alcance: la compilación y pruebas ocurrieron en CI; no se ejecutaron comandos ni se instalaron dependencias en equipos del usuario. El `apt-get` del workflow instala herramientas de compilación únicamente en el runner efímero, no en el host final.
 - Limitaciones: la prueba acredita el candidato x86_64 en ese runner, no un binario estático universal ni compatibilidad con Mint/Ubuntu en todos los hosts; `libc` y el cargador siguen siendo dependencias del sistema. ARM64/aarch64, autenticidad inicial del bootstrap, integración del verificador, formato final del manifiesto, extracción segura y paquete NOVA completo siguen pendientes.
 - Siguiente paso: adaptar el build/CI para un objetivo ARM64 nativo y ejecutar el mismo conjunto de pruebas. No integrar aún el verificador al instalador.
+
+## Validación OpenSSL nativa x86_64 + ARM64 — 2026-12-12
+
+- [x] Ejecutar build y pruebas del verificador OpenSSL 3.5.10 en runners nativos de GitHub Actions para ambas arquitecturas (run #20, commit `79433a6e84ab5b2e7027be8d79fc11dd65db6882`): **PASS**.
+- x86_64: build en `ubuntu-24.04`; pruebas Ed25519 positiva y negativas, vector SHA-256 `abc`, versión y enlaces dinámicos; artefacto ID `16625892379`, 3,297,606 bytes, ZIP SHA-256 `c8169ba8aaed9e72679ebb140f74b8ef8cefbe8e5dbb171e75dd42ba640478d2`.
+- ARM64/aarch64: build en `ubuntu-24.04-arm`; mismo conjunto de pruebas; artefacto ID `16626391746`, 3,625,560 bytes, ZIP SHA-256 `f5565e8224c7716f04c5bdb5df8d4bb0299f46e1e6127a5439ebe9d0370e1373`.
+- Ambos binarios verificaron firma Ed25519 válida, rechazaron casos negativos, calcularon SHA-256 correctamente y no mostraron dependencias dinámicas `libcrypto`/`libssl`. `ldd` mostró dependencia de `libc.so.6` y del cargador nativo de cada arquitectura.
+- Los artefactos de CI tienen retención de 14 días (expiran el 2026-12-26). Son artefactos de prueba, no releases ni paquetes de instalación.
+- Ejecución verificable: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/48996567441
+- Límite: esto valida la compilación y pruebas en los dos runners nativos, no compatibilidad universal con cualquier distribución/versión de glibc ni instalación final. No prueba autenticidad inicial del bootstrap, extracción segura, integración con `install.sh`, ni el paquete NOVA completo. No se ejecutó nada en equipos del usuario.
+- Siguiente: revisión de seguridad del código, cadena de confianza y formato de manifiesto antes de integrar el verificador. Después, pruebas aisladas en VM limpia para los sistemas objetivo. No integrar todavía en el instalador.
