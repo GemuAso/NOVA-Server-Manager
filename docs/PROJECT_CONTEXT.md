@@ -431,3 +431,12 @@ GitHub Actions run #20, commit `79433a6e84ab5b2e7027be8d79fc11dd65db6882`, compl
 - Workflow y logs: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/48996567441. Artefactos con retención de 14 días, expiración prevista 2026-12-26.
 - La prueba ocurre exclusivamente en runners efímeros de GitHub. No se ejecutó ni instaló nada en el servidor AMD ni en la Raspberry Pi. Los artefactos no son releases ni instaladores.
 - No equivale a portabilidad universal, ni valida bootstrap autenticado, extracción segura, integración del instalador, firma de release o paquete autónomo NOVA. Esas etapas siguen pendientes.
+
+
+
+## Evidencia reciente — OpenSSL verifier POC (2026-12-12)
+
+- Run #20: build/pruebas nativas x86_64 y aarch64 PASS: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/48996567441.
+- Run #26, commit `fcad5d03e70c0748e5d6d45c201a77851873ea74`: ambos jobs nativos PASS, incluida comprobación CI de que las tres descargas fijan HTTPS para protocolo y redirecciones y TLS 1.2 mínimo: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/48997686628.
+- Estos resultados acreditan el POC en runners GitHub, no la portabilidad universal de libc ni el bootstrap, la autenticidad inicial, extracción segura o instalación NOVA. Artefactos son temporales de CI, no releases.
+- No se ejecutó nada en los equipos del usuario. No fusionar PR #2 ni integrar OpenSSL en el instalador sin revisión de seguridad y autorización.
