@@ -570,7 +570,7 @@ En la rama aislada `feature/admin-modules-phase1` se inició el módulo de diagn
 - El workflow del PR #4 sí se ejecutó automáticamente sobre su head: run #38, resultado **PASS**.
 - Evidencia: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49003583636.
 - En Ubuntu 24.04 x86_64 completaron correctamente instalación de dependencias fijadas, compilación Python, pruebas unitarias, smoke HTTP de API/endpoints y sintaxis de `dev/run.sh`.
-- Esta ejecución corresponde al head de PR #4 `cb7dd5e8d20860f639a03b4c0d0f6e37a983c212`? No: SHA exacto consultado en GitHub para PR #4 fue `cb7dd5e8d20860f639a03b61c503185b5cdcba77`; conservar el SHA del PR como referencia.
+- Esta ejecución corresponde al head de PR #4, SHA `cb7dd5e8d20860f639a03b61c503185b5cdcba77`.
 - Alcance: valida en CI el conjunto read-only incluido en esa rama, incluido el endpoint `GET /api/network/diagnostics`. No valida cambios reales de red, rollback, mutaciones, helper privilegiado ni comportamiento del host AMD.
 - Se conserva el FAIL previo del run #27 y su corrección del mock y del filtro `pull_request`; el PASS #38 es una revalidación distinta, no borra el antecedente.
 
