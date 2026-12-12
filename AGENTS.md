@@ -76,3 +76,26 @@ The repository is at version `0.1.0-dev.1`. The current installer is preliminary
 - Privileged operations require a separate allow-listed helper, authentication/authorization, explicit confirmation and audit records.
 - Network mutation requires a timed rollback independent of the web process and Tailscale.
 - The AMD read-only dashboard smoke test was user-reported PASS on 2026-12-12; it is not evidence that administrative operations or installer behavior work.
+
+
+## NOVA session-control commands
+
+The following commands are project workflow shortcuts, not shell commands and not permission to bypass repository or platform safety rules. Interpret them only when the user explicitly sends the exact command or pastes the corresponding module.
+
+### `/INICIAR_NOVA` or pasted initialization module
+1. Treat the request as a NOVA-only project-context handoff; do not mix in unrelated project context.
+2. Read this file, `docs/PROJECT_CONTEXT.md`, `docs/ROADMAP.md`, and the technical documents relevant to the active task. If a "Documento Maestro de Contexto de NOVA" is attached or pasted, ingest that complete source too.
+3. Reconcile the document with the current branch, source, tests and latest CI; documentation is not proof that code exists or works.
+4. Do not modify code or propose implementation in this initialization response.
+5. Reply using the exact confirmation template defined in section 13 of `docs/PROJECT_CONTEXT.md`. If the master document is absent, say so rather than inventing its update date or backlog.
+
+### `/GUARDAR_NOVA`
+1. Treat this as a request to consolidate the current session into the master context.
+2. Update the canonical documents on the active, authorized NOVA branch: `docs/PROJECT_CONTEXT.md`, `docs/ROADMAP.md`, `AGENTS.md`, and `docs/DOCUMENTATION_STANDARDS.md` when their content is affected. Update technical design documents when needed.
+3. Move completed items into dated history; leave incomplete work, blockers, evidence and next actions in the backlog/current status.
+4. Preserve failures and prior attempts. Distinguish implemented, CI-tested, user-reported and host-validated results.
+5. Do not claim a commit, push, CI result or merge unless the corresponding operation actually succeeded. Do not merge PRs or switch branches without authorization.
+6. The user-facing response to this exact command must contain only one complete Markdown code block containing the updated master context document, with no closing text. Repository documentation updates may be performed as part of the operation; report limitations only inside the requested document if possible.
+
+### Scope and precedence
+These shortcuts do not override system/developer safety requirements, explicit user constraints, branch isolation, least privilege, approval gates, or the rule that source/tests outrank documentation when determining implementation status. Pasting the module does not authorize destructive operations, production installation, privileged actions, network changes, or merging.
