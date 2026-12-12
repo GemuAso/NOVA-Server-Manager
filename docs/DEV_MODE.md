@@ -54,3 +54,12 @@ Detener con Ctrl+C. Para retirar el entorno de desarrollo basta eliminar `.venv/
 6. Las pruebas unitarias y de sintaxis pasan en CI.
 
 La ejecución en el AMD debe registrarse separadamente con el commit exacto. No se declara validada hasta disponer de esa evidencia.
+
+
+## Evidencia CI — 2026-12-12
+
+- Run 1, commit `90010c7a108a4a68ef7117dfdb1f321333b9d71a`: PASS en GitHub Actions (Ubuntu 24.04 x86_64); instalación de dependencias con hashes, compilación Python, pruebas iniciales de collectors y sintaxis Bash. La revisión posterior del launcher detectó que las variables de ruta/puerto estaban escapadas literalmente; el smoke test de sintaxis no detectó ese defecto. No considerar este primer run evidencia del arranque funcional.
+- Run 2, commit `96a0b9c5c4d9ee8bd36676e9b10484dd5d94a294`: PASS; dependencias fijadas, sintaxis Python, tests iniciales y sintaxis del launcher corregido. URL: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/48999411243.
+- Run 3, commit `57a0d8bb3896aa0794297dfafe9ce78c561db65f`: PASS; dependencias fijadas con `--require-hashes`, compilación Python, seis pruebas unitarias (collectors, health y dashboard) y sintaxis del launcher. URL: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/48999414354.
+- Los tres runs se ejecutaron en runners efímeros GitHub-hosted, no en el servidor AMD. Acreditan smoke tests en Ubuntu 24.04 x86_64, no la ejecución en Linux Mint 22.3 ni la lectura correcta de datos reales del AMD.
+- Siguiente validación pendiente: despliegue temporal del modo desarrollo en el AMD como usuario normal, bind loopback, sin sudo, sin unidad systemd y sin acciones mutantes. El usuario autorizó expresamente esta validación de desarrollo; no equivale a autorizar una instalación productiva.
