@@ -56,3 +56,11 @@ NOVA Server Manager is a modular Linux server administration system. It is desig
 ## Current repository status
 
 The repository is at version `0.1.0-dev.1`. The current installer is preliminary and read-only (`./install.sh --check`). It is not a production installer and must not be presented or used as an installation procedure yet.
+
+
+## Native development mode — current work
+
+- The user has explicitly authorized a temporary native development run on the AMD Linux Mint 22.3 server to validate NOVA functionality before finalizing the installer. This is not authorization for a production installation, persistent systemd unit, privileged operation, network modification, Docker mutation, or exposure to LAN/Internet.
+- Work is isolated on branch `feature/native-readonly-dev-mode`; keep PR #2 and the installer/OpenSSL work separate. Do not merge without explicit user approval.
+- Read `docs/DEV_MODE.md` before changing or running this mode. The current launcher uses a local Python 3.12 only to create `.venv`; production installer still must provide its own private runtime.
+- The development app must run as an unprivileged user, bind to 127.0.0.1, and remain read-only until a separate authorization and safety design is approved.
