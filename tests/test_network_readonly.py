@@ -9,7 +9,7 @@ class NetworkDiagnosticsTests(unittest.TestCase):
     def _run_all(self, responses):
         with patch.object(network.shutil, "which", side_effect=lambda name: f"/usr/bin/{name}"), \
              patch.object(network, "_run", side_effect=responses), \
-             patch.object(network.glob, "glob", return_value=["/etc/netplan/01-main.yaml"]), \
+             patch.object(network.glob, "glob", side_effect=lambda pattern: ["/etc/netplan/01-main.yaml"] if pattern.endswith("*.yaml") else []), \
              patch.object(network, "_resolver_config", return_value={
                  "source": "/etc/resolv.conf",
                  "nameservers": ["127.0.0.53"],
