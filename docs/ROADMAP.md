@@ -142,13 +142,15 @@ Diseño aprobado y documentado en `docs/ADMIN_MODULES_DESIGN.md` (2026-12-12). D
 Las operaciones start/stop/restart/enable/disable de systemd, start/stop/recreate/update de Docker/Compose y cambios DHCP/IP/DNS siguen **no implementadas y no autorizadas para pruebas reales**. El PASS de CI de adaptadores read-only no las habilita.
 
 
-### Diagnóstico de red read-only — primera CI FAIL (2026-12-12)
+### Diagnóstico de red read-only — corrección aplicada; revalidación pendiente (2026-12-12)
 
-- [x] Añadir implementación inicial `nova/core/network.py`, endpoint `GET /api/network/diagnostics`, pruebas unitarias y panel de consulta.
-- [ ] Corregir y revalidar la prueba fallida antes de considerar validado el módulo.
-- [ ] Confirmar en CI que interfaces, IPv4/IPv6, rutas, backends, perfiles y DNS se reportan sin mutaciones.
+- [x] Añadir `nova/core/network.py`, endpoint `GET /api/network/diagnostics`, pruebas unitarias y panel de consulta.
+- [x] Corregir el fixture Netplan: el mock ahora devuelve el archivo solo para el patrón `*.yaml` y ningún resultado para `*.yml`. No se modificó el collector de producción.
+- [x] Ampliar los filtros del workflow a `tests/**` y añadir smoke HTTP para `/api/network/diagnostics`.
+- [ ] Ejecutar/revisar CI hasta obtener PASS para suite, API y launcher.
 - [ ] Ejecutar después una consulta manual read-only en AMD, con el servidor de desarrollo en loopback.
-- GitHub Actions PR run #27: **FAIL** — https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49002942044.
-- Instalación de dependencias y compilación: PASS. Suite: 17 tests, 1 FAIL. La prueba de perfiles/backends/DNS recibió el mismo archivo simulado de Netplan dos veces porque el mock devuelve el mismo resultado para ambos patrones glob (`*.yaml`, `*.yml`). Pasos HTTP y launcher omitidos.
-- No se corrigió ni reintentó. La línea queda detenida hasta autorización del usuario.
+- CI inicial run #27: **FAIL** — https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49002942044. Causa: mock de prueba duplicaba el mismo archivo en los patrones YAML/YML; 1 de 17 tests falló. Dependencias y compilación PASS; HTTP y launcher omitidos.
+- Corrección del test: commit `6c27be7acafe039933e5e2e91267642f3ecf75ef`.
+- Workflow ampliado: commit `43c6871775ba506555690ecb7c08d5e5c34d4803`.
+- No se detecta aún un nuevo run asociado al commit; lanzamiento manual disponible en https://github.com/GemuAso/NOVA-Server-Manager/actions/workflows/native-dev-smoke.yml (seleccionar rama `feature/admin-modules-phase1`).
 - Ninguna operación ni prueba se realizó en el AMD; no hubo cambios de red, perfiles, DNS, firewall o servicios.
