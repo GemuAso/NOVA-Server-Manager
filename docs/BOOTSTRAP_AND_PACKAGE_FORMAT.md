@@ -239,3 +239,15 @@ Este PASS solo valida el build y las operaciones criptográficas en el runner x8
 - No se modificó ningún equipo del usuario ni se instalaron paquetes. Las dependencias de compilación declaradas pertenecen únicamente al runner de CI.
 - Estado: los scripts y el workflow están incorporados, pero la prueba de concepto completa permanece BLOCKED por falta de un runner con acceso a las fuentes. No declarar OpenSSL integrado, portable o validado.
 - Próximo paso sujeto a decisión del usuario: reanudar la validación en un entorno de CI con acceso a GitHub o dejar esta línea pausada. Conforme a la puerta de pruebas, no avanzar con la integración del binario hasta resolver este bloqueo.
+
+
+### Reejecución OpenSSL 3.5.10 en CI x86_64 — 2026-12-12
+
+- Resultado: **PASS para la prueba de concepto en GitHub-hosted Ubuntu 24.04.5 x86_64**. Run `48996101682`, commit `e2c49b8b60bfec2175e253d077cf311eff731e7f`.
+- La fuente `openssl-3.5.10.tar.gz` coincidió con SHA-256 `809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03`; GPG indicó firma válida y fingerprint primario `B146647E45A7B33947AB226B2A2C87D161692D40`.
+- La primera ejecución de CI había fallado porque la ruta de salida relativa se evaluaba desde el directorio fuente temporal. La corrección crea y canoniza `OUTPUT_DIR` antes del cambio de directorio. El build posterior produjo el ejecutable en la ruta esperada.
+- Pruebas funcionales: OpenSSL 3.5.10; verificación Ed25519 válida; rechazo del manifiesto alterado; rechazo de firma con clave equivocada; SHA-256 del vector `abc`; `ldd` sin `libcrypto`/`libssl` dinámicas ni bibliotecas ausentes. La carga del artefacto también terminó correctamente.
+- El resultado de `ldd` muestra `libc.so.6` y el cargador dinámico del sistema. Por tanto, el resultado no prueba un ejecutable estático independiente de la libc ni compatibilidad universal. La hipótesis probada es ausencia de dependencias OpenSSL dinámicas en el runner indicado.
+- Artefacto: `nova-openssl-verifier-3.5.10-linux-x86_64`, artifact ID `16625594959`, tamaño 3,297,607 bytes, retención 14 días. No es un GitHub Release ni forma todavía parte de un paquete NOVA.
+- Todas las pruebas se ejecutaron en GitHub Actions. No se requiere que el usuario instale OpenSSL, compiladores, GPG o paquetes de build; estos se instalan solo en el runner efímero. No se ejecutó nada en el servidor funcional.
+- Alcance no cubierto: ARM64/aarch64, bootstrap autenticado, transporte HTTPS incluido, extracción segura, esquema final del manifiesto, firma de release, paquete autónomo NOVA e instalación online/offline.
