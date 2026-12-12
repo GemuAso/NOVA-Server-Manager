@@ -457,3 +457,15 @@ Estado de los módulos 1–3 al abrir esta línea: diseño documentado; implemen
 - Evidencia: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49001199411.
 - Causa raíz: no investigada todavía. De acuerdo con DOCUMENTATION_STANDARDS, detener esta línea hasta que el usuario autorice continuar con el diagnóstico/corrección o dejarla en pausa.
 - No se ejecutó código ni prueba en el AMD para este adaptador; no se modificó ningún servicio real.
+
+
+### Revalidación systemd read-only — PASS CI (2026-12-12)
+
+- Diagnóstico del FAIL anterior: la validación de nombres permitía un identificador iniciado por guion (por ejemplo `-x.service`), que puede interpretarse como opción en lugar de recurso.
+- Corrección: `validate_unit_name` rechaza explícitamente identificadores que comienzan por `-`; conserva la expresión regular y las pruebas de rutas/argumentos.
+- Commit corregido: `352e1be74e53cbc3ab3520354df3b688d5eeeb1b`.
+- CI push run #10: PASS — https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49001587376.
+- CI pull_request run #11: PASS — https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49001610763.
+- En run #11 finalizaron correctamente instalación de dependencias, compilación, pruebas unitarias (10 tests), inicio de API/validación HTTP y sintaxis del launcher.
+- Alcance: valida CI en Ubuntu 24.04 x86_64 para el adaptador systemd de solo lectura y la API existente. No valida mutaciones, autenticación, helper privilegiado, persistencia, UI administrativa ni comportamiento en AMD.
+- Se conserva el registro del FAIL inicial; no se sobrescribe. Siguiente paso: continuar el desarrollo read-only del módulo systemd, revisar cobertura y después integrar Docker discovery. No ejecutar operaciones mutantes en el AMD.
