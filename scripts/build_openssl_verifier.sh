@@ -8,6 +8,10 @@ OPENSSL_SHA256="809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03
 OPENSSL_PRIMARY_FINGERPRINT="B146647E45A7B33947AB226B2A2C87D161692D40"
 OUTPUT_DIR="${1:?Usage: build_openssl_verifier.sh OUTPUT_DIR}"
 
+# Resolve the output directory before changing into the temporary source tree.
+mkdir -p -- "$OUTPUT_DIR"
+OUTPUT_DIR="$(cd -- "$OUTPUT_DIR" && pwd -P)"
+
 for tool in curl gpg sha256sum tar make perl gcc; do
   command -v "$tool" >/dev/null 2>&1 || {
     printf 'ERROR: build dependency not found: %s\n' "$tool" >&2
