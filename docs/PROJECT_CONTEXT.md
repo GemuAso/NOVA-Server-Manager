@@ -408,3 +408,15 @@ El usuario establece que todo resultado significativo debe quedar registrado en 
 - CI: no se encontró ninguna ejecución de GitHub Actions para ese commit; no hay resultado funcional de CI. No se infiere por qué no se inició.
 - No se instaló nada en el servidor del usuario ni se alteró su sistema. La línea queda bloqueada hasta disponer de un runner con acceso a las fuentes o de un entorno de prueba equivalente.
 - No continuar con la integración del verificador hasta que el usuario decida reanudar la validación o dejarla pausada.
+
+
+## Prueba OpenSSL 3.5.10 en GitHub Actions — 2026-12-12
+
+- Estado: **PASS limitado a x86_64**. Workflow `OpenSSL verifier proof of concept`, run `48996101682`, commit `e2c49b8b60bfec2175e253d077cf311eff731e7f`, PR #2.
+- Runner: GitHub-hosted Ubuntu 24.04.5 LTS x86_64. La compilación de fuente oficial verificó el SHA-256 fijado y la firma PGP con fingerprint primario `B146647E45A7B33947AB226B2A2C87D161692D40`.
+- Causa del fallo previo: `OUTPUT_DIR` relativo se interpretaba después de cambiar al directorio temporal de OpenSSL. Se corrigió creando y canonicalizando la ruta antes del `cd`.
+- Pruebas: build OpenSSL 3.5.10 PASS; ejecutable ubicado en `dist/openssl/linux-x86_64/openssl`; Ed25519 válido aceptado; manifiesto alterado y clave equivocada rechazados; SHA-256 del vector `abc` correcto; `ldd` mostró solo `libc.so.6` y el cargador, sin dependencias OpenSSL dinámicas ni bibliotecas ausentes. La carga del artefacto de CI también pasó.
+- Artefacto de CI: `nova-openssl-verifier-3.5.10-linux-x86_64`, artifact ID `16625594959`, 3,297,607 bytes, retención 14 días. SHA-256 del ZIP: `32e13db61c91e190a121dd448176efac6096cf6c57b4dce27469f8542d419b0d`.
+- La compilación y las pruebas se ejecutaron exclusivamente en GitHub Actions. No se realizaron instalaciones ni pruebas en el servidor funcional del usuario. Las herramientas APT del workflow son dependencias de build del runner efímero, no requisitos del host final.
+- Alcance: valida el prototipo OpenSSL para el runner Ubuntu 24.04 x86_64; no demuestra compatibilidad ARM64, binario portable en todos los sistemas, bootstrap autenticado, paquete NOVA ni instalación.
+- Pendiente: adaptar y ejecutar el mismo build/pruebas en ARM64 nativo; después revisar autenticidad inicial del bootstrap y completar la integración solo tras superar sus criterios.
