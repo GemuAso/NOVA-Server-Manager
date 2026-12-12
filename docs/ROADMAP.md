@@ -95,3 +95,11 @@ Diseño aprobado y documentado en `docs/ADMIN_MODULES_DESIGN.md` (2026-12-12). D
 - [ ] Pruebas no destructivas en Linux Mint 22.3 AMD y, posteriormente, Ubuntu Server 24.04 headless.
 
 **Validación previa de la base:** el usuario confirmó el 2026-12-12 que el dashboard de desarrollo carga y presenta información de estado en Linux Mint 22.3 x86_64, commit `46983dd881712eda6b5ed22bb33ed0ce861df460`. Este PASS se limita a dashboard/monitorización y no valida los módulos de esta etapa.
+
+
+### Resultado CI del primer adaptador systemd — FAIL
+
+- Commit: `3b9e671c2159fe2ec691785c41ef05aed30dba4d`.
+- GitHub Actions run #9: FAIL en las pruebas unitarias del adaptador; compilación Python PASS; pasos HTTP posteriores omitidos.
+- Evidencia: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49001199411.
+- Causa raíz aún no inspeccionada. Línea systemd detenida hasta recibir decisión del usuario para continuar diagnóstico/corrección o pausar.
