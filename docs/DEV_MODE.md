@@ -71,3 +71,13 @@ La ejecución en el AMD debe registrarse separadamente con el commit exacto. No 
 - Run HTTP ampliado: PASS, commit `1a326d6a79ebffccba0422ce2fd227af2326f6bd`. Además de las comprobaciones anteriores, inició Uvicorn en loopback y comprobó por HTTP `/api/health`, `/api/system`, `/api/network`, `/api/services`, `/api/docker`, `/api/overview` y dashboard `/`. URL: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/48999706374.
 - Alcance: CI demuestra que la aplicación arranca y responde en Ubuntu 24.04 x86_64 de GitHub Actions. No demuestra todavía que los collectors reflejen correctamente el servidor AMD ni que el acceso Docker del usuario esté permitido.
 - Ningún run se ejecutó en el AMD. La prueba real autorizada en Linux Mint 22.3 sigue pendiente.
+
+
+## Evidencia CI de módulos administrativos — 2026-12-12
+
+- Workflow manual `Native development mode smoke tests`, run #44 **PASS**: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49005619419.
+- Rama/commit probado: `feature/admin-modules-phase1`, `6895d1a43d441f02e8e9c7498b17854b2712058b`.
+- Runner GitHub-hosted Ubuntu 24.04 x86_64; CPython 3.12.16 provisionado por `actions/setup-python@v5`.
+- Resultado: instalación de dependencias fijadas con `--require-hashes`, compileall, 17/17 pruebas unitarias, arranque FastAPI, smoke HTTP de health/system/network/services/docker/overview/systemd units/network diagnostics/dashboard y `bash -n dev/run.sh`: PASS.
+- Este run valida el código de la rama en CI. No se ejecutó en el AMD, no valida datos reales ni permisos Docker del host y no demuestra runtime privado/instalación del producto.
+- Próximo paso separado: validación manual read-only en AMD, únicamente como usuario normal, loopback, sin sudo, sin unidad persistente y sin mutaciones. No equivale a instalar NOVA productivamente.
