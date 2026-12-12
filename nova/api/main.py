@@ -1,9 +1,10 @@
 """NOVA development API: read-only host visibility only."""
 from __future__ import annotations
 from datetime import datetime, timezone
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.responses import HTMLResponse
 from nova.core.collectors import get_docker_info, get_network_info, get_system_info, get_systemd_services
+from nova.core.systemd import get_service_logs, get_service_unit, list_service_units
 
 app = FastAPI(title="NOVA Server Manager — Development", docs_url=None, redoc_url=None, openapi_url=None)
 
@@ -24,6 +25,21 @@ def system(): return get_system_info()
 def network(): return get_network_info()
 @app.get("/api/services")
 def services(): return get_systemd_services()
+@app.get("/api/systemd/units")
+def systemd_units(limit: int = 200):
+    return list_service_units(limit)
+@app.get("/api/systemd/units/{unit}/logs")
+def systemd_unit_logs(unit: str, lines: int = 100):
+    try:
+        return get_service_logs(unit, lines)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+@app.get("/api/systemd/units/{unit}")
+def systemd_unit(unit: str):
+    try:
+        return get_service_unit(unit)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 @app.get("/api/docker")
 def docker(): return get_docker_info()
 @app.get("/api/overview")
