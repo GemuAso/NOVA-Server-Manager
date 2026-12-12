@@ -21,5 +21,23 @@ jobs:
         run: python -m compileall -q nova tests
       - name: Run read-only collector tests
         run: python -m unittest discover -s tests -p 'test_*.py' -v
+      - name: Start API and verify HTTP endpoints
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python -m uvicorn nova.api.main:app --host 127.0.0.1 --port 8766 --no-access-log &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true; wait "$server_pid" 2>/dev/null || true' EXIT
+          ready=0
+          for attempt in $(seq 1 20); do
+            if curl --fail --silent http://127.0.0.1:8766/api/health > /tmp/nova-health.json; then ready=1; break; fi
+            sleep 1
+          done
+          test "$ready" -eq 1
+          python -c 'import json; d=json.load(open("/tmp/nova-health.json")); assert d["status"] == "ok" and d["mode"] == "development-read-only"'
+          for endpoint in system network services docker overview; do
+            curl --fail --silent "http://127.0.0.1:8766/api/$endpoint" | python -m json.tool >/dev/null
+          done
+          curl --fail --silent http://127.0.0.1:8766/ | grep -q 'NOVA Server Manager'
       - name: Check development launcher syntax
         run: bash -n dev/run.sh
