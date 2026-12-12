@@ -157,11 +157,35 @@ Las operaciones start/stop/restart/enable/disable de systemd, start/stop/recreat
 - Ninguna operación ni prueba se realizó en el AMD; no hubo cambios de red, perfiles, DNS, firewall o servicios.
 
 
-## Actualización de estado — 2026-12-12
+## Actualización de estado — 2026-12-12 (posterior a CI run #44)
 
-- [x] Módulos read-only systemd, Docker y diagnóstico de red implementados en la rama de trabajo y cubiertos por pruebas CI en el alcance registrado.
-- [x] Revalidación CI del PR #4: run #38 PASS (Ubuntu 24.04 x86_64; pruebas unitarias, smoke HTTP de endpoints y sintaxis del launcher): https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49003583636.
-- [ ] Validación manual read-only de los módulos administrativos en el AMD: pendiente. No equivale al PASS reportado previamente para el dashboard base.
-- [ ] PR #5 para incorporar el workflow a `main`: bloqueado por FAIL en runs #39 y #40. La rama `main` no contiene `nova/`; el workflow intenta compilarla y ejecutar tests, termina con `Can't list 'nova'` y `NO TESTS RAN` (exit code 5). Evidencia: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49004264238.
-- [ ] No corregir ni reintentar PR #5 hasta autorización expresa del usuario. Mantener PR #5 y PR #4 en draft; no fusionar.
-- [ ] Continuar sin cambios mutantes: autenticación/autorización, helper privilegiado, registro explícito y rollback transaccional siguen pendientes de diseño/implementación/validación antes de habilitar operaciones administrativas.
+### Etapa 3 — módulos administrativos read-only
+- [x] Adaptadores read-only de systemd, Docker/Compose y diagnóstico de red integrados en la rama `feature/admin-modules-phase1`.
+- [x] Revalidación integrada manual del workflow sobre la rama funcional: run #44 **PASS** — https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49005619419.
+- [x] En run #44: dependencias fijadas instaladas con `--require-hashes`; `compileall` PASS; 17/17 pruebas unitarias PASS; API FastAPI iniciada y smoke HTTP de health, system, network, services, docker, overview, systemd units, network diagnostics y dashboard PASS; sintaxis de `dev/run.sh` PASS.
+- Entorno probado: runner GitHub-hosted Ubuntu x86_64, CPython 3.12.16. El workflow usó `actions/setup-python@v5`; esto no prueba el runtime privado que debe proporcionar el instalador.
+- Alcance: validación CI de desarrollo read-only. No certifica Mint/AMD, permisos Docker reales, operaciones mutantes, helper privilegiado, rollback, instalador, instalación offline, ARM64 ni Ubuntu Server 24.04 headless.
+- [ ] Validación manual no destructiva de inventarios read-only en AMD: pendiente; requiere procedimiento aprobado y no debe cambiar servicios ni permisos.
+- [ ] Persistencia/registro explícito, auditoría y autenticación/autorización.
+- [ ] Helper privilegiado separado y allowlist antes de cualquier operación mutante.
+- [ ] Diseño y pruebas aisladas de rollback de red antes de cambios reales.
+
+### Workflow CI en main — PR #5
+- [x] PR #5 fusionado mediante Merge Commit tras autorización expresa: https://github.com/GemuAso/NOVA-Server-Manager/pull/5.
+- Merge commit: `14f63088a3dc25729e1890a4788ca75adbe7b876`. El PR añadió el workflow a `main`; no añadió el código de la aplicación ni módulos administrativos.
+- [x] Ejecutar manualmente `Native development mode smoke tests` seleccionando `feature/admin-modules-phase1`: run #44 PASS, enlace arriba.
+- Los runs #39/#40 fallidos al ejecutarse en `main` se mantienen como historial; no se eliminan ni se reinterpretan como PASS. La rama `main` no contiene la aplicación administrativa, por lo que el workflow debe ejecutarse sobre la rama funcional.
+
+### Historial de fallos conservado
+- CI run #27 **FAIL** por fixture Netplan que duplicaba el mock para patrones YAML/YML: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49002942044. Se corrigió el test en commit `6c27be7acafe039933e5e2e91267642f3ecf75ef`; el collector de producción no se cambió por ese fallo.
+- CI run #40 **FAIL** al ejecutar el workflow contra `main` sin `nova/` ni tests: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49004264238.
+- CI run #44 es una ejecución independiente posterior y PASS sobre `feature/admin-modules-phase1`; no borra los fallos anteriores.
+
+### Próximo orden de trabajo
+1. Revisar y continuar los módulos read-only sin añadir mutaciones.
+2. Preparar, si procede, un procedimiento manual no destructivo para validar consultas reales en AMD; no instalar NOVA productivamente ni usar sudo.
+3. Diseñar persistencia/registro, autenticación/autorización, auditoría y helper privilegiado antes de cualquier operación de escritura.
+4. Diseñar rollback de red independiente de FastAPI/Tailscale y probarlo en entorno aislado.
+5. Mantener separada la línea del instalador: runtime privado, bootstrap/OpenSSL, firma y paquete GitHub Release online/offline siguen sin quedar validados por este workflow.
+6. Completar pruebas Ubuntu Server 24.04 headless y ARM64 antes de declarar compatibilidad.
+
