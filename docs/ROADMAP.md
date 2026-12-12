@@ -76,3 +76,22 @@ Nota de secuencia: por decisión aprobada, continuar primero el desarrollo y las
 - [ ] Gestión Wi-Fi y Ethernet con rollback.
 - [ ] Tailscale y firewall.
 - [ ] Logs, respaldos, actualizaciones y rollback.
+
+
+## Etapa 3 — módulos administrativos
+
+Diseño aprobado y documentado en `docs/ADMIN_MODULES_DESIGN.md` (2026-12-12). Desarrollo en rama aislada `feature/admin-modules-phase1`, basada en `feature/native-dev-mode-clean`. No fusionar sin autorización.
+
+- [ ] Base común: modelos de recursos, persistencia SQLite/migraciones, auditoría y contratos de adaptadores.
+- [ ] Módulo systemd: descubrir unidades activas/inactivas, consultar estado y logs; registro explícito e idempotente.
+- [ ] Plano de seguridad antes de mutaciones: autenticación, autorización por operación, helper privilegiado separado con lista blanca, socket Unix y auditoría.
+- [ ] Módulo systemd: start/stop/restart/enable/disable solo después de completar el plano de seguridad y pruebas con dobles.
+- [ ] Módulo Docker: distinguir CLI/daemon/permisos; descubrir contenedores detenidos y activos; identificar Compose sin inferir archivos; registro explícito.
+- [ ] Operaciones Docker limitadas solo después de resolver autorización y permisos; no otorgar grupo docker automáticamente.
+- [ ] Módulo de red: descubrir backend, interfaces, perfiles, direcciones, rutas y DNS en modo read-only.
+- [ ] Diseñar y probar rollback de red independiente de FastAPI/Tailscale antes de cualquier cambio real.
+- [ ] Integrar autenticación, helper y configuración de instalación sin ejecutar pruebas mutantes en el AMD hasta autorización expresa.
+- [ ] Pruebas automatizadas de cada adaptador con dobles; CI por cada entrega.
+- [ ] Pruebas no destructivas en Linux Mint 22.3 AMD y, posteriormente, Ubuntu Server 24.04 headless.
+
+**Validación previa de la base:** el usuario confirmó el 2026-12-12 que el dashboard de desarrollo carga y presenta información de estado en Linux Mint 22.3 x86_64, commit `46983dd881712eda6b5ed22bb33ed0ce861df460`. Este PASS se limita a dashboard/monitorización y no valida los módulos de esta etapa.
