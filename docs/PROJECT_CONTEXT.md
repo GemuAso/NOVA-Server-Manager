@@ -420,3 +420,14 @@ El usuario establece que todo resultado significativo debe quedar registrado en 
 - La compilación y las pruebas se ejecutaron exclusivamente en GitHub Actions. No se realizaron instalaciones ni pruebas en el servidor funcional del usuario. Las herramientas APT del workflow son dependencias de build del runner efímero, no requisitos del host final.
 - Alcance: valida el prototipo OpenSSL para el runner Ubuntu 24.04 x86_64; no demuestra compatibilidad ARM64, binario portable en todos los sistemas, bootstrap autenticado, paquete NOVA ni instalación.
 - Pendiente: adaptar y ejecutar el mismo build/pruebas en ARM64 nativo; después revisar autenticidad inicial del bootstrap y completar la integración solo tras superar sus criterios.
+
+## Registro de validación OpenSSL nativa x86_64 + ARM64 (2026-12-12)
+
+GitHub Actions run #20, commit `79433a6e84ab5b2e7027be8d79fc11dd65db6882`, completó con conclusión `success` ambos jobs: `Build and test OpenSSL 3.5.10 (aarch64)` y `Build and test OpenSSL 3.5.10 (x86_64)`.
+
+- Runner ARM64: `ubuntu-24.04-arm`; artefacto `nova-openssl-verifier-3.5.10-linux-aarch64`, ID `16626391746`, 3,625,560 bytes; ZIP SHA-256 `f5565e8224c7716f04c5bdb5df8d4bb0299f46e1e6127a5439ebe9d0370e1373`.
+- Runner x86_64: `ubuntu-24.04`; artefacto `nova-openssl-verifier-3.5.10-linux-x86_64`, ID `16625892379`, 3,297,606 bytes; ZIP SHA-256 `c8169ba8aaed9e72679ebb140f74b8ef8cefbe8e5dbb171e75dd42ba640478d2`.
+- En ambos: compilación OpenSSL 3.5.10, verificación Ed25519 positiva y rechazo de firmas/casos alterados, vector SHA-256 `abc`, comprobación de enlaces. Sin `libcrypto`/`libssl` dinámicas; dependencia de `libc.so.6` y cargador del sistema confirmada.
+- Workflow y logs: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/48996567441. Artefactos con retención de 14 días, expiración prevista 2026-12-26.
+- La prueba ocurre exclusivamente en runners efímeros de GitHub. No se ejecutó ni instaló nada en el servidor AMD ni en la Raspberry Pi. Los artefactos no son releases ni instaladores.
+- No equivale a portabilidad universal, ni valida bootstrap autenticado, extracción segura, integración del instalador, firma de release o paquete autónomo NOVA. Esas etapas siguen pendientes.
