@@ -64,3 +64,15 @@ The repository is at version `0.1.0-dev.1`. The current installer is preliminary
 - Work is isolated on branch `feature/native-dev-mode-clean`, based directly on `main`; keep PR #2 and the installer/OpenSSL work separate. Do not merge without explicit user approval.
 - Read `docs/DEV_MODE.md` before changing or running this mode. The current launcher uses host Python 3.12 only to create `.venv`; production installer still must provide its own private runtime.
 - The development app must run as an unprivileged user, bind to 127.0.0.1, and remain read-only until a separate authorization and safety design is approved.
+
+
+## Administrative modules
+
+- Read `docs/ADMIN_MODULES_DESIGN.md` before implementing systemd, Docker/Compose or network management.
+- Keep discovery, explicit registration and authorization as separate concepts.
+- Do not expose mutation endpoints in the current unauthenticated development API.
+- Never execute arbitrary shell commands or accept free-form command arguments.
+- Do not grant Docker group membership, broaden sudoers, install packages, alter firewall/network profiles, or change existing services as part of module development.
+- Privileged operations require a separate allow-listed helper, authentication/authorization, explicit confirmation and audit records.
+- Network mutation requires a timed rollback independent of the web process and Tailscale.
+- The AMD read-only dashboard smoke test was user-reported PASS on 2026-12-12; it is not evidence that administrative operations or installer behavior work.
