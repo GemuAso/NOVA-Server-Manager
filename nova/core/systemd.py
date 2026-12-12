@@ -14,7 +14,7 @@ _MAX_OUTPUT = 128 * 1024
 
 
 def validate_unit_name(unit: str) -> str:
-    if not isinstance(unit, str) or not _UNIT_RE.fullmatch(unit):
+    if not isinstance(unit, str) or unit.startswith("-") or not _UNIT_RE.fullmatch(unit):
         raise ValueError("Invalid systemd service unit name")
     return unit
 
