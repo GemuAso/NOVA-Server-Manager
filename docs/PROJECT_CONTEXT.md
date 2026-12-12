@@ -447,3 +447,13 @@ La API de desarrollo actual carece de autenticación y helper privilegiado. Por 
 **Validación AMD del modo de desarrollo base (2026-12-12):** el usuario reportó que el dashboard carga correctamente y presenta información de estado en Linux Mint 22.3 x86_64, sobre el commit `46983dd881712eda6b5ed22bb33ed0ce861df460`, ejecutado temporalmente como usuario normal en loopback. Resultado: PASS reportado por el usuario para carga y presentación del dashboard. No valida módulos administrativos, acciones mutantes, instalador, helper ni acceso Docker para operaciones.
 
 Estado de los módulos 1–3 al abrir esta línea: diseño documentado; implementación funcional pendiente. La rama de desarrollo no está fusionada y no se modifica `main` ni PR #3.
+
+
+### CI — primer adaptador systemd (2026-12-12)
+
+- Rama: `feature/admin-modules-phase1`; commit probado: `3b9e671c2159fe2ec691785c41ef05aed30dba4d`.
+- Se añadieron consultas read-only de inventario de unidades, detalle y logs, con validación estricta de identificadores; no existen operaciones mutantes en este adaptador.
+- GitHub Actions run #9: **FAIL** en el paso `Run read-only collector tests`; instalación de dependencias y compilación Python finalizaron correctamente. El paso HTTP posterior fue omitido por la falla previa.
+- Evidencia: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49001199411.
+- Causa raíz: no investigada todavía. De acuerdo con DOCUMENTATION_STANDARDS, detener esta línea hasta que el usuario autorice continuar con el diagnóstico/corrección o dejarla en pausa.
+- No se ejecutó código ni prueba en el AMD para este adaptador; no se modificó ningún servicio real.
