@@ -63,3 +63,11 @@ La ejecución en el AMD debe registrarse separadamente con el commit exacto. No 
 - Run 3, commit `57a0d8bb3896aa0794297dfafe9ce78c561db65f`: PASS; dependencias fijadas con `--require-hashes`, compilación Python, seis pruebas unitarias (collectors, health y dashboard) y sintaxis del launcher. URL: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/48999414354.
 - Los tres runs se ejecutaron en runners efímeros GitHub-hosted, no en el servidor AMD. Acreditan smoke tests en Ubuntu 24.04 x86_64, no la ejecución en Linux Mint 22.3 ni la lectura correcta de datos reales del AMD.
 - Siguiente validación pendiente: despliegue temporal del modo desarrollo en el AMD como usuario normal, bind loopback, sin sudo, sin unidad systemd y sin acciones mutantes. El usuario autorizó expresamente esta validación de desarrollo; no equivale a autorizar una instalación productiva.
+
+
+## Evidencia CI de la rama limpia — 2026-12-12
+
+- Run inicial de la rama limpia: PASS en Ubuntu 24.04 x86_64, commit `83c0ae150690e9d090e93ca046743e7919380d40`. Instalación de dependencias con hashes, compileall, seis pruebas unitarias y sintaxis Bash. URL: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/48999620197.
+- Run HTTP ampliado: PASS, commit `1a326d6a79ebffccba0422ce2fd227af2326f6bd`. Además de las comprobaciones anteriores, inició Uvicorn en loopback y comprobó por HTTP `/api/health`, `/api/system`, `/api/network`, `/api/services`, `/api/docker`, `/api/overview` y dashboard `/`. URL: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/48999706374.
+- Alcance: CI demuestra que la aplicación arranca y responde en Ubuntu 24.04 x86_64 de GitHub Actions. No demuestra todavía que los collectors reflejen correctamente el servidor AMD ni que el acceso Docker del usuario esté permitido.
+- Ningún run se ejecutó en el AMD. La prueba real autorizada en Linux Mint 22.3 sigue pendiente.
