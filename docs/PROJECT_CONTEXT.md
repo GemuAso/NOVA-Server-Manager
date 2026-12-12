@@ -431,3 +431,19 @@ El usuario aprobó cambiar la secuencia: antes de terminar el instalador, desarr
 - CI run inicial PASS: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/48999620197 (commit `83c0ae150690e9d090e93ca046743e7919380d40`).
 - CI run HTTP ampliado PASS: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/48999706374 (commit `1a326d6a79ebffccba0422ce2fd227af2326f6bd`). Arrancó Uvicorn en loopback y verificó por HTTP health, system, network, services, docker, overview y dashboard, además de compileall, seis tests unitarios, instalación de dependencias con hashes y sintaxis Bash.
 - Alcance limitado a Ubuntu 24.04 x86_64 CI. La validación del host AMD Linux Mint 22.3 aún no se ha ejecutado.
+
+
+## 12. Módulos administrativos — diseño aprobado (2026-12-12)
+
+Se inició una línea de trabajo separada en la rama `feature/admin-modules-phase1`, basada en `feature/native-dev-mode-clean`. El diseño normativo está en [ADMIN_MODULES_DESIGN.md](ADMIN_MODULES_DESIGN.md).
+
+Orden aprobado:
+1. systemd: descubrimiento, registro explícito y posteriormente operaciones controladas.
+2. Docker/Compose: descubrimiento, registro explícito y posteriormente operaciones limitadas.
+3. Red: diagnóstico read-only y, posteriormente, cambios transaccionales con rollback independiente.
+
+La API de desarrollo actual carece de autenticación y helper privilegiado. Por tanto, no se habilitarán endpoints mutantes ni se expondrá el servicio a LAN. Las acciones privilegiadas requieren autenticación/autorización, helper separado de lista blanca, auditoría y pruebas específicas. No se modificará el grupo Docker, sudoers, firewall, servicios ni perfiles existentes durante el desarrollo de descubrimiento.
+
+**Validación AMD del modo de desarrollo base (2026-12-12):** el usuario reportó que el dashboard carga correctamente y presenta información de estado en Linux Mint 22.3 x86_64, sobre el commit `46983dd881712eda6b5ed22bb33ed0ce861df460`, ejecutado temporalmente como usuario normal en loopback. Resultado: PASS reportado por el usuario para carga y presentación del dashboard. No valida módulos administrativos, acciones mutantes, instalador, helper ni acceso Docker para operaciones.
+
+Estado de los módulos 1–3 al abrir esta línea: diseño documentado; implementación funcional pendiente. La rama de desarrollo no está fusionada y no se modifica `main` ni PR #3.
