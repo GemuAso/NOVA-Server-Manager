@@ -19,10 +19,13 @@ def validate_unit_name(unit: str) -> str:
     return unit
 
 
-def _run(args: list[str], timeout: float = 5.0) -> tuple[int | None, str, str | None]:
+def _run(
+    args: list[str],
+    timeout: float = 5.0,
+) -> tuple[int | None, str, str | None, bool]:
     executable = shutil.which(args[0])
     if executable is None:
-        return None, "", f"{args[0]} is not installed or not in PATH"
+        return None, "", f"{args[0]} is not installed or not in PATH", False
     try:
         result = subprocess.run(
             [executable, *args[1:]],
@@ -32,20 +35,39 @@ def _run(args: list[str], timeout: float = 5.0) -> tuple[int | None, str, str | 
             check=False,
             env={"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "LC_ALL": "C"},
         )
-        return result.returncode, result.stdout[:_MAX_OUTPUT], result.stderr[:2000] or None
+        truncated = len(result.stdout) > _MAX_OUTPUT
+        return (
+            result.returncode,
+            result.stdout[:_MAX_OUTPUT],
+            result.stderr[:2000] or None,
+            truncated,
+        )
     except subprocess.TimeoutExpired:
-        return None, "", f"{args[0]} timed out after {timeout:g}s"
+        return None, "", f"{args[0]} timed out after {timeout:g}s", False
     except OSError as exc:
-        return None, "", f"Could not execute {args[0]}: {exc.__class__.__name__}"
+        return None, "", f"Could not execute {args[0]}: {exc.__class__.__name__}", False
 
 
-def list_service_units(limit: int = 200) -> dict[str, Any]:
+def list_service_units(limit: int = 200, offset: int = 0) -> dict[str, Any]:
     limit = max(1, min(int(limit), 500))
-    code, output, error = _run(
+    offset = max(0, int(offset))
+
+    code, output, error, runtime_truncated = _run(
         ["systemctl", "list-units", "--all", "--type=service", "--no-legend", "--no-pager"]
     )
     if code != 0:
-        return {"available": False, "units": [], "count": 0, "error": error or "systemctl query failed"}
+        return {
+            "available": False,
+            "units": [],
+            "count": 0,
+            "total_count": 0,
+            "offset": offset,
+            "limit": limit,
+            "truncated": False,
+            "next_offset": None,
+            "collection_truncated": runtime_truncated,
+            "error": error or "systemctl query failed",
+        }
 
     units: dict[str, dict[str, str]] = {}
     for line in output.splitlines():
@@ -64,7 +86,7 @@ def list_service_units(limit: int = 200) -> dict[str, Any]:
             "unit_file_state": "unknown",
         }
 
-    file_code, file_output, file_error = _run(
+    file_code, file_output, file_error, files_truncated = _run(
         ["systemctl", "list-unit-files", "--type=service", "--no-legend", "--no-pager"]
     )
     if file_code == 0:
@@ -88,18 +110,27 @@ def list_service_units(limit: int = 200) -> dict[str, Any]:
         file_error = file_error or "systemctl list-unit-files query failed"
 
     result = sorted(units.values(), key=lambda item: item["unit"])
+    total_count = len(result)
+    page = result[offset:offset + limit]
+    has_more = offset + len(page) < total_count
+
     return {
         "available": True,
-        "count": len(result[:limit]),
-        "units": result[:limit],
-        "truncated": len(result) > limit,
+        "count": len(page),
+        "total_count": total_count,
+        "offset": offset,
+        "limit": limit,
+        "units": page,
+        "truncated": has_more,
+        "next_offset": offset + len(page) if has_more else None,
+        "collection_truncated": runtime_truncated or files_truncated,
         "error": file_error,
     }
 
 
 def get_service_unit(unit: str) -> dict[str, Any]:
     name = validate_unit_name(unit)
-    code, output, error = _run([
+    code, output, error, _ = _run([
         "systemctl", "show", "--no-pager",
         "--property=Id,Description,LoadState,ActiveState,SubState,UnitFileState,FragmentPath",
         name,
@@ -117,7 +148,7 @@ def get_service_unit(unit: str) -> dict[str, Any]:
 def get_service_logs(unit: str, lines: int = 100) -> dict[str, Any]:
     name = validate_unit_name(unit)
     count = max(1, min(int(lines), 500))
-    code, output, error = _run([
+    code, output, error, _ = _run([
         "journalctl", "--unit", name, "--lines", str(count), "--no-pager", "--output=short-iso"
     ], timeout=8.0)
     return {
