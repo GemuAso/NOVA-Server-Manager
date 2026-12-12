@@ -74,13 +74,15 @@ Módulos:
 - Se conserva run #27 FAIL como antecedente; run #38 PASS no lo borra. El PASS acredita CI read-only, no cambios reales de red, rollback, mutaciones, helper ni comportamiento en AMD.
 - Validación manual de módulos administrativos en AMD: pendiente. No se debe pedir al usuario ejecutar comandos de servidor para funciones que deben pertenecer al instalador.
 
-### PR #5 — workflow en main, bloqueado
-- PR #5: https://github.com/GemuAso/NOVA-Server-Manager/pull/5. Abierto, draft, base `main`, head `chore/add-native-dev-smoke-workflow-to-main`, SHA `e06c3db1dd2fd6c08bd0f998ccc2dc31d8144fac`. Solo añade `.github/workflows/native-dev-smoke.yml` (45 líneas). No fusionado.
-- Objetivo: incorporar el workflow a `main` para exponer `workflow_dispatch`. El intento de copia directa no es válido todavía.
-- Push run #39 FAIL: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49004254218.
-- Pull request run #40 FAIL: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49004264238.
-- Logs run #40: dependencias PASS; `compileall` reportó `Can't list 'nova'`; unittest ejecutó 0 tests y terminó exit code 5 (`NO TESTS RAN`); HTTP y launcher fueron omitidos. La base `main` no contiene `nova/` ni el conjunto de tests esperado por el workflow.
-- Resultado: FAIL confirmado; la hipótesis de que bastaba copiar el workflow a main queda descartada. Mantener PR #5 draft. No corregir, reintentar ni fusionar sin autorización explícita del usuario.
+### Workflow de desarrollo incorporado a main — PR #5 fusionado
+- PR #5: https://github.com/GemuAso/NOVA-Server-Manager/pull/5. Cerrado y fusionado mediante Merge Commit tras autorización expresa del usuario.
+- Merge commit: `14f63088a3dc25729e1890a4788ca75adbe7b876`. El PR incorporó únicamente `.github/workflows/native-dev-smoke.yml` a `main`; no incorporó `nova/` ni los módulos administrativos.
+- El filtro de rutas excluye el propio archivo YAML del workflow para evitar que un PR que solo añade el workflow dispare el smoke test sobre una rama sin la aplicación. Se conserva `workflow_dispatch`.
+- Runs #39/#40 fallidos anteriores: se conservan como antecedentes. La causa fue ejecutar el workflow sobre `main`, que todavía no contiene `nova/` ni los tests del modo de desarrollo. Run #40: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49004264238.
+- La ejecución manual posterior se lanzó sobre `feature/admin-modules-phase1`, no sobre `main`: run #44 **PASS** https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49005619419.
+- Run #44 probó commit `6895d1a43d441f02e8e9c7498b17854b2712058b`, evento `workflow_dispatch`, Ubuntu GitHub-hosted x86_64 y CPython 3.12.16: dependencias instaladas con `--require-hashes`; compilación Python PASS; 17/17 pruebas unitarias PASS; arranque FastAPI y smoke HTTP de health, system, network, services, docker, overview, systemd units, network diagnostics y dashboard PASS; sintaxis de `dev/run.sh` PASS.
+- Advertencias no bloqueantes observadas en logs: deprecación de `punycode` y aviso de que `actions/checkout@v4` y `actions/setup-python@v5` usan Node.js 20, que GitHub está retirando. No causaron fallo en run #44; revisar actualización de actions en una tarea separada.
+- Alcance: run #44 acredita pruebas CI de desarrollo read-only en Ubuntu x86_64. No valida el instalador NOVA, runtime privado empaquetado, instalación offline, ARM64, Ubuntu Server headless, permisos Docker reales ni host AMD. Tampoco habilita operaciones mutantes.
 
 ### OpenSSL POC / PR #2
 - PR #2: https://github.com/GemuAso/NOVA-Server-Manager/pull/2, draft, rama `fix/openssl-verifier-output-path`, no fusionar.
@@ -157,10 +159,19 @@ Actualizar los documentos afectados en el mismo cambio lógico. No registrar com
 
 ## 11. Backlog y siguiente paso
 
-1. **Bloqueado por decisión del usuario:** investigar/corregir PR #5. El fallo ya está documentado; esperar autorización antes de modificar/reintentar.
-2. Continuar el desarrollo read-only de módulos en `feature/admin-modules-phase1`, después de revisar estado actual de código/tests. No implementar mutaciones.
-3. Añadir validación manual segura de inventarios read-only en AMD solo cuando se defina un procedimiento que no altere servicios; no asumir que el PASS del dashboard base la cubre.
-4. Diseñar autenticación/autorización y helper privilegiado antes de cualquier endpoint mutante.
-5. Implementar estrategia de rollback de red independiente y probarla en entorno aislado antes de tocar host real.
-6. Completar y validar instalador privado/runtime, bootstrap, OpenSSL, paquetes online/offline, firma y releases.
-7. Validar Ubuntu Server 24.04 headless y matriz ARM64 antes de declarar compatibilidad inicial.
+1. Continuar el desarrollo read-only de módulos en `feature/admin-modules-phase1`, revisando código y tests antes de cada cambio. No implementar mutaciones sin completar el plano de seguridad.
+2. Completar validación manual no destructiva de los inventarios read-only en AMD solo con procedimiento aprobado y sin alterar servicios; el CI run #44 no sustituye esa validación.
+3. Diseñar autenticación/autorización y helper privilegiado antes de cualquier endpoint mutante.
+4. Diseñar y probar rollback de red independiente de FastAPI/Tailscale en entorno aislado antes de tocar un host real.
+5. Completar y validar instalador privado/runtime, bootstrap, OpenSSL, paquetes online/offline, firma y releases. No interpretar el Python del runner de CI como validación del runtime de instalación.
+6. Validar Ubuntu Server 24.04 headless y matriz ARM64 antes de declarar compatibilidad inicial.
+
+## 12. Registro de sesión — CI integrado de módulos administrativos (2026-12-12)
+
+- Workflow: `Native development mode smoke tests`; run #44, ejecución manual `workflow_dispatch`: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49005619419.
+- Rama/commit: `feature/admin-modules-phase1` / `6895d1a43d441f02e8e9c7498b17854b2712058b`.
+- Entorno: runner Ubuntu GitHub-hosted x86_64; CPython 3.12.16 proporcionado al job por `actions/setup-python@v5`. Esto es una dependencia del entorno CI, no demuestra el aprovisionamiento del runtime privado del instalador.
+- Resultado: **PASS**. Dependencias fijadas instaladas con hashes; `python -m compileall -q nova tests` PASS; `python -m unittest discover -s tests -p 'test_*.py' -v` ejecutó 17 pruebas y terminó `OK`; FastAPI inició en loopback y los endpoints de health, system, network, services, docker, overview, systemd units, network diagnostics y dashboard respondieron correctamente; `bash -n dev/run.sh` PASS.
+- Alcance: validación automatizada integrada de adaptadores y API de consulta read-only en Ubuntu x86_64. No valida instalación en AMD, Docker daemon/permisos reales, mutaciones, helper privilegiado, rollback, instalador, distribución offline, ARM64 ni Ubuntu Server headless.
+- Advertencias no bloqueantes: warning de deprecación Node.js 20 para actions checkout/setup-python y warning Node.js `punycode`; no alteraron la conclusión PASS.
+- El historial previo FAIL de los runs #27, #39 y #40 se conserva; el run #44 es una revalidación separada y exitosa, no borra esos antecedentes.
