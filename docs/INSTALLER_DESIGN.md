@@ -61,3 +61,10 @@
 45. El diseño detallado del bootstrap, la cadena de confianza, el manifiesto, la firma detached, la verificación SHA-256 y la extracción segura se mantiene en [BOOTSTRAP_AND_PACKAGE_FORMAT.md](BOOTSTRAP_AND_PACKAGE_FORMAT.md). Ese documento es especificación en desarrollo; no representa código implementado.
 46. OpenSSL no se instalará en el host: el bootstrap llevará una copia temporal del verificador. La compilación portable/estática y su funcionamiento en x86_64/ARM64 deben probarse antes de elegir versión/build. El servicio NOVA instalado no debe depender del bootstrap ni de OpenSSL.
 47. Puerta de pruebas: antes de una prueba significativa deben definirse hipótesis, criterio de aceptación, alcance, plataforma, procedimiento y riesgos. PASS se registra y permite continuar según prerrequisitos. FAIL, INCONCLUSIVE o BLOCKED obliga a detener la línea afectada, registrar el resultado y consultar al usuario antes de ejecutar diagnóstico adicional o cambios dependientes.
+
+
+## Validación del verificador OpenSSL en CI — 2026-12-12
+
+La prueba de concepto OpenSSL 3.5.10 pasó en GitHub Actions para Ubuntu 24.04.5 x86_64 (run `48996101682`, commit `e2c49b8b60bfec2175e253d077cf311eff731e7f`). El workflow verificó SHA-256 y firma PGP de la fuente oficial, compiló el ejecutable, comprobó Ed25519 positivo/negativo, vector SHA-256 y ausencia de dependencias OpenSSL dinámicas; el artefacto de CI se cargó correctamente. La corrección fue resolver `OUTPUT_DIR` a ruta absoluta antes de cambiar al árbol temporal.
+
+Este resultado no convierte OpenSSL en requisito del host: todas las operaciones ocurrieron en el runner efímero. El workflow instala herramientas de compilación únicamente en ese runner; el instalador final deberá llevar el verificador temporal dentro de su bootstrap y no instalar OpenSSL globalmente. La salida observada aún depende de `libc.so.6` y del cargador del sistema, por lo que no se debe describir como binario universalmente estático/portable. ARM64/aarch64 y compatibilidad en los sistemas finales siguen pendientes. No se ha integrado el binario en `install.sh` ni existe todavía paquete NOVA instalable.
