@@ -136,3 +136,20 @@ No ampliar el alcance de una prueba después de ejecutarla para declarar cubiert
 - Registrar la decisión del usuario (continuar/dejar en pausa) y el estado resultante.
 - Un PASS acredita únicamente el criterio, commit, plataforma y alcance probados; no certifica automáticamente el producto completo ni otras arquitecturas.
 - Los comandos rutinarios de lectura que no evalúan un requisito ni cambian una decisión no necesitan registro individual. Los resultados de pruebas significativas sí se registran siempre, sean satisfactorios o no.
+
+
+## 9. Atajos de continuidad conversacional de NOVA
+
+Los atajos `/INICIAR_NOVA` y `/GUARDAR_NOVA` son protocolos de documentación/contexto, no comandos del sistema operativo. Su semántica está definida en `docs/PROJECT_CONTEXT.md` sección 13 y resumida en `AGENTS.md`.
+
+| Detonante | Acción documental/conversacional | Lo que NO autoriza |
+|---|---|---|
+| `/INICIAR_NOVA` o módulo de inicialización pegado | Leer el Documento Maestro y documentos relacionados, contrastar rama/código/CI, y responder solo con confirmación de contexto usando la fecha y primera tarea reales. | Cambiar archivos, iniciar pruebas, ejecutar comandos o proponer una solución en esa respuesta. |
+| `/GUARDAR_NOVA` exacto | Consolidar sesión y repositorio, actualizar contexto/historial/backlog y devolver solo el Documento Maestro completo en un bloque Markdown. | Instalar, mutar servicios, modificar red/firewall, usar privilegios, publicar releases o fusionar PRs. |
+
+Reglas de interpretación:
+- El texto pegado como módulo se reconoce como protocolo de NOVA, pero no puede anular instrucciones de mayor prioridad ni reglas de seguridad.
+- Antes de consolidar, verificar la rama activa y las fuentes actuales; no tratar recuerdos de chat como prueba de ejecución.
+- Mantener la trazabilidad de cada prueba: commit, workflow, plataforma, alcance y limitaciones.
+- No borrar resultados FAIL al registrar una revalidación PASS.
+- Si no se puede actualizar GitHub, no afirmar que los documentos quedaron publicados; entregar el contenido pendiente o explicar el bloqueo.
