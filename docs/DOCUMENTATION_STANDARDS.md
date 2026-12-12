@@ -153,3 +153,19 @@ Reglas de interpretación:
 - Mantener la trazabilidad de cada prueba: commit, workflow, plataforma, alcance y limitaciones.
 - No borrar resultados FAIL al registrar una revalidación PASS.
 - Si no se puede actualizar GitHub, no afirmar que los documentos quedaron publicados; entregar el contenido pendiente o explicar el bloqueo.
+
+
+## 10. Límites de evidencia de CI
+
+Al registrar un workflow, distinguir siempre:
+- Rama y SHA exactos probados; no atribuir el resultado a otra rama ni a un commit posterior.
+- Evento de ejecución (`push`, `pull_request` o `workflow_dispatch`) y entorno real del runner.
+- Versiones de herramientas y dependencias instaladas por el propio workflow.
+- Pruebas realmente ejecutadas, endpoints consultados y pasos omitidos.
+- Advertencias no bloqueantes frente a errores que cambian el resultado.
+
+Un PASS de CI acredita únicamente el código, commit, runner, arquitectura y criterios cubiertos por ese workflow. No demuestra automáticamente funcionamiento en un host del usuario, permisos reales de servicios, instalación productiva, runtime empaquetado, operación offline, otras arquitecturas ni operaciones privilegiadas.
+
+Si el workflow usa `actions/setup-python`, registrar que el intérprete lo proporciona el runner. No presentarlo como evidencia de que el instalador NOVA descarga, verifica, instala o ejecuta su runtime privado.
+
+Los resultados FAIL anteriores deben permanecer en el historial. Una ejecución posterior PASS se registra como una nueva validación y no elimina ni reescribe el fallo previo.
