@@ -155,3 +155,13 @@ Las operaciones start/stop/restart/enable/disable de systemd, start/stop/recreat
 - Se detectó que el filtro `pull_request` seguía limitado al test anterior; corregido en commit `3214e99bec902350c4d03b4c0d0f6e37a983c212`.
 - No se detecta aún un nuevo run asociado al head actual; lanzamiento manual disponible en https://github.com/GemuAso/NOVA-Server-Manager/actions/workflows/native-dev-smoke.yml (seleccionar rama `feature/admin-modules-phase1`).
 - Ninguna operación ni prueba se realizó en el AMD; no hubo cambios de red, perfiles, DNS, firewall o servicios.
+
+
+## Actualización de estado — 2026-12-12
+
+- [x] Módulos read-only systemd, Docker y diagnóstico de red implementados en la rama de trabajo y cubiertos por pruebas CI en el alcance registrado.
+- [x] Revalidación CI del PR #4: run #38 PASS (Ubuntu 24.04 x86_64; pruebas unitarias, smoke HTTP de endpoints y sintaxis del launcher): https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49003583636.
+- [ ] Validación manual read-only de los módulos administrativos en el AMD: pendiente. No equivale al PASS reportado previamente para el dashboard base.
+- [ ] PR #5 para incorporar el workflow a `main`: bloqueado por FAIL en runs #39 y #40. La rama `main` no contiene `nova/`; el workflow intenta compilarla y ejecutar tests, termina con `Can't list 'nova'` y `NO TESTS RAN` (exit code 5). Evidencia: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49004264238.
+- [ ] No corregir ni reintentar PR #5 hasta autorización expresa del usuario. Mantener PR #5 y PR #4 en draft; no fusionar.
+- [ ] Continuar sin cambios mutantes: autenticación/autorización, helper privilegiado, registro explícito y rollback transaccional siguen pendientes de diseño/implementación/validación antes de habilitar operaciones administrativas.
