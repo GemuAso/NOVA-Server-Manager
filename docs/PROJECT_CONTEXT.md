@@ -555,3 +555,37 @@ En la rama aislada `feature/admin-modules-phase1` se inició el módulo de diagn
 **Estado:** corrección aplicada; pruebas y endpoint HTTP pendientes de revalidación CI.
 
 **Seguridad/alcance:** no se ejecutó código en el AMD ni se alteró conectividad. No se ejecutaron `nmcli connection modify`, `netplan apply`, reinicios de red, cambios DNS, firewall o Tailscale. No existen endpoints mutantes.
+
+
+## Registro de sesión y estado de CI — 2026-12-12
+
+### Estado verificado de Pull Requests
+
+- PR #4 — [Add safe administrative module foundations](https://github.com/GemuAso/NOVA-Server-Manager/pull/4): abierto, draft, base `feature/native-dev-mode-clean`, head `feature/admin-modules-phase1`, head SHA `cb7dd5e8d20860f639a03b61c503185b5cdcba77`. No fusionado. Mantener en draft; no fusionar sin autorización explícita.
+- PR #5 — [ci: add native development smoke workflow to main](https://github.com/GemuAso/NOVA-Server-Manager/pull/5): abierto, draft, base `main`, head `chore/add-native-dev-smoke-workflow-to-main`, SHA `e06c3db1dd2fd6c08bd0f998ccc2dc31d8144fac`. Cambia únicamente `.github/workflows/native-dev-smoke.yml` (45 líneas añadidas). No fusionado. Mantener en draft.
+- PR #5 se propuso para incorporar el workflow a `main` y exponer la opción de ejecución manual. La hipótesis no queda validada por el mero hecho de que el archivo esté en la rama del PR.
+
+### Revalidación del módulo de red — CI PASS
+
+- El workflow del PR #4 sí se ejecutó automáticamente sobre su head: run #38, resultado **PASS**.
+- Evidencia: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49003583636.
+- En Ubuntu 24.04 x86_64 completaron correctamente instalación de dependencias fijadas, compilación Python, pruebas unitarias, smoke HTTP de API/endpoints y sintaxis de `dev/run.sh`.
+- Esta ejecución corresponde al head de PR #4 `cb7dd5e8d20860f639a03b4c0d0f6e37a983c212`? No: SHA exacto consultado en GitHub para PR #4 fue `cb7dd5e8d20860f639a03b61c503185b5cdcba77`; conservar el SHA del PR como referencia.
+- Alcance: valida en CI el conjunto read-only incluido en esa rama, incluido el endpoint `GET /api/network/diagnostics`. No valida cambios reales de red, rollback, mutaciones, helper privilegiado ni comportamiento del host AMD.
+- Se conserva el FAIL previo del run #27 y su corrección del mock y del filtro `pull_request`; el PASS #38 es una revalidación distinta, no borra el antecedente.
+
+### PR #5 — CI FAIL y bloqueo
+
+- Push run #39: **FAIL** — https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49004254218.
+- Pull request run #40: **FAIL** — https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49004264238.
+- En ambos runs: instalación de dependencias y paso de sintaxis finalizaron; el paso de pruebas unitarias falló, y los pasos HTTP y launcher quedaron omitidos.
+- Logs del run #40: `python -m compileall -q nova tests` informó `Can't list 'nova'`; unittest ejecutó 0 tests y terminó con exit code 5 (`NO TESTS RAN`). La rama `main` base del PR #5 todavía no contiene la aplicación `nova/` ni el conjunto de tests que el workflow presupone.
+- Interpretación: el workflow no es compatible con ejecutarse sobre `main` en su forma actual. Esto contradice la hipótesis de que bastaba copiarlo sin adaptar el alcance de los tests.
+- Estado: **FAIL confirmado; línea PR #5 detenida**. No modificar el workflow, no reintentar ni proponer una corrección de implementación hasta que el usuario autorice continuar con diagnóstico/corrección.
+- PR #5 permanece abierto y draft; no fusionar. El usuario no ha autorizado merge.
+
+### Próxima tarea
+
+1. Mantener PR #5 en draft y solicitar autorización antes de investigar/corregir el FAIL del workflow en `main`.
+2. El módulo de diagnóstico de red read-only ya tiene PASS CI en el run #38 del PR #4; continuar únicamente con el siguiente paso planificado que no dependa de corregir PR #5.
+3. No realizar pruebas mutantes ni cambios en el servidor AMD. La validación manual del host se limita al dashboard base reportado por el usuario; los módulos administrativos siguen sin validación manual en el AMD.
