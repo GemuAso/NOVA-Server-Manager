@@ -538,15 +538,20 @@ En la rama aislada `feature/admin-modules-phase1` se inició el módulo de diagn
 - DNS: `resolvectl dns` con fallback de lectura a `/etc/resolv.conf`.
 - Comandos fijos, sin shell, timeout y límite de salida.
 
-**CI — FAIL, no corregido todavía:**
+**CI inicial — FAIL conservado como antecedente:**
 - Pull request run #27: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49002942044
-- Commit de API asociado: `1895bfbc23d06962159ca2d7a28d413f0a017681`; el merge ref de PR ejecutó la suite.
-- Instalación de dependencias y `compileall`: PASS.
-- Pruebas unitarias: FAIL, 1 de 17.
-- Falla: `test_collects_interfaces_routes_backends_profiles_and_dns_read_only` esperaba un único archivo Netplan, pero el doble de `glob.glob` devolvió el mismo nombre para ambos patrones (`*.yaml` y `*.yml`), produciendo dos entradas iguales.
-- Endpoint HTTP y sintaxis del launcher fueron omitidos por la falla previa.
-- No se ha determinado todavía si la corrección debe limitarse al test o también deduplicar la lista en el collector. No se ha aplicado ningún arreglo ni se ha lanzado una revalidación.
+- Instalación de dependencias y `compileall`: PASS; pruebas unitarias: 1 FAIL de 17.
+- Causa raíz confirmada: el mock de `glob.glob` devolvía el mismo archivo YAML para ambos patrones (`*.yaml` y `*.yml`). La implementación real consulta extensiones disjuntas; el fixture no modelaba ese comportamiento.
 
-**Estado:** código inicial implementado, pero el módulo de red no está validado. La línea se detiene aquí hasta que el usuario autorice continuar con el diagnóstico/corrección o prefiera dejarla pausada.
+**Corrección autorizada y aplicada:**
+- Commit de corrección de prueba: `6c27be7acafe039933e5e2e91267642f3ecf75ef`.
+- El mock ahora devuelve el archivo YAML únicamente para `*.yaml` y una lista vacía para `*.yml`; no se modificó el collector de producción porque el defecto estaba en el doble de prueba.
+- Commit de workflow: `43c6871775ba506555690ecb7c08d5e5c34d4803`.
+- El workflow ahora observa `tests/**` (antes solo observaba `tests/test_readonly_collectors.py`) y añade una comprobación HTTP para `/api/network/diagnostics`.
+- El PR #4 sigue abierto como draft, con base `feature/native-dev-mode-clean`; no se fusionó.
+
+**Revalidación pendiente:** no aparece todavía una nueva ejecución de Actions asociada al último commit. El workflow admite `workflow_dispatch`; debe lanzarse manualmente en la rama `feature/admin-modules-phase1` desde https://github.com/GemuAso/NOVA-Server-Manager/actions/workflows/native-dev-smoke.yml. Hasta que ese run termine en PASS, el módulo de red sigue sin validación CI.
+
+**Estado:** corrección aplicada; pruebas y endpoint HTTP pendientes de revalidación CI.
 
 **Seguridad/alcance:** no se ejecutó código en el AMD ni se alteró conectividad. No se ejecutaron `nmcli connection modify`, `netplan apply`, reinicios de red, cambios DNS, firewall o Tailscale. No existen endpoints mutantes.
