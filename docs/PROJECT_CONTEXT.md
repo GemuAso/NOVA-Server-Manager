@@ -550,7 +550,7 @@ En la rama aislada `feature/admin-modules-phase1` se inició el módulo de diagn
 - El workflow ahora observa `tests/**` (antes solo observaba `tests/test_readonly_collectors.py`) y añade una comprobación HTTP para `/api/network/diagnostics`.
 - El PR #4 sigue abierto como draft, con base `feature/native-dev-mode-clean`; no se fusionó.
 
-**Revalidación pendiente:** no aparece todavía una nueva ejecución de Actions asociada al último commit. El workflow admite `workflow_dispatch`; debe lanzarse manualmente en la rama `feature/admin-modules-phase1` desde https://github.com/GemuAso/NOVA-Server-Manager/actions/workflows/native-dev-smoke.yml. Hasta que ese run termine en PASS, el módulo de red sigue sin validación CI.
+**Revalidación pendiente:** al contrastar el PR se detectó que el filtro `paths` del evento `pull_request` aún apuntaba al test antiguo, aunque el filtro `push` ya observaba `tests/**`; por ello, la corrección del test no disparaba CI por el PR. Se corrigió también ese filtro en commit `3214e99bec902350c4d03b4c0d0f6e37a983c212`. El PR sigue sin mostrar una ejecución nueva asociada al head actual. El workflow admite `workflow_dispatch`; debe lanzarse manualmente en la rama `feature/admin-modules-phase1` desde https://github.com/GemuAso/NOVA-Server-Manager/actions/workflows/native-dev-smoke.yml. Hasta que ese run termine en PASS, el módulo de red sigue sin validación CI.
 
 **Estado:** corrección aplicada; pruebas y endpoint HTTP pendientes de revalidación CI.
 
