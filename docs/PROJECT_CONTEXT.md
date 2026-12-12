@@ -423,3 +423,11 @@ El usuario aprobó cambiar la secuencia: antes de terminar el instalador, desarr
 - CI smoke test de la rama limpia pendiente de resultado; no declarar validación todavía.
 - Ninguna prueba se ha ejecutado en el AMD. La primera prueba real pendiente es arrancar el modo desarrollo en loopback, como usuario normal, y comprobar health, dashboard y endpoints desde el mismo host o mediante túnel SSH. Registrar evidencia sin publicar IPs, SSID, usuario ni datos privados.
 - No iniciar acciones de red, reinicios, escritura de configuración, administración Docker ni operaciones privilegiadas. No crear unidad systemd persistente. No cambiar el bind a `0.0.0.0`.
+
+
+### Evidencia de la rama limpia de desarrollo
+
+- Rama basada directamente en `main`: `feature/native-dev-mode-clean`; evita mezclar la POC OpenSSL/PR #2 con el desarrollo funcional.
+- CI run inicial PASS: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/48999620197 (commit `83c0ae150690e9d090e93ca046743e7919380d40`).
+- CI run HTTP ampliado PASS: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/48999706374 (commit `1a326d6a79ebffccba0422ce2fd227af2326f6bd`). Arrancó Uvicorn en loopback y verificó por HTTP health, system, network, services, docker, overview y dashboard, además de compileall, seis tests unitarios, instalación de dependencias con hashes y sintaxis Bash.
+- Alcance limitado a Ubuntu 24.04 x86_64 CI. La validación del host AMD Linux Mint 22.3 aún no se ha ejecutado.
