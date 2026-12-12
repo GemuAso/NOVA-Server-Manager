@@ -17,7 +17,7 @@ case "$(uname -m)" in
     NOVA_ARCH="aarch64"
     ;;
   *)
-    printf 'ERROR: unsupported build architecture: %s\\n' "$(uname -m)" >&2
+    printf 'ERROR: unsupported build architecture: %s\n' "$(uname -m)" >&2
     exit 2
     ;;
 esac
@@ -85,7 +85,7 @@ tar -xzf "$WORK_DIR/$SOURCE_NAME" -C "$WORK_DIR/source" --no-same-owner
 cd "$WORK_DIR/source/openssl-${OPENSSL_VERSION}"
 
 PREFIX="/opt/nova-bootstrap/openssl-${OPENSSL_VERSION}"
-./Configure linux-x86_64 \
+./Configure "$OPENSSL_TARGET" \
   no-shared no-tests no-docs no-zlib no-engine no-async no-legacy \
   --prefix="$PREFIX" --openssldir="$PREFIX/ssl"
 
@@ -105,7 +105,7 @@ install -m 0755 "$BUILT_OPENSSL" "$OUTPUT_DIR/openssl"
   printf 'openssl_version=%s\n' "$OPENSSL_VERSION"
   printf 'source_sha256=%s\n' "$OPENSSL_SHA256"
   printf 'source_primary_fingerprint=%s\n' "$OPENSSL_PRIMARY_FINGERPRINT"
-  printf 'target=linux-x86_64\n'
+  printf 'target=linux-%s\n' "$NOVA_ARCH"
   printf 'configure_options=no-shared no-tests no-docs no-zlib no-engine no-async no-legacy\n'
 } >"$OUTPUT_DIR/build-info.txt"
 sha256sum "$OUTPUT_DIR/openssl" >"$OUTPUT_DIR/openssl.sha256"
