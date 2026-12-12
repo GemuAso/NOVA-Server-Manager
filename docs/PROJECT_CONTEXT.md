@@ -61,7 +61,7 @@ Módulos:
 
 ### Rama administrativa activa
 - Rama autorizada para continuar: `feature/admin-modules-phase1`, basada en `feature/native-dev-mode-clean`.
-- PR #4: https://github.com/GemuAso/NOVA-Server-Manager/pull/4. Abierto, draft, base `feature/native-dev-mode-clean`, head `feature/admin-modules-phase1`, SHA `cb7dd5e8d20860f639a03b61c503185b5cdcba77`. No fusionar sin permiso.
+- PR #4: https://github.com/GemuAso/NOVA-Server-Manager/pull/4. Abierto y draft, base `feature/native-dev-mode-clean`, head `feature/admin-modules-phase1`. El head incluye actualizaciones documentales posteriores al run #44; consultar GitHub para el SHA vigente. No fusionar sin permiso.
 - Diseño: `docs/ADMIN_MODULES_DESIGN.md`. Descubrimiento, registro y autorización separados. Adaptadores actuales read-only.
 - systemd: inventario, detalle y logs vía `nova/core/systemd.py`; endpoints `GET /api/systemd/units`, `GET /api/systemd/units/{unit}`, `GET /api/systemd/units/{unit}/logs`. Validación estricta de nombres; sin mutaciones.
 - Docker: `nova/core/docker.py`; inventario de contenedores activos/detenidos, estado, puertos, imagen y labels Compose; sin cambios de socket/grupo/permisos ni mutaciones.
