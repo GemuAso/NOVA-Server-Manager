@@ -9,7 +9,7 @@ import shutil
 import subprocess
 from typing import Any
 
-_UNIT_RE = re.compile(r"^[A-Za-z0-9_.@:-]+\\.service$")
+_UNIT_RE = re.compile(r"^[A-Za-z0-9_.@:-]+\.service$")
 _MAX_OUTPUT = 128 * 1024
 
 
