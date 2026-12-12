@@ -113,6 +113,6 @@ Alcance implementado en código:
 
 **Validación CI inicial:** run #27 FAIL por un fixture incorrecto: el mock devolvía el mismo archivo para los patrones disjuntos `*.yaml` y `*.yml`. La implementación de producción no se modificó por ese fallo.
 
-**Corrección aplicada:** commit `6c27be7acafe039933e5e2e91267642f3ecf75ef` ajusta el mock para diferenciar ambos patrones. Commit `43c6871775ba506555690ecb7c08d5e5c34d4803` amplía el filtro del workflow a `tests/**` y agrega smoke HTTP del endpoint de diagnóstico. La revalidación no tiene aún un run asociado; requiere ejecución manual del workflow en la rama de esta fase.
+**Corrección aplicada:** commit `6c27be7acafe039933e5e2e91267642f3ecf75ef` ajusta el mock para diferenciar ambos patrones. Commit `43c6871775ba506555690ecb7c08d5e5c34d4803` amplía el filtro `push` a `tests/**` y agrega smoke HTTP del endpoint. Se detectó que `pull_request` conservaba el filtro antiguo; corregido en commit `3214e99bec902350c4d03b4c0d0f6e37a983c212`. No aparece aún un run asociado al head actual; la revalidación debe lanzarse manualmente en la rama de esta fase.
 
 No se ejecutaron comandos ni pruebas en el AMD; no se cambió configuración de red, perfiles, DNS, firewall ni servicios.
