@@ -103,3 +103,14 @@ Diseño aprobado y documentado en `docs/ADMIN_MODULES_DESIGN.md` (2026-12-12). D
 - GitHub Actions run #9: FAIL en las pruebas unitarias del adaptador; compilación Python PASS; pasos HTTP posteriores omitidos.
 - Evidencia: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49001199411.
 - Causa raíz aún no inspeccionada. Línea systemd detenida hasta recibir decisión del usuario para continuar diagnóstico/corrección o pausar.
+
+
+### Revalidación systemd read-only — PASS CI (2026-12-12)
+
+- Se corrigió la aceptación de identificadores de unidad que comienzan por guion.
+- Commit: `352e1be74e53cbc3ab3520354df3b688d5eeeb1b`.
+- Push run #10 PASS: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49001587376.
+- Pull request run #11 PASS: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49001610763.
+- Diez pruebas unitarias, compilación Python, endpoints HTTP y launcher Bash: PASS en CI.
+- El fallo inicial permanece documentado. El PASS no valida mutaciones ni ejecución en el AMD.
+- Estado del adaptador systemd: implementado y probado en CI (solo lectura); validación AMD pendiente. Las operaciones administrativas siguen bloqueadas por falta de autenticación y helper privilegiado.
