@@ -3,7 +3,7 @@ on:
   push:
     paths: [ "nova/**", "dev/**", "tests/**", "requirements-lock.txt", ".github/workflows/native-dev-smoke.yml" ]
   pull_request:
-    paths: [ "nova/**", "dev/**", "tests/test_readonly_collectors.py", "requirements-lock.txt", ".github/workflows/native-dev-smoke.yml" ]
+    paths: [ "nova/**", "dev/**", "tests/**", "requirements-lock.txt", ".github/workflows/native-dev-smoke.yml" ]
   workflow_dispatch:
 permissions:
   contents: read
