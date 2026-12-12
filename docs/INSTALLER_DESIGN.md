@@ -80,3 +80,12 @@ Artefactos temporales (retención 14 días):
 Run: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/48996567441
 
 Este resultado valida los builds en CI, no la compatibilidad con todas las versiones de distribuciones ni la instalación en host final. El verificador sigue sin integrarse en `install.sh`; faltan revisión de cadena de confianza, bootstrap autenticado, extracción segura, manifiesto final y pruebas en VM limpia. No se requieren acciones sobre el servidor funcional.
+
+
+
+## Evidencia de validación del verificador (2026-12-12)
+
+- OpenSSL 3.5.10 POC compilada y probada en runners nativos x86_64 y ARM64, ejecución #20: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/48996567441 (PASS).
+- Ejecución #26: ambos jobs repitieron build, pruebas criptográficas y linkage, y comprobaron en CI que las tres descargas declaran HTTPS obligatorio también en redirecciones y TLS 1.2 mínimo: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/48997686628 (PASS). Commit `fcad5d03e70c0748e5d6d45c201a77851873ea74`.
+- Alcance: pruebas de concepto en runners GitHub; el binario depende de libc/cargador nativos. No acredita compatibilidad universal, bootstrap autenticado, instalación offline ni integración con el instalador.
+- No integrar todavía. La autenticidad inicial del bootstrap (en particular offline), rotación/revocación de claves y extracción segura continúan siendo bloqueantes de diseño/implementación.
