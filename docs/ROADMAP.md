@@ -151,6 +151,7 @@ Las operaciones start/stop/restart/enable/disable de systemd, start/stop/recreat
 - [ ] Ejecutar después una consulta manual read-only en AMD, con el servidor de desarrollo en loopback.
 - CI inicial run #27: **FAIL** — https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49002942044. Causa: mock de prueba duplicaba el mismo archivo en los patrones YAML/YML; 1 de 17 tests falló. Dependencias y compilación PASS; HTTP y launcher omitidos.
 - Corrección del test: commit `6c27be7acafe039933e5e2e91267642f3ecf75ef`.
-- Workflow ampliado: commit `43c6871775ba506555690ecb7c08d5e5c34d4803`.
-- No se detecta aún un nuevo run asociado al commit; lanzamiento manual disponible en https://github.com/GemuAso/NOVA-Server-Manager/actions/workflows/native-dev-smoke.yml (seleccionar rama `feature/admin-modules-phase1`).
+- Workflow ampliado (filtro `push`): commit `43c6871775ba506555690ecb7c08d5e5c34d4803`.
+- Se detectó que el filtro `pull_request` seguía limitado al test anterior; corregido en commit `3214e99bec902350c4d03b4c0d0f6e37a983c212`.
+- No se detecta aún un nuevo run asociado al head actual; lanzamiento manual disponible en https://github.com/GemuAso/NOVA-Server-Manager/actions/workflows/native-dev-smoke.yml (seleccionar rama `feature/admin-modules-phase1`).
 - Ninguna operación ni prueba se realizó en el AMD; no hubo cambios de red, perfiles, DNS, firewall o servicios.
