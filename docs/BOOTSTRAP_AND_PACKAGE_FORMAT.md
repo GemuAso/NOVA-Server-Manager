@@ -263,3 +263,13 @@ Run #20 del workflow `openssl-verifier-poc.yml`, commit `79433a6e84ab5b2e7027be8
 - Ejecución/logs: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/48996567441.
 
 La prueba no valida autenticidad inicial del bootstrap, extracción segura, esquema/manifiesto final, firma del paquete, integración de instalación ni operación offline. No se instaló ni ejecutó nada en los equipos del usuario. La integración debe esperar la revisión de seguridad y las pruebas de bootstrap en entorno aislado.
+
+
+
+## Evidencia CI adicional — 2026-12-12
+
+- Run #20 validó build y pruebas criptográficas/linkage en runners nativos x86_64 y ARM64: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/48996567441.
+- Run #26 validó además en ambas arquitecturas que las tres descargas de fuente en el script exigen HTTPS tanto para la URL inicial como para redirecciones y TLS 1.2 mínimo. Ambos jobs terminaron PASS: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/48997686628. Commit `fcad5d03e70c0748e5d6d45c201a77851873ea74`.
+- El control CI comprueba las opciones declaradas en el script; no simula un servidor de redirección malicioso ni prueba el comportamiento extremo a extremo del bootstrap.
+- Sigue sin resolverse la autenticidad inicial offline del bootstrap. La firma del manifiesto no autentica retroactivamente el bootstrap. Tampoco están implementadas ni validadas la extracción segura y la integración en `install.sh`.
+- El binario POC depende de libc y del cargador nativos; no se debe describir como universalmente estático/portable.
