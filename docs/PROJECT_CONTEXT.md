@@ -519,3 +519,34 @@ Si el Documento Maestro no está disponible, no inventar fecha ni afirmar que se
 - El código y las pruebas vigentes determinan lo implementado; los documentos registran decisiones, evidencia e intención.
 - Si el contexto pegado contradice el repositorio, registrar la discrepancia y pedir aclaración cuando afecte una decisión. No sobrescribir silenciosamente decisiones más recientes.
 - La fecha de actualización del Documento Maestro solo cambia cuando se actualiza realmente ese documento.
+
+
+## 14. Diagnóstico de red read-only — implementación inicial y bloqueo CI (2026-12-12)
+
+En la rama aislada `feature/admin-modules-phase1` se inició el módulo de diagnóstico de red.
+
+**Archivos/funciones añadidos:**
+- `nova/core/network.py`: collector read-only de interfaces, direcciones IPv4/IPv6, rutas, backends, perfiles NetworkManager y DNS.
+- `tests/test_network_readonly.py`: pruebas con dobles para resultados JSON, backends opcionales, perfiles y DNS.
+- `nova/api/main.py`: endpoint `GET /api/network/diagnostics` y panel de diagnóstico en el dashboard.
+
+**Diseño de consulta:**
+- Interfaces/direcciones/rutas: `ip -j`, salida JSON.
+- NetworkManager: estado de unidad y perfiles limitados a nombre, UUID, tipo y dispositivo; nunca contraseñas.
+- Netplan: detección del binario y nombres de archivos YAML; no lee ni modifica los archivos.
+- systemd-networkd: detección de herramienta y estado de unidad.
+- DNS: `resolvectl dns` con fallback de lectura a `/etc/resolv.conf`.
+- Comandos fijos, sin shell, timeout y límite de salida.
+
+**CI — FAIL, no corregido todavía:**
+- Pull request run #27: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49002942044
+- Commit de API asociado: `1895bfbc23d06962159ca2d7a28d413f0a017681`; el merge ref de PR ejecutó la suite.
+- Instalación de dependencias y `compileall`: PASS.
+- Pruebas unitarias: FAIL, 1 de 17.
+- Falla: `test_collects_interfaces_routes_backends_profiles_and_dns_read_only` esperaba un único archivo Netplan, pero el doble de `glob.glob` devolvió el mismo nombre para ambos patrones (`*.yaml` y `*.yml`), produciendo dos entradas iguales.
+- Endpoint HTTP y sintaxis del launcher fueron omitidos por la falla previa.
+- No se ha determinado todavía si la corrección debe limitarse al test o también deduplicar la lista en el collector. No se ha aplicado ningún arreglo ni se ha lanzado una revalidación.
+
+**Estado:** código inicial implementado, pero el módulo de red no está validado. La línea se detiene aquí hasta que el usuario autorice continuar con el diagnóstico/corrección o prefiera dejarla pausada.
+
+**Seguridad/alcance:** no se ejecutó código en el AMD ni se alteró conectividad. No se ejecutaron `nmcli connection modify`, `netplan apply`, reinicios de red, cambios DNS, firewall o Tailscale. No existen endpoints mutantes.
