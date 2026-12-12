@@ -68,3 +68,15 @@
 La prueba de concepto OpenSSL 3.5.10 pasó en GitHub Actions para Ubuntu 24.04.5 x86_64 (run `48996101682`, commit `e2c49b8b60bfec2175e253d077cf311eff731e7f`). El workflow verificó SHA-256 y firma PGP de la fuente oficial, compiló el ejecutable, comprobó Ed25519 positivo/negativo, vector SHA-256 y ausencia de dependencias OpenSSL dinámicas; el artefacto de CI se cargó correctamente. La corrección fue resolver `OUTPUT_DIR` a ruta absoluta antes de cambiar al árbol temporal.
 
 Este resultado no convierte OpenSSL en requisito del host: todas las operaciones ocurrieron en el runner efímero. El workflow instala herramientas de compilación únicamente en ese runner; el instalador final deberá llevar el verificador temporal dentro de su bootstrap y no instalar OpenSSL globalmente. La salida observada aún depende de `libc.so.6` y del cargador del sistema, por lo que no se debe describir como binario universalmente estático/portable. ARM64/aarch64 y compatibilidad en los sistemas finales siguen pendientes. No se ha integrado el binario en `install.sh` ni existe todavía paquete NOVA instalable.
+
+## Resultado de build OpenSSL 3.5.10 por arquitectura (2026-12-12)
+
+GitHub Actions run #20 confirmó build y pruebas satisfactorias en runners nativos `ubuntu-24.04` (x86_64) y `ubuntu-24.04-arm` (aarch64). Ambos binarios pasaron las pruebas Ed25519 positiva/negativas, SHA-256 y linkage; no enlazan dinámicamente `libcrypto` ni `libssl`, pero sí dependen de `libc.so.6` y del cargador de la arquitectura. Por tanto, no calificarlos como estáticos o universalmente portables.
+
+Artefactos temporales (retención 14 días):
+- x86_64: ID `16625892379`; ZIP SHA-256 `c8169ba8aaed9e72679ebb140f74b8ef8cefbe8e5dbb171e75dd42ba640478d2`.
+- aarch64: ID `16626391746`; ZIP SHA-256 `f5565e8224c7716f04c5bdb5df8d4bb0299f46e1e6127a5439ebe9d0370e1373`.
+
+Run: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/48996567441
+
+Este resultado valida los builds en CI, no la compatibilidad con todas las versiones de distribuciones ni la instalación en host final. El verificador sigue sin integrarse en `install.sh`; faltan revisión de cadena de confianza, bootstrap autenticado, extracción segura, manifiesto final y pruebas en VM limpia. No se requieren acciones sobre el servidor funcional.
