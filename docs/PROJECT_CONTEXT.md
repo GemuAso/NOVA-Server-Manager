@@ -469,3 +469,53 @@ Estado de los módulos 1–3 al abrir esta línea: diseño documentado; implemen
 - En run #11 finalizaron correctamente instalación de dependencias, compilación, pruebas unitarias (10 tests), inicio de API/validación HTTP y sintaxis del launcher.
 - Alcance: valida CI en Ubuntu 24.04 x86_64 para el adaptador systemd de solo lectura y la API existente. No valida mutaciones, autenticación, helper privilegiado, persistencia, UI administrativa ni comportamiento en AMD.
 - Se conserva el registro del FAIL inicial; no se sobrescribe. Siguiente paso: continuar el desarrollo read-only del módulo systemd, revisar cobertura y después integrar Docker discovery. No ejecutar operaciones mutantes en el AMD.
+
+
+## 13. Protocolo de continuidad entre sesiones NOVA
+
+Esta sección define dos atajos conversacionales para reducir la pérdida de contexto. Son instrucciones de flujo de trabajo del proyecto; no son comandos de terminal, no ejecutan código por sí mismos y no conceden permisos administrativos.
+
+### 13.1 Inicialización — `/INICIAR_NOVA` o módulo pegado
+
+**Detonante:** el usuario envía exactamente `/INICIAR_NOVA` o pega el módulo de inicialización.
+
+**Qué implica:**
+1. Limitar el contexto de trabajo al proyecto NOVA, sin mezclar proyectos ajenos.
+2. Leer íntegramente este documento, `AGENTS.md`, `docs/ROADMAP.md` y los diseños técnicos relacionados con la tarea activa. Si se adjunta/pega el Documento Maestro, leerlo completo.
+3. Contrastar la información con rama, commits, código, pruebas y CI actuales. El documento es contexto, no evidencia de que una función esté implementada.
+4. No iniciar cambios, ejecutar pruebas ni proponer soluciones durante la respuesta de inicialización.
+5. Confirmar la carga con el formato indicado abajo.
+
+**Respuesta requerida:**
+
+```text
+✅ **Contexto de NOVA cargado y asimilado.**
+📅 *Última actualización:* [fecha del Documento Maestro]
+🎯 *Estado actual:* [estado real resumido en una línea]
+📌 *Siguiente tarea a abordar:* [primera tarea pendiente del Backlog]
+
+Estoy listo. ¿Procedemos con esta tarea o hay algo que ajustar primero?
+```
+
+Si el Documento Maestro no está disponible, no inventar fecha ni afirmar que se leyó; indicar brevemente qué fuente falta.
+
+### 13.2 Consolidación — `/GUARDAR_NOVA`
+
+**Detonante:** el usuario envía exactamente `/GUARDAR_NOVA`.
+
+**Qué implica:**
+1. Fusionar la información de esta sesión con el estado vigente del repositorio y el Documento Maestro; no copiar ciegamente datos antiguos.
+2. Actualizar avances, decisiones aprobadas, arquitectura, código, resultados de pruebas y bloqueos. Mover tareas terminadas al historial y conservar en el backlog lo incompleto.
+3. Actualizar la fecha con la fecha real de la sesión y mantener commits, enlaces CI, plataformas y alcances exactos.
+4. Conservar fallos anteriores aunque una corrección posterior haya pasado. Diferenciar PASS de CI, prueba manual reportada por el usuario y validación real del host.
+5. Actualizar los documentos de contexto/técnicos afectados en la rama autorizada, sin fusionar PRs ni alterar otras ramas.
+6. Como respuesta conversacional, devolver únicamente el Documento Maestro completo dentro de un único bloque de código Markdown; no agregar despedida ni texto fuera del bloque.
+
+**No implica:** instalar NOVA, ejecutar comandos en servidores, realizar operaciones privilegiadas, modificar red/firewall/Docker/systemd, crear servicios persistentes, cambiar permisos, publicar releases ni fusionar PRs. Cada una de esas acciones conserva su autorización independiente.
+
+### 13.3 Precedencia y resolución de contradicciones
+
+- Estos atajos organizan la continuidad; no anulan las reglas de seguridad, las autorizaciones explícitas, los estándares de pruebas ni las instrucciones de mayor prioridad.
+- El código y las pruebas vigentes determinan lo implementado; los documentos registran decisiones, evidencia e intención.
+- Si el contexto pegado contradice el repositorio, registrar la discrepancia y pedir aclaración cuando afecte una decisión. No sobrescribir silenciosamente decisiones más recientes.
+- La fecha de actualización del Documento Maestro solo cambia cuando se actualiza realmente ese documento.
