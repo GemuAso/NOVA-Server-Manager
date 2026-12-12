@@ -38,6 +38,7 @@ jobs:
           for endpoint in system network services docker overview; do
             curl --fail --silent "http://127.0.0.1:8766/api/$endpoint" | python -m json.tool >/dev/null
           done
+          curl --fail --silent "http://127.0.0.1:8766/api/systemd/units?limit=5" | python -m json.tool >/dev/null
           curl --fail --silent http://127.0.0.1:8766/ | grep -q 'NOVA Server Manager'
       - name: Check development launcher syntax
         run: bash -n dev/run.sh
