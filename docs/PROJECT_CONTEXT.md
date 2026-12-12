@@ -408,3 +408,18 @@ El usuario establece que todo resultado significativo debe quedar registrado en 
 - CI: no se encontró ninguna ejecución de GitHub Actions para ese commit; no hay resultado funcional de CI. No se infiere por qué no se inició.
 - No se instaló nada en el servidor del usuario ni se alteró su sistema. La línea queda bloqueada hasta disponer de un runner con acceso a las fuentes o de un entorno de prueba equivalente.
 - No continuar con la integración del verificador hasta que el usuario decida reanudar la validación o dejarla pausada.
+
+
+## Nueva línea de trabajo: ejecución nativa de desarrollo (2026-12-12)
+
+El usuario aprobó cambiar la secuencia: antes de terminar el instalador, desarrollar y validar la funcionalidad directamente en su servidor AMD Linux Mint 22.3. Esta autorización cubre una ejecución temporal de desarrollo, no una instalación productiva ni modificaciones administrativas.
+
+- Rama aislada: `feature/native-dev-mode-clean`, basada directamente en `main`; no incluye los cambios del PR #2 OpenSSL.
+- El repositorio no tenía aplicación ejecutable: solo instalador preliminar read-only, detector, dependencias y POC OpenSSL.
+- Se añadió API FastAPI y dashboard HTML de desarrollo, con collectors read-only para sistema, memoria, CPU, filesystem raíz, interfaces/rutas `ip -j`, servicios systemd activos y Docker/containers.
+- Comandos externos: `ip address show`, `ip route show default`, `systemctl list-units`, `docker info` y `docker ps`; invocados sin shell, con timeout y límite de salida. No hay endpoints de mutación ni uso de sudo.
+- Launcher `dev/run.sh`: usa Python 3.12 del host únicamente para crear un entorno virtual privado en `.venv`; instala dependencias desde `requirements-lock.txt` con hashes. Esto es un atajo de desarrollo, no el diseño del instalador de producción, que sigue obligado a suministrar CPython privado.
+- Por defecto escucha solo en `127.0.0.1:8766`; no tiene autenticación, por lo que no debe exponerse a LAN/Internet. Acceso desde otro equipo mediante túnel SSH local.
+- CI smoke test de la rama limpia pendiente de resultado; no declarar validación todavía.
+- Ninguna prueba se ha ejecutado en el AMD. La primera prueba real pendiente es arrancar el modo desarrollo en loopback, como usuario normal, y comprobar health, dashboard y endpoints desde el mismo host o mediante túnel SSH. Registrar evidencia sin publicar IPs, SSID, usuario ni datos privados.
+- No iniciar acciones de red, reinicios, escritura de configuración, administración Docker ni operaciones privilegiadas. No crear unidad systemd persistente. No cambiar el bind a `0.0.0.0`.
