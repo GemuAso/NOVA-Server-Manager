@@ -440,3 +440,18 @@ GitHub Actions run #20, commit `79433a6e84ab5b2e7027be8d79fc11dd65db6882`, compl
 - Run #26, commit `fcad5d03e70c0748e5d6d45c201a77851873ea74`: ambos jobs nativos PASS, incluida comprobación CI de que las tres descargas fijan HTTPS para protocolo y redirecciones y TLS 1.2 mínimo: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/48997686628.
 - Estos resultados acreditan el POC en runners GitHub, no la portabilidad universal de libc ni el bootstrap, la autenticidad inicial, extracción segura o instalación NOVA. Artefactos son temporales de CI, no releases.
 - No se ejecutó nada en los equipos del usuario. No fusionar PR #2 ni integrar OpenSSL en el instalador sin revisión de seguridad y autorización.
+
+
+## Nueva línea de trabajo: ejecución nativa de desarrollo (2026-12-12)
+
+El usuario aprobó cambiar la secuencia: antes de terminar el mecanismo de instalación, desarrollar y validar la funcionalidad del servicio directamente en su servidor AMD Linux Mint 22.3. Esta autorización es para ejecutar una versión temporal de desarrollo, no para instalar NOVA como servicio productivo ni modificar el instalador final.
+
+- Rama aislada: `feature/native-readonly-dev-mode`; no fusionada. PR #2 (OpenSSL) permanece abierto/draft y separado.
+- El repositorio no tenía aplicación ejecutable: solo instalador preliminar read-only, detector, dependencias y POC OpenSSL.
+- Se añadió API FastAPI y dashboard HTML de desarrollo, con collectors read-only para sistema, memoria, CPU, filesystem raíz, interfaces/rutas `ip -j`, servicios systemd activos y Docker/containers.
+- Comandos externos permitidos en este primer incremento: `ip address show`, `ip route show default`, `systemctl list-units`, `docker info` y `docker ps`; se invocan sin shell, con timeout y límite de salida. No hay endpoints de mutación ni uso de sudo.
+- Launcher `dev/run.sh`: usa Python 3.12 del host únicamente para crear un entorno virtual privado en `.venv`; instala dependencias desde `requirements-lock.txt` con hashes. Esto es un atajo de desarrollo, no el diseño del instalador de producción, que sigue obligado a suministrar CPython privado.
+- Por defecto escucha solo en `127.0.0.1:8766`; no tiene autenticación, por lo que no debe exponerse a LAN/Internet. Acceso desde otro equipo mediante túnel SSH local.
+- CI smoke tests: run #3 PASS en Ubuntu 24.04 x86_64, commit `57a0d8bb3896aa0794297dfafe9ce78c561db65f`: instalación de dependencias con hashes, compileall, seis tests unitarios y `bash -n dev/run.sh`. Evidencia: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/48999414354. Runs #1 y #2 y la corrección del launcher se detallan en `docs/DEV_MODE.md`.
+- Ninguna de estas pruebas se ejecutó en el AMD. La primera prueba real pendiente es arrancar el modo desarrollo en loopback, como usuario normal, y comprobar health, dashboard y endpoints desde el mismo host o mediante túnel SSH. Registrar la evidencia del host sin publicar IPs, SSID, usuario ni datos privados.
+- No iniciar todavía acciones de red, reinicios, escritura de configuración, administración Docker ni operaciones privilegiadas. No crear unidad systemd persistente. No cambiar el bind a `0.0.0.0`.
