@@ -1,0 +1,25 @@
+name: Native development mode smoke tests
+on:
+  push:
+    paths: [ "nova/**", "dev/**", "tests/test_readonly_collectors.py", "requirements-lock.txt", ".github/workflows/native-dev-smoke.yml" ]
+  pull_request:
+    paths: [ "nova/**", "dev/**", "tests/test_readonly_collectors.py", "requirements-lock.txt", ".github/workflows/native-dev-smoke.yml" ]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Install pinned dependencies
+        run: python -m pip install --disable-pip-version-check --require-hashes -r requirements-lock.txt
+      - name: Check Python syntax
+        run: python -m compileall -q nova tests
+      - name: Run read-only collector tests
+        run: python -m unittest discover -s tests -p 'test_*.py' -v
+      - name: Check development launcher syntax
+        run: bash -n dev/run.sh
