@@ -47,11 +47,11 @@ SIGNATURE_URL="${SOURCE_URL}.asc"
 KEYS_URL="https://openssl-library.org/source/pubkeys.asc"
 
 curl --fail --location --silent --show-error --retry 3 \
-  --proto '=https' --tlsv1.2 --output "$WORK_DIR/$SOURCE_NAME" "$SOURCE_URL"
+  --proto '=https' --proto-redir '=https' --tlsv1.2 --output "$WORK_DIR/$SOURCE_NAME" "$SOURCE_URL"
 curl --fail --location --silent --show-error --retry 3 \
-  --proto '=https' --tlsv1.2 --output "$WORK_DIR/$SOURCE_NAME.asc" "$SIGNATURE_URL"
+  --proto '=https' --proto-redir '=https' --tlsv1.2 --output "$WORK_DIR/$SOURCE_NAME.asc" "$SIGNATURE_URL"
 curl --fail --location --silent --show-error --retry 3 \
-  --proto '=https' --tlsv1.2 --output "$WORK_DIR/pubkeys.asc" "$KEYS_URL"
+  --proto '=https' --proto-redir '=https' --tlsv1.2 --output "$WORK_DIR/pubkeys.asc" "$KEYS_URL"
 
 printf '%s  %s\n' "$OPENSSL_SHA256" "$WORK_DIR/$SOURCE_NAME" | sha256sum --check
 
