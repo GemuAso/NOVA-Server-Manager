@@ -277,3 +277,12 @@ Run #49315859586: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49
 - [ ] No exponer endpoints mutantes ni ejecutar planes Docker hasta completar y probar la integración anterior.
 
 **Validación CI:** run #49317381994 PASS (54/54) para la primera versión de las primitivas; revalidación endurecida run #49317627506 PASS (55/55) en commit `8484f345f7f5ef40d80ea7b6f14dfc636057eadc`, Ubuntu 24.04 x86_64 / CPython 3.12.16. Ambas son pruebas CI; no validan seguridad de despliegue ni integración HTTP.
+
+### Bootstrap inicial del administrador — implementación en rama; CI pendiente (2026-12-14)
+
+- [x] Añadir `AuthStore.create_first_admin` con transacción `BEGIN IMMEDIATE`, rol admin fijo y rechazo si ya existe cualquier usuario.
+- [x] Añadir CLI interactiva `python -m nova.security_cli bootstrap-admin --db RUTA_NUEVA`; contraseña oculta, confirmación, sin valores predeterminados, archivo SQLite con permisos 0600 y rechazo de rutas existentes.
+- [x] Añadir pruebas con SQLite temporal para primer admin, segunda ejecución, contraseña no coincidente, directorio ausente e identidad inválida.
+- [ ] Obtener CI PASS de compileall, suite completa, smoke HTTP read-only, JavaScript y Bash.
+- [ ] Diseñar e integrar después login/logout HTTP, cookies, CSRF, rate limiting y dependencias de sesión; no exponer mutaciones.
+- [ ] Mantener API read-only hasta completar helper Unix socket y sus pruebas aisladas.
