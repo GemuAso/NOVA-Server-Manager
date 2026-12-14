@@ -336,3 +336,17 @@ El commit siguiente ya estaba publicado cuando se detectó el primer fallo y Git
 - Smoke HTTP general, JavaScript y Bash omitidos porque unittest devolvió FAIL.
 - Run: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49320947400.
 - No se corrigió el test ni se inició otra ejecución manual. La línea permanece detenida y requiere decisión del usuario antes de corregir/repetir. La evidencia parcial de los cinco tests HTTP no valida la integración completa.
+
+### Corrección de prueba de rate limit e integración HTTP — CI PASS (2026-12-14)
+
+El usuario autorizó corregir la expectativa fallida y repetir la validación completa. Se modificó únicamente test_login_rate_limit_success_cleanup_and_persistence: ahora comprueba cuatro fallos sin bloqueo, el quinto activa el bloqueo de 900 s, la limitación persiste al abrir un segundo AuthStore sobre la misma SQLite y limpiar fallos elimina el bloqueo. La política de cinco intentos/15 minutos no se cambió.
+
+- Commit de corrección: 5badc50692b8b12292422e34829ea1cdf72ccc2d.
+- GitHub Actions run #49321443573 PASS: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49321443573.
+- Entorno: GitHub-hosted Ubuntu 24.04.5 / CPython 3.12.16.
+- Resultado: compileall PASS; 68/68 pruebas PASS; smoke HTTP de endpoints read-only PASS; sintaxis JavaScript PASS; bash -n dev/run.sh PASS.
+- Los runs #49320837310, #49320947400 y #49320976602 fallidos previos permanecen como historial y no se reescriben. La causa de la prueba se corrigió en una nueva ejecución independiente.
+- Alcance: CI no valida HTTPS/TLS real, proxy inverso confiable, limitación distribuida, pruebas de penetración, despliegue de cookies, helper, Docker mutante, AMD ni instalador.
+- PR #6 sigue Draft, abierto y sin fusionar. main y PR #4 intactos. No se ejecutó nada en AMD ni se cambiaron contenedores, red o permisos.
+
+Estado actual de autenticación: bootstrap CLI y endpoints HTTP opcionales implementados; login/logout/me/status/CSRF y protección de rutas read-only pasan pruebas CI. El helper Unix socket con SO_PEERCRED, separación de identidades/DB, revisión de configuración TLS/proxy y autorización por operación aún no están implementados. No hay endpoints mutantes y no se deben añadir antes del helper y su validación.
