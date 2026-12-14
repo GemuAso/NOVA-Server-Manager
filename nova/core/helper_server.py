@@ -56,7 +56,7 @@ class HelperServer:
             raise ValueError("An explicit non-empty peer UID allowlist is required")
         if any(type(uid) is not int or uid < 0 for uid in allowed_uids):
             raise ValueError("Invalid peer UID allowlist")
-        if not isinstance(timeout_seconds, (int, float)) or not 0.1 <= timeout_seconds <= 10:
+        if type(timeout_seconds) not in (int, float) or not 0.1 <= timeout_seconds <= 10:
             raise ValueError("Invalid helper socket timeout")
         if socket_mode not in _SOCKET_MODES:
             raise ValueError("Socket mode must be 0600 or 0660")
@@ -87,12 +87,17 @@ class HelperServer:
         try:
             listener.settimeout(self.timeout_seconds)
             listener.bind(str(self.path))
+            bound_info = self.path.lstat()
+            if not stat.S_ISSOCK(bound_info.st_mode):
+                raise HelperServerError("Bound helper path is not a socket")
+            self._socket_identity = (bound_info.st_dev, bound_info.st_ino)
             os.chmod(self.path, self.socket_mode)
             listener.listen(_SOCKET_BACKLOG)
             info = self.path.lstat()
             if not stat.S_ISSOCK(info.st_mode):
                 raise HelperServerError("Bound helper path is not a socket")
-            self._socket_identity = (info.st_dev, info.st_ino)
+            if (info.st_dev, info.st_ino) != self._socket_identity:
+                raise HelperServerError("Helper socket path changed during startup")
             self._listener = listener
         except Exception:
             listener.close()
