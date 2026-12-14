@@ -135,6 +135,35 @@ class AuthStore:
                 """
             )
 
+    def create_first_admin(self, username: str, password: str) -> Principal:
+        """Create the sole initial administrator; fail if any account already exists.
+
+        BEGIN IMMEDIATE serializes concurrent bootstrap attempts so only one
+        process can observe an empty account table and create the first admin.
+        """
+        normalized = _normalize_username(username)
+        valid_password = _validate_password(password)
+        salt = secrets.token_bytes(_PASSWORD_SALT_BYTES)
+        password_hash = _derive_password(valid_password, salt)
+        created_at = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+        with _connect(self.db_path) as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            existing = connection.execute(
+                "SELECT 1 FROM nova_users LIMIT 1"
+            ).fetchone()
+            if existing is not None:
+                raise SecurityInputError("Initial administrator already exists")
+            cursor = connection.execute(
+                """
+                INSERT INTO nova_users
+                    (username, password_salt, password_hash, password_iterations, role, created_at)
+                VALUES (?, ?, ?, ?, 'admin', ?)
+                """,
+                (normalized, salt, password_hash, _PASSWORD_ITERATIONS, created_at),
+            )
+            user_id = int(cursor.lastrowid)
+        return Principal(user_id=user_id, username=normalized, role="admin")
+
     def create_user(self, username: str, password: str, role: str = "viewer") -> Principal:
         normalized = _normalize_username(username)
         valid_password = _validate_password(password)
