@@ -151,3 +151,10 @@ La necesidad principal aclarada por el usuario es administrar contenedores Docke
 - La salida del subproceso sigue capturándose antes de recortarse; la marca evita afirmar integridad, pero no implementa paginación del lado del daemon ni un flujo de inventario incremental.
 - No se añadieron operaciones mutantes. No se consultó ni modificó Docker en el AMD.
 - Estado: código y pruebas publicados en la rama de trabajo; CI aún no verificado para el head actual.
+
+
+### Validación CI — 2026-12-14
+
+- GitHub Actions run [#49313343497](https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49313343497): **PASS** para el commit `ad4873c6e6719ffddc0fa49a594a8981487c273b` en `feature/admin-modules-frontend-readonly`.
+- Ubuntu 24.04.5, CPython 3.12.16; `compileall`, 31/31 pruebas unitarias, smoke HTTP de API/dashboard, sintaxis JavaScript y `bash -n dev/run.sh` aprobados.
+- La ejecución valida la implementación read-only de truncamiento Docker y telemetría de batería. No prueba operaciones mutantes, Compose administrativo, backups/rollback, ni comportamiento en el AMD.
