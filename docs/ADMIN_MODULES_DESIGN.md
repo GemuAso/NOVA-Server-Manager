@@ -259,3 +259,10 @@ La primera allowlist propuesta cubre inspect, logs acotados, start, stop, restar
 Quedan excluidos en esta fase Docker create/run, Compose up/down/recreate, exec, remove/prune, pull/update, montajes, dispositivos, privilegios, cambios de volúmenes/redes y cualquier operación de host. Crear contenedores y desplegar Compose continúan en el alcance del producto, pero requieren una especificación separada de validación de YAML, preview, rutas/volúmenes, capacidades, dispositivos, secretos, límites y rollback.
 
 El ejecutor futuro usará argv fijo y ejecutable absoluto, sin shell, entorno mínimo, timeout, salida streaming acotada, inspección previa/posterior y auditoría helper-side. No se aceptará endpoint genérico de subprocess. No exponer rutas HTTP mutantes hasta que helper, permisos por operación, CSRF/TLS, confirmación, auditoría e idempotencia estén probados en aislamiento.
+
+
+### Registro root-owned del helper — primera capa implementada (2026-12-14)
+
+nova/core/helper_registry.py introduce un registro separado del registro de UI. Solo acepta IDs completos de 64 caracteres y metadatos obtenidos mediante inspector helper-side; revalida el timestamp de creación del contenedor en cada operación y rechaza recursos ausentes/reemplazados. El archivo SQLite y su directorio se validan por ruta, symlinks, propietario UID y permisos privados. En CI se usan directorios temporales del runner; la propiedad root real aún no se ha probado.
+
+CI push #49330274502 y PR #49330285327 PASS: compileall, suite unitaria, smoke HTTP read-only, sintaxis JS y Bash en Ubuntu 24.04 / CPython 3.12.16. No hay aún inspector Docker conectado, daemon, servicio systemd, executor, auditoría/idempotencia helper ni mutaciones. No usar el registro actual como autorización hasta que el dispatcher del helper lo consulte.
