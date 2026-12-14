@@ -219,3 +219,7 @@ No declarar listo para despliegue: la opción de desactivar Secure para desarrol
 ### Rate limiting HTTP — ampliación validada (2026-12-14)
 
 Además del límite individual de cinco fallos por usuario/cliente en 15 minutos, el login aplica un límite agregado de veinte fallos por cliente en la misma ventana. Los buckets se guardan como hashes en SQLite; el endpoint verifica ambos antes de autenticar. Pruebas CI run #49322218529 PASS (70/70, smoke HTTP y validaciones estáticas). El cliente se deriva de `request.client.host`; no se procesan cabeceras forwarded. Detrás de proxy, todos los usuarios pueden compartir el bucket hasta diseñar una configuración explícita de proxy confiable.
+
+### Permisos HTTP de lectura — ampliación validada (2026-12-14)
+
+Las rutas read-only ya usan la matriz require_permission: sistema/red/systemd exigen system.read, Docker docker.read, y overview exige ambos. La dependencia convierte denegaciones en HTTP 403. Un usuario viewer pasa la prueba de acceso a lectura. CI run #49322604340 PASS, 71/71 pruebas y smoke HTTP en Ubuntu 24.04.5 / CPython 3.12.16. No hay rutas mutantes; permisos de escritura deberán ser revalidados en el helper independiente.
