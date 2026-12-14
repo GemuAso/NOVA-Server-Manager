@@ -429,3 +429,14 @@ Primera fase del helper: inspect, logs acotados, start, stop, restart y polític
 El registro SQLite actual de Docker pertenece a la aplicación y no es una frontera de seguridad. El helper necesita registro propio root-owned, registro explícito tras consultar el daemon, ID completo e inmutable y revalidación en cada operación. El ejecutor futuro usará ejecutable absoluto y argv fijo, sin shell, entorno mínimo, timeout, captura streaming acotada, verificación posterior y auditoría. Los request IDs de mutación deberán prevenir dobles ejecuciones por reintento.
 
 **Estado real:** solo existe parser/protocolo, SO_PEERCRED y esqueleto no privilegiado. No existen aún servicio systemd, ejecutor, registro root-owned, auditoría helper, cliente API ni rutas mutantes. El diseño no autoriza instalación en AMD ni cambios de Docker/host. PR #6 sigue Draft, no fusionado.
+
+
+### Registro protegido del helper — implementación y CI PASS (2026-12-14)
+
+Se añadió nova/core/helper_registry.py como almacén distinto del registro UI DockerRegistry. El registro requiere un ID Docker completo de 64 caracteres y recibe metadatos únicamente desde un inspector inyectado del helper. Guarda ID, timestamp de creación, nombre e imagen; rechaza discrepancia de ID y conflictos de timestamp. verify_registered vuelve a consultar el daemon en cada operación y deniega recursos ausentes/no registrados o con identidad de creación diferente. unregister elimina solo el registro de NOVA.
+
+La base SQLite requiere ruta absoluta, directorio padre real sin symlink, UID propietario esperado, directorio privado sin permisos de grupo/otros y archivo regular modo 0600. El UID esperado por defecto es el UID efectivo del proceso; en producción el helper root deberá ejecutarse con directorio y DB root-owned. Esto no está desplegado ni probado como root.
+
+Pruebas añadidas en tests/test_helper_registry.py para registro, metadata, ID completo, revalidación, identidad reemplazada, unregister, propietario, permisos y symlinks. CI push #49330274502 PASS y PR #49330285327 PASS: compileall, suite unitaria, smoke HTTP read-only, JavaScript y Bash en Ubuntu 24.04 / CPython 3.12.16. El workflow no ofrece en el resumen consultado un conteo de tests, por lo que no se afirma un número.
+
+No existe todavía inspector Docker real en helper, servicio systemd, ejecutor, auditoría/idempotencia helper, cliente API ni rutas mutantes. No se probó Docker daemon ni se modificó AMD. PR #6 sigue Draft, sin merge.
