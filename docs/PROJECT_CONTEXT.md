@@ -394,3 +394,15 @@ Se añadió `nova/core/helper_server.py` como esqueleto de servidor Unix no priv
 - Causa localizada en la carga del módulo de pruebas; no demuestra un defecto del protocolo ni del servidor. No se hizo corrección ni reintento.
 - Workstream helper detenido según AGENTS.md hasta autorización del usuario para diagnóstico/corrección.
 - No se instaló ni inició servicio, no se creó socket en AMD, no se ejecutó Docker ni se cambiaron host, red o permisos.
+
+### Revalidación helper server tras corregir import — FAIL (2026-12-14)
+
+Se corrigió únicamente la importación de `os` en `tests/test_helper_server.py` (commit `e600004c263250b26595235b050d6a0511e4e8b4`). La suite ya importa y ejecuta las pruebas del servidor.
+
+- Run push #49324793290 FAIL: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49324793290.
+- Run PR #49324813348 FAIL: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49324813348.
+- En ambas, `compileall` PASS; unittest ejecutó 91 pruebas: 90 PASS y una ERROR. Falló `test_unauthorized_peer_is_closed_without_response`: `ConnectionResetError: [Errno 104] Connection reset by peer` al hacer `recv()` en el cliente después de que el servidor cerrara una conexión de UID no autorizado.
+- Las comprobaciones HTTP, JavaScript y Bash posteriores quedaron omitidas por el error de unittest.
+- Interpretación: el servidor no envía respuesta a un peer no autorizado, pero al cerrar el socket con datos entrantes pendientes, el kernel puede notificar RST al cliente en lugar de EOF limpio. No está decidido si el contrato de prueba debe aceptar cierre abrupto sin datos o si se debe implementar drenaje/cierre ordenado. No se realizó cambio adicional.
+- Workstream helper detenido hasta autorización del usuario para resolver este segundo fallo y repetir CI.
+- No se inició servicio privilegiado, no se creó socket en AMD ni se ejecutó Docker real.
