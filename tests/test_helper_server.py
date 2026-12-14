@@ -33,11 +33,17 @@ def exchange_once(server, message):
             client.sendall(message)
         client.shutdown(socket.SHUT_WR)
         chunks = []
-        while True:
-            chunk = client.recv(4096)
-            if not chunk:
-                break
-            chunks.append(chunk)
+        try:
+            while True:
+                chunk = client.recv(4096)
+                if not chunk:
+                    break
+                chunks.append(chunk)
+        except ConnectionResetError:
+            # Linux may reset a Unix stream socket closed with unread inbound
+            # data. Preserve any bytes already received so callers can still
+            # assert that an unauthorized peer received no response.
+            pass
         result["response"] = b"".join(chunks)
     finally:
         client.close()
