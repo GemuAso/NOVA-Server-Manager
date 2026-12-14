@@ -8,7 +8,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from nova.api import main
-from nova.core.security import AuthStore, AuditLog
+from nova.core.security import AuthStore, AuditLog, AuthenticationError
 
 
 def asgi_request(method, path, *, body=None, headers=None, cookies=None):
@@ -137,6 +137,26 @@ class ApiAuthenticationTests(unittest.TestCase):
         self.assertEqual(status, 429)
         self.assertIn("retry-after", dict(headers))
 
+    def test_login_rate_limit_aggregates_many_usernames_from_one_client(self):
+        csrf_cookie, csrf_header = self.csrf()
+        request_headers = {main.CSRF_HEADER: csrf_header, "origin": "http://testserver"}
+        request_cookies = {main.CSRF_COOKIE: csrf_cookie}
+        with patch.object(AuthStore, "login", side_effect=AuthenticationError("invalid credentials")):
+            for attempt in range(20):
+                status, headers, _ = asgi_request(
+                    "POST", "/api/auth/login",
+                    body={"username": f"random.user.{attempt}", "password": "wrong password value"},
+                    headers=request_headers, cookies=request_cookies,
+                )
+                self.assertEqual(status, 401)
+            self.assertIn("retry-after", dict(headers))
+            status, headers, _ = asgi_request(
+                "POST", "/api/auth/login",
+                body={"username": "admin.user", "password": "correct horse battery 42"},
+                headers=request_headers, cookies=request_cookies,
+            )
+            self.assertEqual(status, 429)
+            self.assertIn("retry-after", dict(headers))
     def test_logout_revokes_session_and_clears_both_cookies(self):
         csrf_cookie, csrf_header = self.csrf()
         status, headers, _ = asgi_request(
