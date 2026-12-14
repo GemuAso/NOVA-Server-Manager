@@ -293,3 +293,10 @@ Run #49315859586: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49
 - Se intentó descargar el snapshot del commit para validar en entorno aislado; la resolución DNS de codeload.github.com falló. La ejecución se detuvo antes de compileall y unittest: no hubo pruebas ejecutadas.
 - No aparece run de GitHub Actions asociado al HEAD ni checks combinados. No declarar PASS.
 - Workstream detenido según el estándar de documentación. Solicitar decisión antes de diagnóstico/reintento o de continuar con integración HTTP.
+
+### Reintento de verificación del bootstrap — CI PASS (2026-12-14)
+
+- El estado BLOCKED anterior correspondía al intento de descargar codeload y a una consulta incompleta; no representó fallo de tests.
+- Run #49318969826 PASS para código `f349a981a360e93873e82bcdbc91490fe55262ee`; run #49319155092 PASS para HEAD documental `228c6c96c135c0393d01356f842a40424faf9036`.
+- Run #49319155092: Ubuntu 24.04.5 / CPython 3.12.16; compileall, 60/60 pruebas (incluidas 5 bootstrap), smoke HTTP read-only, JavaScript y Bash PASS. https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49319155092
+- Bootstrap inicial queda implementado y CI-validado. No implica que login HTTP, cookies, CSRF, rate limiting o mutaciones estén disponibles.
