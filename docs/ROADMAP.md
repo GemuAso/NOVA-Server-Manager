@@ -365,3 +365,10 @@ Run #49315859586: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49
 - [ ] Implementar registro de recursos protegido por helper y revalidación de cada operación; ningún acceso general al socket Docker desde API.
 - [ ] Añadir adaptador ejecutor con argumentos fijos, timeout/output cap y auditoría host-side; primero mocks y daemon desechable.
 - [ ] No exponer endpoints mutantes ni operar Docker real hasta completar pruebas de helper y revisión de seguridad.
+
+### Servidor helper Unix — primer intento FAIL (2026-12-14)
+
+- Se añadió esqueleto de listener Unix no privilegiado con UID allowlist, validación de path/directorio, socket mode 0600/0660, lectura acotada y dispatcher opcional (ausente por defecto; responde operation_unavailable).
+- CI run #49323861322 FAIL: compileall PASS; 82 tests contados, 81 pasaron y test_helper_server falló al importar: NameError `os` no definido en línea 2. Smoke HTTP, JS y Bash omitidos. Ubuntu 24.04.5 / CPython 3.12.16. https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49323861322.
+- No se corrigió ni reintentó. Detener workstream helper hasta autorización del usuario.
+- No se ejecutó helper en AMD, no se creó socket real allí y no hay dispatcher Docker.
