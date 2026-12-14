@@ -129,3 +129,12 @@ These shortcuts do not override system/developer safety requirements, explicit u
 - The CLI requires a new database path, hides and confirms the password, creates the fixed `admin` role atomically, and sets the new SQLite file to mode 0600.
 - Run the command as the intended unprivileged NOVA service/database owner. The final database path and ownership must be settled with installer/service design.
 - This CLI does not enable HTTP authentication. Do not expose mutation endpoints until login/session/cookie/CSRF/rate-limit controls and the separate peer-verified Unix-socket helper are implemented and tested.
+
+### HTTP authentication integration — CI PASS, deployment review pending (2026-12-14)
+
+- Optional cookie/session endpoints are implemented in nova/api/main.py and activated only when NOVA_AUTH_DB is configured. Read-only observation routes require a valid session in that mode.
+- Login/logout/status/CSRF/current-session endpoints, persistent five-failure/15-minute rate limiting, and structured auth audit events are covered by CI run #49321443573 (68/68 tests; compileall, read-only HTTP smoke, JavaScript and Bash checks PASS).
+- Preserve prior FAIL runs as history; do not rewrite them as PASS.
+- This is not production-ready authentication. Review TLS and trusted reverse-proxy behavior, secure-cookie configuration/fail-closed startup, per-permission authorization, and API/helper database and identity separation.
+- Do not expose mutating routes or connect Docker execution until the separate Unix-socket helper verifies SO_PEERCRED, independently revalidates closed operations/resources, enforces timeouts, and records audit outcomes.
+- No AMD deployment or host changes were made.
