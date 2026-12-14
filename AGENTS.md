@@ -114,3 +114,10 @@ These shortcuts do not override system/developer safety requirements, explicit u
 - Este resultado valida CI de desarrollo read-only en Ubuntu x86_64. No valida instalador, runtime privado empaquetado, instalación offline, ARM64, Ubuntu Server headless, permisos Docker reales, host AMD ni operaciones mutantes.
 - PR #5 fue fusionado mediante Merge Commit tras autorización expresa. Merge commit: `14f63088a3dc25729e1890a4788ca75adbe7b876`. Su único propósito fue incorporar el workflow a `main`; no incorporó los módulos administrativos. Los runs #39/#40 fallidos previos se conservan como historial; el run #44 posterior es una ejecución separada y exitosa sobre la rama funcional.
 - No se realizaron operaciones en el servidor AMD. Mantener todas las restricciones read-only y de privilegios indicadas arriba.
+### Security primitives — current implementation boundary (2026-12-14)
+
+- `nova/core/security.py` contains SQLite user/session storage, PBKDF2 password verifiers, a default-deny role permission matrix, and structured append-only-by-trigger audit records. Unit tests are in `tests/test_security_primitives.py`.
+- These primitives are not wired to FastAPI. Do not treat their presence as authorization to expose a login or mutating endpoint.
+- Before API integration, design first-admin bootstrap, account lifecycle, secure HttpOnly/SameSite cookies, CSRF protection, login rate limiting, session policy and secret/config storage.
+- SQLite audit triggers are not cryptographic tamper evidence. Do not describe them as immutable against a database owner. Do not place passwords, bearer tokens, environment values or secret-bearing payloads in audit fields.
+- Before any Docker command execution, implement a separate Unix-socket helper that verifies peer credentials, independently validates each closed operation and resource, enforces timeouts, and records outcomes. The API must remain unprivileged and must not receive general Docker socket or sudo access.
