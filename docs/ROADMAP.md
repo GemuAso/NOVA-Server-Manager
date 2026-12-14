@@ -419,3 +419,15 @@ Run #49315859586: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49
 - Alcance limitado: pruebas con SQLite temporal y UID del runner; no prueba un proceso root, servicio systemd, Docker daemon, executor ni mutaciones.
 - [ ] Conectar HelperRegistry al dispatcher solo después de implementar inspección real del daemon en helper y auditoría/idempotencia.
 - No se ejecutó Docker real ni se modificó AMD. PR #6 sigue Draft y sin merge.
+
+
+### Libro de solicitudes y auditoría del helper — CI FAIL (2026-12-14)
+
+- Se añadieron a HelperRegistry tablas para solicitudes e historial de auditoría helper-side.
+- El registro persiste el fingerprint antes de ejecución; request ID repetido con contenido diferente se rechaza; duplicados pendientes no deben ejecutarse de nuevo; solicitudes completadas conservan outcome/reason code.
+- Auditoría estructurada registra peer UID/PID, request ID, operación, ID completo del contenedor, fase y outcome. Triggers SQLite bloquean UPDATE/DELETE ordinarios; no proporcionan evidencia criptográfica contra el dueño del archivo.
+- Commit probado: a6f5a43bf5c3387403d0b6a21cc2b63e4bf179ea.
+- Push #49330966527 FAIL y PR #49330983616 FAIL: compileall PASS; paso de suite unitaria FAIL; smoke HTTP, JavaScript y Bash omitidos. No se ha inspeccionado el log para localizar el test/causa exactos.
+- Workstream pausado: no diagnosticar, corregir, reintentar ni avanzar al executor/API hasta autorización del usuario.
+- La validación anterior del registro base (#49330274502/#49330285327/#49330572747 PASS) se conserva como resultado independiente.
+- No se desplegó helper ni se ejecutó Docker/AMD.
