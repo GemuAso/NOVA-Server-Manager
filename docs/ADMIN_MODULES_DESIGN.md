@@ -97,11 +97,13 @@ El modo de desarrollo actual no tiene autenticación ni helper. Por tanto, perma
 
 ## Secuencia de entrega
 
-A. Base común: modelos de recursos, almacenamiento SQLite/migraciones, auditoría y contratos de adaptadores.
-B. systemd: descubrimiento, registro, UI/API de consulta; helper/autorización antes de mutaciones.
-C. Docker: descubrimiento y registro; operaciones limitadas solo tras resolver permisos.
-D. Red: diagnóstico read-only; rollback independiente antes de cualquier mutación.
-E. Integración del instalador, autenticación, roles y pruebas de aceptación en Mint y Ubuntu Server.
+A. Fiabilidad del inventario Docker y modelos/registro explícito de recursos.
+B. Contratos de operaciones Docker (start/stop/restart/logs/detalle/política de reinicio), con pruebas de dobles; sin endpoints mutantes.
+C. Plano común de seguridad: autenticación, autorización, auditoría y helper Unix socket con allowlist; solo entonces conectar acciones mutantes a una API autenticada.
+D. Compose con alcance visible, validación y operaciones acotadas.
+E. Backup consistente, actualización por digest, healthcheck y rollback demostrado.
+F. Batería/potencia en el resumen; después red transaccional y systemd.
+G. Integración del instalador y pruebas de aceptación en Mint y Ubuntu Server.
 
 Cada entrega actualiza PROJECT_CONTEXT.md y ROADMAP.md. Las pruebas fallidas o inconclusas se registran y detienen la línea afectada según DOCUMENTATION_STANDARDS.md.
 
@@ -143,14 +145,14 @@ La rama administrativa superó el workflow integrado en GitHub Actions:
 La necesidad principal aclarada por el usuario es administrar contenedores Docker, no repositorios Git. La interfaz read-only actual es solo observabilidad y no satisface aún el objetivo. La siguiente implementación debe corregir la fiabilidad del inventario (incluido truncamiento), preparar registro explícito y contratos de operaciones, probar ciclo de vida con dobles/daemon desechable y luego completar Compose. Backups, actualizaciones y rollback requieren recuperación demostrable. No se autorizan mutaciones en el AMD.
 
 
-### Primera corrección de fiabilidad del inventario Docker — implementación pendiente de CI (2026-12-14)
+### Primera corrección de fiabilidad del inventario Docker — CI PASS (2026-12-14)
 
 - `nova/core/docker.py` ahora devuelve una marca de truncamiento de salida del subproceso; `list_containers` distingue el límite de captura del límite de paginación y expone `collection_truncated` y `total_count`.
 - El dashboard advierte cuando el inventario está incompleto por el límite de captura, en vez de presentarlo como una lista completa.
 - Se añadieron pruebas para truncamiento de stdout y respuesta de inventario.
 - La salida del subproceso sigue capturándose antes de recortarse; la marca evita afirmar integridad, pero no implementa paginación del lado del daemon ni un flujo de inventario incremental.
 - No se añadieron operaciones mutantes. No se consultó ni modificó Docker en el AMD.
-- Estado: código y pruebas publicados en la rama de trabajo; CI aún no verificado para el head actual.
+- Estado: código y pruebas publicados en la rama de trabajo; CI PASS en run #49313343497 para el commit `ad4873c6e6719ffddc0fa49a594a8981487c273b`.
 
 
 ### Validación CI — 2026-12-14
