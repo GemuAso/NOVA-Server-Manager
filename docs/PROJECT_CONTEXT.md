@@ -193,7 +193,7 @@ Actualizar los documentos afectados en el mismo cambio lógico. No registrar com
 - Commits: dashboard `bcf7945e159ea8359e0e4669a4e901a4a256da80`; API `d92b53d4efee09e50e03413b7a5ca76297565549`; test `11548ac02868dd1372e991f2b77dabb867bd05e0`.
 - CI push run #49300847499 está **in_progress** al momento de esta actualización: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49300847499. No declarar PASS hasta consultar el resultado final.
 - Revisión de código: la UI previa era un único bloque HTML dentro de `main.py` y presentaba inventarios como JSON/texto bruto; los módulos nuevos no tenían una navegación operativa. Se observó además que Docker y network recortan stdout al límite configurado sin exponer una marca de truncamiento; mantenerlo como incidencia técnica para corregir antes de tratar los inventarios como completos.
-- Estado de validación: implementación publicada en rama aislada; CI pendiente; aún no probada en navegador real ni en el AMD. No se instaló ni ejecutó nada en el servidor.
+- Estado de validación: CI PASS en run #49313343497 para commit `ad4873c6e6719ffddc0fa49a594a8981487c273b`; aún no probada visualmente en navegador real ni en el AMD. No se instaló ni ejecutó nada en el servidor.
 
 - **Revalidación CI frontend:** PR #6 workflow run **49301097472 PASS** (14-12-2026): https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49301097472. Incluye instalación con hashes, compileall, **26/26 pruebas unitarias**, smoke HTTP de API/dashboard, `node --check` del JavaScript embebido y sintaxis del launcher Bash. Ejecutado en runner GitHub-hosted Ubuntu 24.04 x86_64; no es una prueba visual en navegador ni en el AMD.
 - PR #6 creado como Draft contra `feature/admin-modules-phase1`: https://github.com/GemuAso/NOVA-Server-Manager/pull/6. Permanece sin fusionar; PR #4 y `main` no fueron modificados.
@@ -219,7 +219,7 @@ Siguiente secuencia: (1) corregir fiabilidad del adaptador Docker y salida trunc
 - Pruebas añadidas/ampliadas: truncamiento Docker y tres escenarios de batería (presente, ausente, capacidad inválida).
 - Commits de código/tests principales: `d1036af2797dd3c8874c9e3bd3a1cf84d19eb954`, `4d8d6ea6d7b868d9abe888b304fca94313af67ff`, `af0c26927dbfe350ed6231a1c7207dca45be4d02`, `0538ce7d3615e60b03639101e70f80b72df1ad9f`, `a524caba58454857e0e3dabdb62d9f53a5f25ffc`, `c387e7eb13931f7f22781073bed265487956418e`.
 - Documentación de alcance/estado: commit `5fb3d066632c8830be8a4272fc3e01eb464c6678`; roadmap actualizado en commit `0913b7131c74addf679f8779a9bb6cdfaebf78a8`.
-- Estado: implementado en código, pruebas escritas; **CI pendiente**. La consulta de runs por el último commit de código no devolvió una ejecución asociada. No se declara PASS.
+- Estado: implementado en código y pruebas; **CI PASS** en run #49313343497 (31/31 pruebas y smoke HTTP). No se declara validación AMD ni funcionalidad mutante.
 - No se ejecutaron pruebas ni comandos en el AMD. No se modificaron contenedores reales, red, servicios, permisos Docker ni instalación.
 
 
