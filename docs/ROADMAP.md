@@ -245,3 +245,17 @@ PR #6 sigue Draft y sin merge. No modificar `main` ni PR #4. No detener, recrear
 - GitHub Actions run [#49313343497](https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49313343497): **PASS** para el commit `ad4873c6e6719ffddc0fa49a594a8981487c273b` en `feature/admin-modules-frontend-readonly`.
 - Ubuntu 24.04.5, CPython 3.12.16; `compileall`, 31/31 pruebas unitarias, smoke HTTP de API/dashboard, sintaxis JavaScript y `bash -n dev/run.sh` aprobados.
 - La ejecución valida la implementación read-only de truncamiento Docker y telemetría de batería. No prueba operaciones mutantes, Compose administrativo, backups/rollback, ni comportamiento en el AMD.
+## Docker: registro explícito y contratos cerrados — 2026-12-14
+
+- [x] Añadir nova/core/docker_admin.py con registro SQLite separado del daemon: alta idempotente, consulta, listado y baja del registro.
+- [x] Validar IDs de contenedor, nombre, imagen y origen permitido; registrar solo selección explícita.
+- [x] Definir planes inmutables con argumentos fijos para start, stop, restart, detalle, logs y política de reinicio (consulta/cambio).
+- [x] Marcar operaciones mutantes como sujetas a confirmación; establecer límites de tiempo y logs (1–500 líneas).
+- [x] Añadir pruebas unitarias simuladas para persistencia, idempotencia, validación, allowlist y contratos.
+- [ ] Ejecutar CI sobre el commit que contiene estos cambios; no declarar PASS hasta verificar GitHub Actions.
+- [ ] Integrar el registro con la UI (descubierto / registrado / no registrado) y permitir seleccionar contenedores existentes.
+- [ ] Implementar autenticación/autorización, auditoría y helper Unix socket antes de ejecutar planes o exponer mutaciones.
+- [ ] Añadir asistente para crear contenedores nuevos y flujo Compose guiado/importación, con revisión previa y protección de datos persistentes.
+- [ ] Probar ejecución solo con mocks y daemon/contenedores desechables aislados; no usar contenedores reales del AMD.
+
+**Límite de esta entrega:** los planes no se ejecutan, no existe ejecutor mutante ni endpoint HTTP de escritura. El desarrollo NOVA sigue read-only y no se modificó Docker en el AMD.
