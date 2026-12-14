@@ -181,3 +181,9 @@ La experiencia final debe ofrecer tres caminos distintos:
 3. **Desplegar Compose:** crear un proyecto desde un asistente o importar compose.yaml; identificar directorio, archivos y servicios afectados, y validar el alcance completo antes de aplicar.
 
 Crear/desplegar requiere el plano común de seguridad, validación de configuración, confirmación, auditoría, comprobación de salud y estrategia de reversión. Las rutas/volúmenes persistentes deben quedar claramente identificadas; nunca eliminar datos persistentes automáticamente. Esta interfaz de creación no forma parte de los contratos de ciclo de vida de esta entrega y queda como siguiente fase tras el registro y helper seguro.
+
+### Validación de registro y contratos Docker — CI PASS (2026-12-14)
+
+- GitHub Actions run #49315859586: PASS, commit probado `cd3e572e8db6f5a764e412ebf4c99d42b705f896`, Ubuntu 24.04 x86_64, CPython 3.12.16.
+- 42/42 pruebas unitarias PASS, incluidas 11 pruebas nuevas de registro SQLite y contratos; compilación Python, smoke HTTP read-only, sintaxis JavaScript y launcher Bash PASS.
+- Las pruebas nuevas usan SQLite temporal y no ejecutan Docker ni comandos mutantes. No validan helper, autenticación, autorización, auditoría, ejecución real, Compose, AMD ni rollback.
