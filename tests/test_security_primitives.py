@@ -91,6 +91,26 @@ class AuthStoreTests(unittest.TestCase):
         replacement = self.auth.login("admin.user", "new secure password 43")
         self.assertEqual(self.auth.authenticate(replacement), self.admin)
 
+    def test_login_rate_limit_blocks_after_five_failures_and_resets(self):
+        self.assertEqual(self.auth.login_blocked_seconds("admin.user", "127.0.0.1", now=1000), 0)
+        for attempt in range(4):
+            self.assertEqual(self.auth.record_login_failure("admin.user", "127.0.0.1", now=1000 + attempt), 0)
+        self.assertEqual(self.auth.record_login_failure("admin.user", "127.0.0.1", now=1004), 900)
+        self.assertEqual(self.auth.login_blocked_seconds("admin.user", "127.0.0.1", now=1005), 899)
+        self.assertEqual(self.auth.login_blocked_seconds("admin.user", "127.0.0.2", now=1005), 0)
+        self.assertEqual(self.auth.login_blocked_seconds("admin.user", "127.0.0.1", now=1905), 0)
+
+    def test_login_rate_limit_success_cleanup_and_persistence(self):
+        self.auth.record_login_failure("admin.user", "127.0.0.1", now=1000)
+        self.assertGreater(self.auth.login_blocked_seconds("admin.user", "127.0.0.1", now=1001), 0)
+        self.auth.clear_login_failures("admin.user", "127.0.0.1")
+        self.assertEqual(self.auth.login_blocked_seconds("admin.user", "127.0.0.1", now=1001), 0)
+
+    def test_auth_store_reports_whether_accounts_exist(self):
+        self.assertTrue(self.auth.has_users())
+        empty_path = Path(self.temp_dir.name) / "empty.sqlite3"
+        empty = AuthStore(empty_path)
+        self.assertFalse(empty.has_users())
     def test_user_input_and_session_lifetime_are_validated(self):
         for username, password, role in (
             ("ab", "correct horse battery 42", "admin"),
