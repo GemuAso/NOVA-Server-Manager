@@ -252,10 +252,12 @@ PR #6 sigue Draft y sin merge. No modificar `main` ni PR #4. No detener, recrear
 - [x] Definir planes inmutables con argumentos fijos para start, stop, restart, detalle, logs y política de reinicio (consulta/cambio).
 - [x] Marcar operaciones mutantes como sujetas a confirmación; establecer límites de tiempo y logs (1–500 líneas).
 - [x] Añadir pruebas unitarias simuladas para persistencia, idempotencia, validación, allowlist y contratos.
-- [ ] Ejecutar CI sobre el commit que contiene estos cambios; no declarar PASS hasta verificar GitHub Actions.
+- [x] CI PASS run #49315859586 para commit `cd3e572e8db6f5a764e412ebf4c99d42b705f896`: 42/42 pruebas unitarias, compileall, smoke HTTP read-only, sintaxis JS y Bash. Runner Ubuntu 24.04 x86_64 / CPython 3.12.16.
 - [ ] Integrar el registro con la UI (descubierto / registrado / no registrado) y permitir seleccionar contenedores existentes.
 - [ ] Implementar autenticación/autorización, auditoría y helper Unix socket antes de ejecutar planes o exponer mutaciones.
 - [ ] Añadir asistente para crear contenedores nuevos y flujo Compose guiado/importación, con revisión previa y protección de datos persistentes.
 - [ ] Probar ejecución solo con mocks y daemon/contenedores desechables aislados; no usar contenedores reales del AMD.
 
 **Límite de esta entrega:** los planes no se ejecutan, no existe ejecutor mutante ni endpoint HTTP de escritura. El desarrollo NOVA sigue read-only y no se modificó Docker en el AMD.
+
+Run #49315859586: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49315859586. Este PASS no prueba ejecución Docker real ni operaciones mutantes.
