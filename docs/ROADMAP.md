@@ -261,3 +261,19 @@ PR #6 sigue Draft y sin merge. No modificar `main` ni PR #4. No detener, recrear
 **Límite de esta entrega:** los planes no se ejecutan, no existe ejecutor mutante ni endpoint HTTP de escritura. El desarrollo NOVA sigue read-only y no se modificó Docker en el AMD.
 
 Run #49315859586: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49315859586. Este PASS no prueba ejecución Docker real ni operaciones mutantes.
+## Plano de seguridad: primitivas iniciales — 2026-12-14
+
+- [x] Crear AuthStore SQLite con usuarios/roles y PBKDF2-HMAC-SHA256 (600.000 iteraciones, salt aleatorio).
+- [x] Crear sesiones opacas almacenando solo SHA-256 del token, con expiración y revocación.
+- [x] Revocar sesiones al cambiar contraseña o desactivar usuario.
+- [x] Definir matriz de permisos por rol con denegación por defecto.
+- [x] Crear AuditLog estructurado y append-only a nivel de triggers SQLite, sin campos de detalles libres.
+- [x] Añadir pruebas para credenciales, sesiones, revocación, roles, validación y protección de auditoría.
+- [ ] Diseñar bootstrap seguro del primer administrador y ciclo de vida de usuarios sin contraseña predeterminada ni secretos en repositorio.
+- [ ] Integrar login/logout en API con cookie HttpOnly, SameSite, Secure en despliegue TLS, protección CSRF y limitación de intentos.
+- [ ] Añadir middleware/dependencias que construyan Principal exclusivamente desde sesión validada y registren eventos de autenticación/autorización.
+- [ ] Separar permisos/identidades y archivos de base de datos entre API no privilegiada y helper.
+- [ ] Implementar helper Unix socket con verificación de SO_PEERCRED, allowlist cerrada, validación duplicada, timeouts y auditoría; sin shell ni argumentos arbitrarios.
+- [ ] No exponer endpoints mutantes ni ejecutar planes Docker hasta completar y probar la integración anterior.
+
+**Validación CI:** run #49317381994 PASS (54/54) para la primera versión de las primitivas; revalidación endurecida run #49317627506 PASS (55/55) en commit `8484f345f7f5ef40d80ea7b6f14dfc636057eadc`, Ubuntu 24.04 x86_64 / CPython 3.12.16. Ambas son pruebas CI; no validan seguridad de despliegue ni integración HTTP.
