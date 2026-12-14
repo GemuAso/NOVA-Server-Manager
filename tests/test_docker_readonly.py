@@ -56,8 +56,8 @@ class DockerReadOnlyTests(unittest.TestCase):
             "Status": "Up",
         }
         with patch.object(docker, "_run", side_effect=[
-            (0, "27.5.1\\n", None, False),
-            (0, json.dumps(container) + "\\n", None, True),
+            (0, "27.5.1\n", None, False),
+            (0, json.dumps(container) + "\n", None, True),
         ]):
             result = docker.list_containers()
         self.assertTrue(result["available"])
