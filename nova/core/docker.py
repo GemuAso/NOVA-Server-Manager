@@ -11,10 +11,10 @@ _CONTAINER_ID_RE = re.compile(r"^[0-9a-fA-F]{12,64}$")
 _MAX_OUTPUT = 256 * 1024
 
 
-def _run(args: list[str], timeout: float = 6.0) -> tuple[int | None, str, str | None]:
+def _run(args: list[str], timeout: float = 6.0) -> tuple[int | None, str, str | None, bool]:
     executable = shutil.which(args[0])
     if executable is None:
-        return None, "", f"{args[0]} is not installed or not in PATH"
+        return None, "", f"{args[0]} is not installed or not in PATH", False
     try:
         result = subprocess.run(
             [executable, *args[1:]],
@@ -24,16 +24,16 @@ def _run(args: list[str], timeout: float = 6.0) -> tuple[int | None, str, str | 
             check=False,
             env={"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "LC_ALL": "C"},
         )
-        return result.returncode, result.stdout[:_MAX_OUTPUT], result.stderr[:2000] or None
+        return result.returncode, result.stdout[:_MAX_OUTPUT], result.stderr[:2000] or None, len(result.stdout) > _MAX_OUTPUT
     except subprocess.TimeoutExpired:
-        return None, "", f"{args[0]} timed out after {timeout:g}s"
+        return None, "", f"{args[0]} timed out after {timeout:g}s", False
     except OSError as exc:
-        return None, "", f"Could not execute {args[0]}: {exc.__class__.__name__}"
+        return None, "", f"Could not execute {args[0]}: {exc.__class__.__name__}", False
 
 
 def list_containers(limit: int = 100) -> dict[str, Any]:
     limit = max(1, min(int(limit), 300))
-    version_code, version_output, version_error = _run(
+    version_code, version_output, version_error, version_truncated = _run(
         ["docker", "info", "--format", "{{.ServerVersion}}"]
     )
     if version_code != 0:
@@ -53,9 +53,10 @@ def list_containers(limit: int = 100) -> dict[str, Any]:
             "containers": [],
             "count": 0,
             "error": error,
+            "collection_truncated": version_truncated,
         }
 
-    code, output, error = _run(["docker", "ps", "--all", "--no-trunc", "--format", "{{json .}}"])
+    code, output, error, output_truncated = _run(["docker", "ps", "--all", "--no-trunc", "--format", "{{json .}}"])
     if code != 0:
         return {
             "available": False,
@@ -65,6 +66,7 @@ def list_containers(limit: int = 100) -> dict[str, Any]:
             "containers": [],
             "count": 0,
             "error": error or "Docker container inventory query failed",
+            "collection_truncated": output_truncated,
         }
 
     containers: list[dict[str, Any]] = []
@@ -110,7 +112,9 @@ def list_containers(limit: int = 100) -> dict[str, Any]:
         "daemon_available": True,
         "version": version_output.strip() or None,
         "count": min(all_count, limit),
-        "truncated": all_count > limit,
+        "truncated": all_count > limit or output_truncated,
+        "collection_truncated": output_truncated,
+        "total_count": all_count,
         "containers": containers[:limit],
         "compose_projects": sorted(projects.values(), key=lambda item: item["name"].lower()),
         "error": None,
