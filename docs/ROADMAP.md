@@ -379,3 +379,13 @@ Run #49315859586: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49
 - Runs #49324793290 (push) y #49324813348 (PR) FAIL. Compileall PASS; 91 tests ejecutados, 90 PASS, una ERROR en `test_unauthorized_peer_is_closed_without_response`: cliente obtiene `ConnectionResetError` en `recv()` cuando el servidor cierra el socket de un UID no autorizado. Los pasos HTTP/JS/Bash se omitieron.
 - Contrato pendiente: determinar si se acepta cierre abrupto sin respuesta o se implementa cierre ordenado/drenaje seguro. No corregir ni reintentar sin autorización explícita.
 - No se desplegó helper ni se operó Docker/AMD.
+
+
+### Resolución del test de cierre helper — CI PASS (2026-12-14)
+
+- [x] Ajustar el cliente de prueba para aceptar EOF o `ConnectionResetError` al cerrar un peer no autorizado con datos entrantes pendientes, conservando cualquier byte leído para que la aserción detecte una respuesta indebida.
+- [x] Mantener el servidor sin respuesta al UID no autorizado; no se cambió el código de `helper_server.py`.
+- [x] CI push #49326292953 PASS y PR #49326307675 PASS: suite, compileall, smoke HTTP read-only, JavaScript y Bash; Ubuntu 24.04.5 / CPython 3.12.16.
+- [ ] Diseñar y revisar el servicio helper de producción, la identidad API/helper, permisos, registro root-owned y auditoría antes de cualquier ejecución privilegiada.
+- [ ] Mantener endpoints mutantes y ejecución Docker real deshabilitados hasta completar revisión de seguridad y pruebas aisladas.
+- No se desplegó el helper ni se hicieron cambios en AMD, Docker real, red o servicios.

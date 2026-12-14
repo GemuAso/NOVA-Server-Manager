@@ -171,3 +171,11 @@ These shortcuts do not override system/developer safety requirements, explicit u
 - After fixing the missing `os` import, runs #49324793290 and #49324813348 failed: 91 tests executed, 90 passed, one error in `test_unauthorized_peer_is_closed_without_response` because the client observed `ConnectionResetError` when the server closed an unauthorized peer connection with unread inbound data.
 - `compileall` passed; HTTP smoke, JavaScript and Bash steps were skipped.
 - Do not change the server/test contract or rerun CI until the user authorizes resolving this new failure. No privileged service or real Docker/AMD operation occurred.
+
+
+### Helper server follow-up — CI PASS (2026-12-14)
+
+- User authorized resolving the unauthorized-peer close test failure. Only `tests/test_helper_server.py` changed: `exchange_once` now treats `ConnectionResetError` as a possible Unix-stream close outcome when unread inbound bytes remain, while preserving all bytes already received.
+- `test_unauthorized_peer_is_closed_without_response` still asserts an empty response, so any response bytes from the unauthorized-peer path fail the test. `nova/core/helper_server.py` was not changed.
+- Commit `8bea471d43928b7fa14312a82046b972a21db3a2`; push run #49326292953 PASS and PR run #49326307675 PASS. Tests, compileall, read-only HTTP smoke, JavaScript and Bash checks completed on Ubuntu 24.04.5 / CPython 3.12.16.
+- This resolves the test pause only. No privileged daemon, Docker dispatcher, mutating API, AMD socket, host change or real Docker operation was introduced.

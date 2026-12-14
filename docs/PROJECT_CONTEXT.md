@@ -406,3 +406,13 @@ Se corrigió únicamente la importación de `os` en `tests/test_helper_server.py
 - Interpretación: el servidor no envía respuesta a un peer no autorizado, pero al cerrar el socket con datos entrantes pendientes, el kernel puede notificar RST al cliente en lugar de EOF limpio. No está decidido si el contrato de prueba debe aceptar cierre abrupto sin datos o si se debe implementar drenaje/cierre ordenado. No se realizó cambio adicional.
 - Workstream helper detenido hasta autorización del usuario para resolver este segundo fallo y repetir CI.
 - No se inició servicio privilegiado, no se creó socket en AMD ni se ejecutó Docker real.
+
+
+### Resolución del cierre de peer no autorizado — CI PASS (2026-12-14)
+
+Con autorización del usuario, se ajustó únicamente `exchange_once` en `tests/test_helper_server.py`: ahora tolera `ConnectionResetError` como variante de cierre del socket Unix cuando hay datos entrantes sin consumir, pero conserva todos los bytes recibidos. La prueba `test_unauthorized_peer_is_closed_without_response` sigue exigiendo respuesta vacía; cualquier byte enviado al peer no autorizado hace fallar la prueba. El comportamiento del servidor no cambió.
+
+- Commit: `8bea471d43928b7fa14312a82046b972a21db3a2`.
+- CI push #49326292953 PASS y PR #49326307675 PASS: suite de pruebas, compileall, smoke HTTP read-only, JavaScript y Bash completados correctamente en Ubuntu 24.04.5 / CPython 3.12.16.
+- Se resuelve la pausa causada por el error de expectativa de cierre. Esto valida el esqueleto no privilegiado y sus pruebas; no habilita un daemon privilegiado, dispatcher Docker, endpoints mutantes ni despliegue en AMD.
+- No se modificó `nova/core/helper_server.py`, no se creó socket en AMD, no se ejecutó Docker real ni se cambiaron red, permisos o servicios.

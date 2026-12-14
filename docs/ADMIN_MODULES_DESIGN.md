@@ -239,3 +239,10 @@ Se añadió un esqueleto de servidor local no privilegiado. El primer run #49323
 ### Revalidación del servidor helper — segundo intento FAIL (2026-12-14)
 
 Tras corregir el import de `os`, CI alcanzó 91 pruebas: 90 pasaron y falló `test_unauthorized_peer_is_closed_without_response` con `ConnectionResetError` en el cliente al recibir el cierre del socket no autorizado. Runs #49324793290 y #49324813348. Compileall pasó; smoke HTTP, JavaScript y Bash se omitieron. Debe decidirse el contrato de cierre no autorizado (RST sin datos frente a EOF limpio/drenaje seguro). Etapa detenida hasta autorización.
+
+
+### Resolución de la revalidación helper — CI PASS (2026-12-14)
+
+La falla no requería modificar el servidor: el cierre de un socket Unix con datos entrantes sin leer puede producir `ConnectionResetError` en el cliente. Se actualizó solo el helper de prueba `exchange_once` para aceptar ese reset como cierre, sin descartar bytes ya recibidos. La prueba de peer no autorizado continúa exigiendo una respuesta de longitud cero; si recibe cualquier dato, falla. `nova/core/helper_server.py` permanece sin cambios.
+
+CI push #49326292953 PASS y PR #49326307675 PASS: pruebas, compileall, smoke HTTP read-only, sintaxis JavaScript y Bash en Ubuntu 24.04.5 / CPython 3.12.16. Se levanta la pausa de validación del esqueleto, no la prohibición de desplegarlo como servicio o ejecutar acciones Docker. No se creó socket en AMD ni se alteró ningún host.
