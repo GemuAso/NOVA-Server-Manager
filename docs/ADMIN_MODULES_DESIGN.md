@@ -199,3 +199,11 @@ Se añadió `nova/core/security.py`, aislado de la API de desarrollo:
 **No es todavía un sistema de autenticación desplegado.** No se añadieron rutas login/logout, cookies, middleware, formularios, creación inicial de administrador ni gestión de usuarios en la UI. No hay limitación de intentos/rate limiting, protección CSRF, política de cabeceras de cookies ni integración con proxy. La API sigue siendo read-only y no consume estas primitivas.
 
 Los triggers de auditoría son una protección de aplicación contra cambios ordinarios, no un registro criptográficamente inmutable frente a quien controle el archivo SQLite. El proceso API y el helper deberán usar límites de permisos y separación de archivos/identidades; el helper deberá verificar el peer del socket y volver a autorizar cada solicitud. Ninguna operación Docker se ejecuta todavía.
+
+## Bootstrap de la primera cuenta administrativa
+
+La primera cuenta se crea fuera de HTTP mediante CLI interactiva. No hay contraseña predeterminada, endpoint público de alta ni secreto embebido en el paquete. El comando exige una ruta de base de datos nueva y solicita la contraseña con entrada no visible. La creación debe ser atómica: una transacción SQLite `BEGIN IMMEDIATE` verifica que no exista ninguna cuenta y crea un único usuario con rol `admin`. Las ejecuciones posteriores se rechazan.
+
+El archivo de base de datos recién creado debe quedar accesible solo a la identidad de servicio/operador que lo administra (modo inicial 0600). El bootstrap no debe ejecutarse como root si el proceso de NOVA no será root; la propiedad y ruta definitiva de la base de datos se fijarán en el diseño del instalador y del servicio.
+
+Esta etapa no constituye autenticación HTTP. Antes de integrar sesiones en FastAPI deben quedar diseñados cookies HttpOnly/SameSite, Secure bajo TLS, protección CSRF, rate limiting persistente, expiración/revocación, manejo de proxy confiable y separación de permisos entre API y helper. No exponer endpoints mutantes.
