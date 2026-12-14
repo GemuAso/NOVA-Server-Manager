@@ -215,3 +215,7 @@ La rama de desarrollo ya contiene endpoints opcionales GET /api/auth/status, GET
 Validación CI: run #49321443573 PASS, 68/68 pruebas, compileall, smoke HTTP read-only, JavaScript y Bash en Ubuntu 24.04.5 / CPython 3.12.16. Runs fallidos anteriores se conservan como historial.
 
 No declarar listo para despliegue: la opción de desactivar Secure para desarrollo existe; TLS/proxy inverso confiable y fail-closed de configuración deben revisarse antes de producción. Falta verificar autorización por permiso en cada operación, separar base de datos/identidades API y helper e implementar helper Unix socket con SO_PEERCRED. La API continúa sin endpoints mutantes.
+
+### Rate limiting HTTP — ampliación validada (2026-12-14)
+
+Además del límite individual de cinco fallos por usuario/cliente en 15 minutos, el login aplica un límite agregado de veinte fallos por cliente en la misma ventana. Los buckets se guardan como hashes en SQLite; el endpoint verifica ambos antes de autenticar. Pruebas CI run #49322218529 PASS (70/70, smoke HTTP y validaciones estáticas). El cliente se deriva de `request.client.host`; no se procesan cabeceras forwarded. Detrás de proxy, todos los usuarios pueden compartir el bucket hasta diseñar una configuración explícita de proxy confiable.
