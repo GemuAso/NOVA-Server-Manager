@@ -221,3 +221,10 @@ Siguiente secuencia: (1) corregir fiabilidad del adaptador Docker y salida trunc
 - Documentación de alcance/estado: commit `5fb3d066632c8830be8a4272fc3e01eb464c6678`; roadmap actualizado en commit `0913b7131c74addf679f8779a9bb6cdfaebf78a8`.
 - Estado: implementado en código, pruebas escritas; **CI pendiente**. La consulta de runs por el último commit de código no devolvió una ejecución asociada. No se declara PASS.
 - No se ejecutaron pruebas ni comandos en el AMD. No se modificaron contenedores reales, red, servicios, permisos Docker ni instalación.
+
+
+### Validación CI — 2026-12-14
+
+- GitHub Actions run [#49313343497](https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49313343497): **PASS** para el commit `ad4873c6e6719ffddc0fa49a594a8981487c273b` en `feature/admin-modules-frontend-readonly`.
+- Ubuntu 24.04.5, CPython 3.12.16; `compileall`, 31/31 pruebas unitarias, smoke HTTP de API/dashboard, sintaxis JavaScript y `bash -n dev/run.sh` aprobados.
+- La ejecución valida la implementación read-only de truncamiento Docker y telemetría de batería. No prueba operaciones mutantes, Compose administrativo, backups/rollback, ni comportamiento en el AMD.
