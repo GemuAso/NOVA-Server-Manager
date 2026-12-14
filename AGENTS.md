@@ -138,3 +138,9 @@ These shortcuts do not override system/developer safety requirements, explicit u
 - This is not production-ready authentication. Review TLS and trusted reverse-proxy behavior, secure-cookie configuration/fail-closed startup, per-permission authorization, and API/helper database and identity separation.
 - Do not expose mutating routes or connect Docker execution until the separate Unix-socket helper verifies SO_PEERCRED, independently revalidates closed operations/resources, enforces timeouts, and records audit outcomes.
 - No AMD deployment or host changes were made.
+
+### Aggregate login throttling — CI PASS (2026-12-14)
+
+- Login throttling uses a per-user/client limit of five failures per 15 minutes plus an aggregate per-client limit of twenty failures per 15 minutes. Both buckets are hashed in SQLite; successful login clears the relevant buckets.
+- CI run #49322218529 PASS: 70/70 tests, compileall, read-only HTTP smoke, JavaScript and Bash checks on Ubuntu 24.04.5 / CPython 3.12.16.
+- Client identity is `request.client.host`. Do not trust forwarded headers until an explicit trusted-proxy allowlist and behavior are implemented and tested.
