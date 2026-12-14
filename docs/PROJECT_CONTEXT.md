@@ -440,3 +440,12 @@ La base SQLite requiere ruta absoluta, directorio padre real sin symlink, UID pr
 Pruebas añadidas en tests/test_helper_registry.py para registro, metadata, ID completo, revalidación, identidad reemplazada, unregister, propietario, permisos y symlinks. CI push #49330274502 PASS y PR #49330285327 PASS: compileall, suite unitaria, smoke HTTP read-only, JavaScript y Bash en Ubuntu 24.04 / CPython 3.12.16. El workflow no ofrece en el resumen consultado un conteo de tests, por lo que no se afirma un número.
 
 No existe todavía inspector Docker real en helper, servicio systemd, ejecutor, auditoría/idempotencia helper, cliente API ni rutas mutantes. No se probó Docker daemon ni se modificó AMD. PR #6 sigue Draft, sin merge.
+
+
+### Libro de solicitudes y auditoría del helper — FAIL (2026-12-14)
+
+Se amplió HelperRegistry con un ledger persistente de request IDs/fingerprints y eventos de auditoría helper-side. La intención es registrar cada solicitud antes de ejecutar, impedir reutilización de un ID con otro contenido, no reejecutar automáticamente solicitudes pendientes tras un reintento, conservar outcomes terminales y registrar peer UID/PID, operación, recurso, fase y resultado. Los eventos tienen triggers que impiden UPDATE/DELETE ordinarios; no son inmutabilidad criptográfica.
+
+Commit: a6f5a43bf5c3387403d0b6a21cc2b63e4bf179ea. CI push #49330966527 y PR #49330983616: compileall PASS, suite unitaria FAIL; smoke HTTP, JS y Bash omitidos. El resumen de jobs no identifica el test ni la causa; no se ha hecho diagnóstico y no debe inferirse el motivo. La etapa queda detenida hasta autorización del usuario para inspeccionar logs y corregir/revalidar. No implementar executor, cliente API ni rutas mutantes mientras siga pausada.
+
+El registro base de contenedores tuvo validación independiente PASS en #49330274502, #49330285327 y #49330572747. Ese resultado no cubre la nueva capa ledger/audit. No se ejecutó Docker real ni se cambió el AMD.
