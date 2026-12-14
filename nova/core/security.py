@@ -186,6 +186,47 @@ class AuthStore:
         bucket = self._login_bucket(username, client_key)
         with _connect(self.db_path) as connection:
             connection.execute("DELETE FROM nova_login_limits WHERE bucket_hash = ?", (bucket,))
+    @staticmethod
+    def _client_login_bucket(client_key: str) -> str:
+        if not isinstance(client_key, str) or not client_key or len(client_key) > 128:
+            raise SecurityInputError("Invalid login client key")
+        return hashlib.sha256(f"client-only:{client_key}".encode("utf-8")).hexdigest()
+
+    def client_login_blocked_seconds(self, client_key: str, *, now: float | None = None) -> int:
+        current = time.time() if now is None else now
+        bucket = self._client_login_bucket(client_key)
+        with _connect(self.db_path) as connection:
+            row = connection.execute("SELECT blocked_until FROM nova_login_limits WHERE bucket_hash = ?", (bucket,)).fetchone()
+        if row is None:
+            return 0
+        return max(0, int(float(row["blocked_until"]) - current + 0.999))
+
+    def record_client_login_failure(self, client_key: str, *, now: float | None = None, max_attempts: int = 20, window_seconds: int = 900) -> int:
+        if not isinstance(max_attempts, int) or not 1 <= max_attempts <= 100:
+            raise SecurityInputError("Invalid client login attempt limit")
+        if not isinstance(window_seconds, int) or not 60 <= window_seconds <= 3600:
+            raise SecurityInputError("Invalid client login rate-limit window")
+        current = time.time() if now is None else now
+        bucket = self._client_login_bucket(client_key)
+        with _connect(self.db_path) as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            row = connection.execute("SELECT failures, window_started_at FROM nova_login_limits WHERE bucket_hash = ?", (bucket,)).fetchone()
+            if row is None or current - float(row["window_started_at"]) >= window_seconds:
+                failures, window_started = 1, current
+            else:
+                failures, window_started = int(row["failures"]) + 1, float(row["window_started_at"])
+            blocked_until = current + window_seconds if failures >= max_attempts else 0.0
+            connection.execute("""INSERT INTO nova_login_limits (bucket_hash, failures, window_started_at, blocked_until)
+                VALUES (?, ?, ?, ?) ON CONFLICT(bucket_hash) DO UPDATE SET
+                failures=excluded.failures, window_started_at=excluded.window_started_at,
+                blocked_until=excluded.blocked_until""", (bucket, failures, window_started, blocked_until))
+        return max(0, int(blocked_until - current + 0.999))
+
+    def clear_client_login_failures(self, client_key: str) -> None:
+        bucket = self._client_login_bucket(client_key)
+        with _connect(self.db_path) as connection:
+            connection.execute("DELETE FROM nova_login_limits WHERE bucket_hash = ?", (bucket,))
+
     def create_first_admin(self, username: str, password: str) -> Principal:
         """Create the sole initial administrator; fail if any account already exists.
 
