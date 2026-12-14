@@ -94,6 +94,20 @@ class ApiAuthenticationTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual(payload, {"hostname": "test"})
 
+    def test_viewer_session_uses_explicit_read_permissions(self):
+        viewer = self.store.create_user("read.viewer", "viewer secure password 42", "viewer")
+        token = self.store.login("read.viewer", "viewer secure password 42")
+        with patch.object(main, "get_system_info", return_value={"hostname": "viewer-test"}), \
+             patch.object(main, "list_containers", return_value={"containers": []}), \
+             patch.object(main, "require_permission", wraps=main.require_permission) as permission_check:
+            status, _, payload = asgi_request("GET", "/api/system", cookies={main.SESSION_COOKIE: token})
+            self.assertEqual(status, 200)
+            self.assertEqual(payload, {"hostname": "viewer-test"})
+            status, _, payload = asgi_request("GET", "/api/docker", cookies={main.SESSION_COOKIE: token})
+            self.assertEqual(status, 200)
+            self.assertEqual(payload, {"containers": []})
+        self.assertTrue(any(call.args == (viewer, "system.read") for call in permission_check.call_args_list))
+        self.assertTrue(any(call.args == (viewer, "docker.read") for call in permission_check.call_args_list))
     def test_login_requires_csrf_and_sets_httponly_session_cookie(self):
         status, _, _ = asgi_request("POST", "/api/auth/login", body={"username": "admin.user", "password": "correct horse battery 42"})
         self.assertEqual(status, 403)
