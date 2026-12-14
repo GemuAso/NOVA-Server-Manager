@@ -68,7 +68,7 @@ The repository is at version `0.1.0-dev.1`. The current installer is preliminary
 
 ## Administrative modules
 
-- Read `docs/ADMIN_MODULES_DESIGN.md` before implementing systemd, Docker/Compose or network management.
+- Read `docs/ADMIN_MODULES_DESIGN.md` before implementing systemd, Docker/Compose or network management. Product priority (2026-12-14): Docker/Compose administration first, then battery/power telemetry in the overview. Do not create a Git-repository management module for this request.
 - Keep discovery, explicit registration and authorization as separate concepts.
 - Do not expose mutation endpoints in the current unauthenticated development API.
 - Never execute arbitrary shell commands or accept free-form command arguments.
@@ -76,6 +76,10 @@ The repository is at version `0.1.0-dev.1`. The current installer is preliminary
 - Privileged operations require a separate allow-listed helper, authentication/authorization, explicit confirmation and audit records.
 - Network mutation requires a timed rollback independent of the web process and Tailscale.
 - The AMD read-only dashboard smoke test was user-reported PASS on 2026-12-12; it is not evidence that administrative operations or installer behavior work.
+- Develop Docker administration first with mocks and disposable test resources: start/stop/restart/logs, Compose scope, restart policy, then backup/update/rollback. Never test mutations against real AMD containers (especially Jellyfin), grant Docker group/socket permissions, or expose mutating routes in unauthenticated development mode.
+- Docker image updates/recreation require a consistent restorable backup, retained prior image/digest and deployment definition, explicit approval, healthcheck and demonstrated rollback. Never prune volumes/backups automatically.
+- Report subprocess output truncation explicitly; do not label a partial Docker/network inventory complete.
+- Overview battery/power telemetry is read-only and optional; show unavailable when the host exposes no battery or valid power data.
 
 
 ## NOVA session-control commands
