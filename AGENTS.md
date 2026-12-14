@@ -144,3 +144,9 @@ These shortcuts do not override system/developer safety requirements, explicit u
 - Login throttling uses a per-user/client limit of five failures per 15 minutes plus an aggregate per-client limit of twenty failures per 15 minutes. Both buckets are hashed in SQLite; successful login clears the relevant buckets.
 - CI run #49322218529 PASS: 70/70 tests, compileall, read-only HTTP smoke, JavaScript and Bash checks on Ubuntu 24.04.5 / CPython 3.12.16.
 - Client identity is `request.client.host`. Do not trust forwarded headers until an explicit trusted-proxy allowlist and behavior are implemented and tested.
+
+### FastAPI read-permission dependencies — CI PASS (2026-12-14)
+
+- Read-only system/network/systemd routes require system.read; Docker requires docker.read; overview requires both. Permission failures map to HTTP 403.
+- Viewer-role API coverage passed in CI run #49322604340 (71/71 tests, compileall, read-only HTTP smoke, JavaScript and Bash; Ubuntu 24.04.5 / CPython 3.12.16).
+- These are read permissions only. Any future mutation must be checked independently by the privileged helper; do not expose mutation routes yet.
