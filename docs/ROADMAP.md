@@ -405,3 +405,17 @@ Run #49315859586: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49
 - [ ] Ejecutar pruebas Docker únicamente contra daemon/contenedores desechables aislados y documentar cualquier FAIL antes de continuar.
 
 **Estado:** diseño documentado; no es implementación ni autorización de despliegue. PR #6 sigue Draft. No se creó servicio, socket en AMD, acceso Docker ni ruta mutante.
+
+
+### Registro protegido del helper — CI PASS (2026-12-14)
+
+- [x] Añadir nova/core/helper_registry.py separado de DockerRegistry de la aplicación.
+- [x] Exigir ID completo de 64 caracteres y obtener metadata mediante inspector inyectado del lado helper; no aceptar nombre/imagen suministrados por el navegador.
+- [x] Proteger directorio y SQLite: ruta absoluta, rechazo de symlink, propietario UID esperado, directorio privado y DB regular modo 0600.
+- [x] Revalidar ID completo y timestamp de creación en cada operación; denegar recursos no registrados o cuya identidad haya cambiado.
+- [x] Dar de baja solo el registro NOVA, sin operación Docker.
+- [x] Añadir tests de permisos, propietario, symlink, ID, registro idempotente, inspección, revalidación y conflictos.
+- CI push #49330274502 PASS y PR #49330285327 PASS: compileall, suite unitaria, smoke HTTP read-only, sintaxis JavaScript y Bash en Ubuntu 24.04 / CPython 3.12.16.
+- Alcance limitado: pruebas con SQLite temporal y UID del runner; no prueba un proceso root, servicio systemd, Docker daemon, executor ni mutaciones.
+- [ ] Conectar HelperRegistry al dispatcher solo después de implementar inspección real del daemon en helper y auditoría/idempotencia.
+- No se ejecutó Docker real ni se modificó AMD. PR #6 sigue Draft y sin merge.
