@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field
 from nova.core.collectors import get_network_info, get_system_info, get_systemd_services
 from nova.core.docker import list_containers
 from nova.core.network import get_network_diagnostics
-from nova.core.security import AuditLog, AuthenticationError, AuthStore, Principal, SecurityInputError
+from nova.core.security import AuditLog, AuthenticationError, AuthStore, AuthorizationError, Principal, SecurityInputError, require_permission
 from nova.core.systemd import get_service_logs, get_service_unit, list_service_units
 
 app = FastAPI(title="NOVA Server Manager — Development", docs_url=None, redoc_url=None, openapi_url=None)
@@ -69,6 +69,16 @@ def _require_csrf(request: Request) -> None:
     if origin and origin.rstrip("/") != str(request.base_url).rstrip("/"):
         raise HTTPException(status_code=403, detail="Request origin is not allowed")
 
+def require_api_permission(permission: str):
+    def dependency(principal: Principal | None = Depends(get_current_principal)) -> Principal | None:
+        if principal is None:
+            return None  # Unconfigured loopback development mode remains read-only.
+        try:
+            require_permission(principal, permission)
+        except AuthorizationError as exc:
+            raise HTTPException(status_code=403, detail="Insufficient permissions") from exc
+        return principal
+    return dependency
 def get_current_principal(request: Request) -> Principal | None:
     store = _auth_store()
     if store is None:
@@ -166,35 +176,35 @@ def auth_me(principal: Principal | None = Depends(get_current_principal)):
         return {"authenticated": False}
     return {"authenticated": True, "username": principal.username, "role": principal.role}
 
-@app.get("/api/system", dependencies=[Depends(get_current_principal)])
+@app.get("/api/system", dependencies=[Depends(require_api_permission("system.read"))])
 def system(): return get_system_info()
 
-@app.get("/api/network", dependencies=[Depends(get_current_principal)])
+@app.get("/api/network", dependencies=[Depends(require_api_permission("system.read"))])
 def network(): return get_network_info()
 
-@app.get("/api/network/diagnostics", dependencies=[Depends(get_current_principal)])
+@app.get("/api/network/diagnostics", dependencies=[Depends(require_api_permission("system.read"))])
 def network_diagnostics(): return get_network_diagnostics()
 
-@app.get("/api/services", dependencies=[Depends(get_current_principal)])
+@app.get("/api/services", dependencies=[Depends(require_api_permission("system.read"))])
 def services(): return get_systemd_services()
 
-@app.get("/api/systemd/units", dependencies=[Depends(get_current_principal)])
+@app.get("/api/systemd/units", dependencies=[Depends(require_api_permission("system.read"))])
 def systemd_units(limit: int = 200, offset: int = 0): return list_service_units(limit=limit, offset=offset)
 
-@app.get("/api/systemd/units/{unit}/logs", dependencies=[Depends(get_current_principal)])
+@app.get("/api/systemd/units/{unit}/logs", dependencies=[Depends(require_api_permission("system.read"))])
 def systemd_unit_logs(unit: str, lines: int = 100):
     try: return get_service_logs(unit, lines)
     except ValueError as exc: raise HTTPException(status_code=400, detail=str(exc)) from exc
 
-@app.get("/api/systemd/units/{unit}", dependencies=[Depends(get_current_principal)])
+@app.get("/api/systemd/units/{unit}", dependencies=[Depends(require_api_permission("system.read"))])
 def systemd_unit(unit: str):
     try: return get_service_unit(unit)
     except ValueError as exc: raise HTTPException(status_code=400, detail=str(exc)) from exc
 
-@app.get("/api/docker", dependencies=[Depends(get_current_principal)])
+@app.get("/api/docker", dependencies=[Depends(require_api_permission("docker.read"))])
 def docker(): return list_containers()
 
-@app.get("/api/overview", dependencies=[Depends(get_current_principal)])
+@app.get("/api/overview", dependencies=[Depends(require_api_permission("system.read")), Depends(require_api_permission("docker.read"))])
 def overview():
     return {"mode": "development-read-only", "system": get_system_info(), "network": get_network_info(),
             "systemd": get_systemd_services(), "docker": list_containers()}
