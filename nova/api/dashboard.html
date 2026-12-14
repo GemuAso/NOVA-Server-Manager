@@ -140,7 +140,7 @@ async function loadSystemdLogs(){
 async function loadDocker(){
  const d=await api("/api/docker");state.docker.containers=d.containers||[];state.docker.projects=d.compose_projects||[];
  $("docker-availability").replaceChildren(pill(d.available?"Disponible":"No disponible"));text("docker-cli",d.cli_available?"Disponible":"No disponible");text("docker-daemon",d.daemon_available?"Disponible":"No disponible");text("docker-version",d.version||"—");
- text("docker-message",d.error||((d.truncated?"El listado está limitado. ":"")+state.docker.containers.length+" contenedores visibles."));
+ text("docker-message",d.error||(d.collection_truncated?"Inventario incompleto: la salida del comando alcanzó el límite de captura. No se puede considerar una lista completa.":(d.truncated?"Mostrando una página limitada de "+(d.total_count??state.docker.containers.length)+" contenedores.":state.docker.containers.length+" contenedores visibles.")));
  renderDocker();renderProjects();setStatus("Docker actualizado");
 }
 function renderDocker(){
