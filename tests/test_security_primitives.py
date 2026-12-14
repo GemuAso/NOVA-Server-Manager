@@ -121,6 +121,22 @@ class AuthStoreTests(unittest.TestCase):
             0,
         )
 
+    def test_client_rate_limit_aggregates_failures_across_usernames(self):
+        for attempt in range(19):
+            self.assertEqual(
+                self.auth.record_client_login_failure("127.0.0.1", now=2000 + attempt),
+                0,
+            )
+        self.assertEqual(self.auth.client_login_blocked_seconds("127.0.0.1", now=2018), 0)
+        self.assertEqual(
+            self.auth.record_client_login_failure("127.0.0.1", now=2019),
+            900,
+        )
+        reopened = AuthStore(self.db_path)
+        self.assertGreater(reopened.client_login_blocked_seconds("127.0.0.1", now=2020), 0)
+        self.assertEqual(reopened.client_login_blocked_seconds("127.0.0.2", now=2020), 0)
+        reopened.clear_client_login_failures("127.0.0.1")
+        self.assertEqual(reopened.client_login_blocked_seconds("127.0.0.1", now=2020), 0)
     def test_auth_store_reports_whether_accounts_exist(self):
         self.assertTrue(self.auth.has_users())
         empty_path = Path(self.temp_dir.name) / "empty.sqlite3"
