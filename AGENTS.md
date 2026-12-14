@@ -159,3 +159,9 @@ These shortcuts do not override system/developer safety requirements, explicit u
 - This is protocol code only: no listener, privileged daemon, socket permissions, Docker executor or host changes. Do not imply otherwise.
 - `SO_PEERCRED` authenticates the local API process, not the end user. The API validates web sessions/roles/confirmation; helper independently validates operation/resource. Never trust API-supplied actor identity as verified; record peer UID separately.
 - The protocol confirmation boolean is not cryptographic proof of human confirmation. Keep mutation endpoints disabled until the actual helper and end-to-end authorization/confirmation design are implemented and tested.
+
+### Helper server skeleton — CI FAIL, workstream paused (2026-12-14)
+
+- First server-skeleton CI run #49323861322 failed because `tests/test_helper_server.py` raised `NameError: name 'os' is not defined` at import line 2. `compileall` passed; 81 other tests passed; HTTP smoke, JavaScript and Bash steps were skipped.
+- Preserve this failure. Do not correct or rerun until the user authorizes diagnosis/correction.
+- No privileged service, Docker dispatcher, AMD socket, host change or Docker operation was performed.
