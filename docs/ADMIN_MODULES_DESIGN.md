@@ -160,3 +160,24 @@ La necesidad principal aclarada por el usuario es administrar contenedores Docke
 - GitHub Actions run [#49313343497](https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49313343497): **PASS** para el commit `ad4873c6e6719ffddc0fa49a594a8981487c273b` en `feature/admin-modules-frontend-readonly`.
 - Ubuntu 24.04.5, CPython 3.12.16; `compileall`, 31/31 pruebas unitarias, smoke HTTP de API/dashboard, sintaxis JavaScript y `bash -n dev/run.sh` aprobados.
 - La ejecución valida la implementación read-only de truncamiento Docker y telemetría de batería. No prueba operaciones mutantes, Compose administrativo, backups/rollback, ni comportamiento en el AMD.
+### Registro persistente y contratos Docker — primera implementación (2026-12-14)
+
+El registro NOVA se almacena separadamente del daemon Docker mediante SQLite. Solo una selección explícita del administrador crea/actualiza un registro; descubrir un contenedor no lo incorpora automáticamente. El identificador Docker validado es la identidad del recurso. El registro conserva nombre, imagen, origen (Docker/Compose) y fecha de incorporación. Quitar el registro elimina únicamente la referencia de NOVA: nunca detiene ni elimina el contenedor.
+
+Se incorporó nova/core/docker_admin.py con:
+- DockerRegistry: persistencia SQLite, alta idempotente, consulta/listado y baja del registro sin mutar Docker.
+- Validación estricta de IDs hexadecimales, nombre, referencia de imagen y origen permitido.
+- DockerActionPlan inmutable y build_action_plan: contratos de argumentos fijos para start, stop, restart, detalle, logs, consulta de política y cambio de política de reinicio.
+- Límites de tiempo por acción, logs limitados a 1–500 líneas y allowlist de políticas no, always, unless-stopped y on-failure[:N].
+- Acciones mutantes quedan marcadas con confirmación requerida; el módulo no contiene método de ejecución ni adaptador subprocess mutante y no está conectado a rutas HTTP.
+
+Este alcance prepara contratos, no habilita administración operativa: faltan autenticación/autorización, auditoría, helper Unix socket y ejecutor allowlisted. La API de desarrollo permanece read-only.
+
+### Incorporación y creación de contenedores nuevos
+
+La experiencia final debe ofrecer tres caminos distintos:
+1. **Registrar existente:** seleccionar un contenedor descubierto y añadirlo al registro NOVA sin recrearlo ni alterar su estado.
+2. **Crear contenedor:** asistente visual para imagen/tag o digest, nombre, puertos, variables/secretos, volúmenes, red, política de reinicio y límites de recursos. Mostrar revisión previa, conflictos y consecuencias antes de desplegar.
+3. **Desplegar Compose:** crear un proyecto desde un asistente o importar compose.yaml; identificar directorio, archivos y servicios afectados, y validar el alcance completo antes de aplicar.
+
+Crear/desplegar requiere el plano común de seguridad, validación de configuración, confirmación, auditoría, comprobación de salud y estrategia de reversión. Las rutas/volúmenes persistentes deben quedar claramente identificadas; nunca eliminar datos persistentes automáticamente. Esta interfaz de creación no forma parte de los contratos de ciclo de vida de esta entrega y queda como siguiente fase tras el registro y helper seguro.
