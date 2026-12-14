@@ -207,3 +207,11 @@ La primera cuenta se crea fuera de HTTP mediante CLI interactiva. No hay contras
 El archivo de base de datos recién creado debe quedar accesible solo a la identidad de servicio/operador que lo administra (modo inicial 0600). El bootstrap no debe ejecutarse como root si el proceso de NOVA no será root; la propiedad y ruta definitiva de la base de datos se fijarán en el diseño del instalador y del servicio.
 
 Esta etapa no constituye autenticación HTTP. Antes de integrar sesiones en FastAPI deben quedar diseñados cookies HttpOnly/SameSite, Secure bajo TLS, protección CSRF, rate limiting persistente, expiración/revocación, manejo de proxy confiable y separación de permisos entre API y helper. No exponer endpoints mutantes.
+
+## Estado de integración HTTP de autenticación — 2026-12-14
+
+La rama de desarrollo ya contiene endpoints opcionales GET /api/auth/status, GET /api/auth/csrf, POST /api/auth/login, POST /api/auth/logout y GET /api/auth/me. Cuando NOVA_AUTH_DB está configurada, las rutas de observabilidad requieren una sesión válida. El login usa cookie HttpOnly/SameSite=Strict/Secure por defecto, token CSRF doble cookie/header, validación de Origin y rate limit persistente (cinco fallos por usuario/cliente en 15 minutos). Se registran eventos de login/logout en AuditLog.
+
+Validación CI: run #49321443573 PASS, 68/68 pruebas, compileall, smoke HTTP read-only, JavaScript y Bash en Ubuntu 24.04.5 / CPython 3.12.16. Runs fallidos anteriores se conservan como historial.
+
+No declarar listo para despliegue: la opción de desactivar Secure para desarrollo existe; TLS/proxy inverso confiable y fail-closed de configuración deben revisarse antes de producción. Falta verificar autorización por permiso en cada operación, separar base de datos/identidades API y helper e implementar helper Unix socket con SO_PEERCRED. La API continúa sin endpoints mutantes.
