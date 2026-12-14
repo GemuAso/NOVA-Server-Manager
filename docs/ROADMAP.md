@@ -236,7 +236,7 @@ PR #6 sigue Draft y sin merge. No modificar `main` ni PR #4. No detener, recrear
 - Docker: `nova/core/docker.py` diferencia truncamiento de stdout del límite de paginación y expone `collection_truncated` y `total_count`. La interfaz informa explícitamente si la captura quedó incompleta.
 - Batería: `nova/core/collectors.py` consulta `/sys/class/power_supply/` sin privilegios y devuelve porcentaje/estado de batería y conexión de alimentación externa. El panel Resumen muestra esos campos y «No disponible» cuando no hay telemetría.
 - Pruebas nuevas: `tests/test_docker_readonly.py` amplía cobertura de truncamiento; `tests/test_power_supply.py` cubre batería presente, host sin batería y capacidad inválida.
-- No se ejecutaron pruebas localmente ni en el AMD. Se consultó GitHub Actions para el commit de código y no se encontró aún un run asociado. **Validación CI pendiente; no declarar PASS.**
+- No se ejecutaron pruebas localmente ni en el AMD. La validación CI quedó completada en run #49313343497: PASS, 31/31 pruebas y smoke HTTP. No equivale a prueba visual en AMD ni valida mutaciones.
 - El desarrollo sigue read-only; no se ejecutaron comandos Docker en el AMD ni se cambiaron contenedores, permisos o servicios.
 
 
