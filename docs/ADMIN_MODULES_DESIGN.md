@@ -231,3 +231,7 @@ Las rutas read-only ya usan la matriz require_permission: sistema/red/systemd ex
 CI run #49323205296 PASS: 81/81 pruebas, incluido socketpair Unix real, credenciales peer, allowlist, parser y parámetros; Ubuntu 24.04.5 / CPython 3.12.16. No se creó un listener, socket de servicio ni proceso privilegiado; no se ejecutaron comandos Docker.
 
 **Frontera de confianza:** SO_PEERCRED identifica el proceso API local, no la identidad del usuario web. La API debe validar sesión/rol/permiso/confirmación; el helper debe volver a validar operación y recurso, y registrar la identidad OS del peer. No aceptar actor/rol declarados como identidad verificada. La bandera `confirmed` en el protocolo no demuestra por sí sola una interacción humana.
+
+### Servidor helper Unix — primer intento de CI FAIL (2026-12-14)
+
+Se añadió un esqueleto de servidor local no privilegiado. El primer run #49323861322 falló al importar `tests/test_helper_server.py` por `NameError: name 'os' is not defined` en línea 2; compileall pasó, 81 pruebas restantes pasaron y los pasos posteriores quedaron omitidos. No se corrigió ni reintentó. El helper no tiene dispatcher Docker y no se ejecutó como servicio. Mantener la etapa detenida hasta decisión del usuario.
