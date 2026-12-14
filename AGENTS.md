@@ -179,3 +179,12 @@ These shortcuts do not override system/developer safety requirements, explicit u
 - `test_unauthorized_peer_is_closed_without_response` still asserts an empty response, so any response bytes from the unauthorized-peer path fail the test. `nova/core/helper_server.py` was not changed.
 - Commit `8bea471d43928b7fa14312a82046b972a21db3a2`; push run #49326292953 PASS and PR run #49326307675 PASS. Tests, compileall, read-only HTTP smoke, JavaScript and Bash checks completed on Ubuntu 24.04.5 / CPython 3.12.16.
 - This resolves the test pause only. No privileged daemon, Docker dispatcher, mutating API, AMD socket, host change or real Docker operation was introduced.
+
+
+### Privileged helper security contract
+
+- Read docs/HELPER_SECURITY_DESIGN.md before changing helper service, protocol, registry, executor or deployment behavior.
+- Treat SO_PEERCRED as process identity only, never as web-user identity. The API is the web authorization gateway; helper-side allowlist/resource validation is mandatory.
+- The API service account must not access the Docker socket or belong to the docker group. Helper socket parent/data must be root-owned and non-writable by API.
+- First helper scope is limited to inspect/logs/start/stop/restart/restart-policy for helper-registered existing containers. Create/run, Compose execution, exec, remove/prune, image updates and host/network/volume changes remain excluded pending separate design.
+- Do not create a privileged systemd unit, root-owned registry, Docker executor, API mutating route, or deploy the helper to AMD unless each implementation/test gate is satisfied and the user explicitly authorizes host operations.
