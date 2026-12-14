@@ -246,3 +246,16 @@ Tras corregir el import de `os`, CI alcanzó 91 pruebas: 90 pasaron y falló `te
 La falla no requería modificar el servidor: el cierre de un socket Unix con datos entrantes sin leer puede producir `ConnectionResetError` en el cliente. Se actualizó solo el helper de prueba `exchange_once` para aceptar ese reset como cierre, sin descartar bytes ya recibidos. La prueba de peer no autorizado continúa exigiendo una respuesta de longitud cero; si recibe cualquier dato, falla. `nova/core/helper_server.py` permanece sin cambios.
 
 CI push #49326292953 PASS y PR #49326307675 PASS: pruebas, compileall, smoke HTTP read-only, sintaxis JavaScript y Bash en Ubuntu 24.04.5 / CPython 3.12.16. Se levanta la pausa de validación del esqueleto, no la prohibición de desplegarlo como servicio o ejecutar acciones Docker. No se creó socket en AMD ni se alteró ningún host.
+
+
+## Contrato del helper privilegiado — frontera de confianza y alcance inicial (2026-12-14)
+
+Consultar también docs/HELPER_SECURITY_DESIGN.md antes de implementar cualquier componente privilegiado.
+
+La API debe ejecutarse como usuario OS dedicado sin acceso al socket Docker ni pertenencia al grupo docker. El helper será un servicio separado; SO_PEERCRED identifica exclusivamente el UID del proceso API. El helper no debe confiar en actor/rol/permiso declarados por la API como identidad verificada. La API es la pasarela de autorización del usuario web; el helper reduce el impacto de su compromiso mediante operaciones cerradas y recursos registrados en una base root-owned independiente.
+
+La primera allowlist propuesta cubre inspect, logs acotados, start, stop, restart y política de reinicio para contenedores registrados explícitamente. Cada operación vuelve a validar ID completo y existencia/identidad del recurso. El registro Docker actual, propiedad de la aplicación, no es suficiente como frontera de seguridad.
+
+Quedan excluidos en esta fase Docker create/run, Compose up/down/recreate, exec, remove/prune, pull/update, montajes, dispositivos, privilegios, cambios de volúmenes/redes y cualquier operación de host. Crear contenedores y desplegar Compose continúan en el alcance del producto, pero requieren una especificación separada de validación de YAML, preview, rutas/volúmenes, capacidades, dispositivos, secretos, límites y rollback.
+
+El ejecutor futuro usará argv fijo y ejecutable absoluto, sin shell, entorno mínimo, timeout, salida streaming acotada, inspección previa/posterior y auditoría helper-side. No se aceptará endpoint genérico de subprocess. No exponer rutas HTTP mutantes hasta que helper, permisos por operación, CSRF/TLS, confirmación, auditoría e idempotencia estén probados en aislamiento.
