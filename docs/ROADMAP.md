@@ -286,3 +286,10 @@ Run #49315859586: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49
 - [ ] Obtener CI PASS de compileall, suite completa, smoke HTTP read-only, JavaScript y Bash.
 - [ ] Diseñar e integrar después login/logout HTTP, cookies, CSRF, rate limiting y dependencias de sesión; no exponer mutaciones.
 - [ ] Mantener API read-only hasta completar helper Unix socket y sus pruebas aisladas.
+
+### Validación del bootstrap inicial — BLOCKED (2026-12-14)
+
+- La implementación de bootstrap y sus cinco pruebas están en feature/admin-modules-frontend-readonly, HEAD f349a981a360e93873e82bcdbc91490fe55262ee.
+- Se intentó descargar el snapshot del commit para validar en entorno aislado; la resolución DNS de codeload.github.com falló. La ejecución se detuvo antes de compileall y unittest: no hubo pruebas ejecutadas.
+- No aparece run de GitHub Actions asociado al HEAD ni checks combinados. No declarar PASS.
+- Workstream detenido según el estándar de documentación. Solicitar decisión antes de diagnóstico/reintento o de continuar con integración HTTP.
