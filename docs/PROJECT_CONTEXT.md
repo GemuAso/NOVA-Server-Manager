@@ -175,3 +175,17 @@ Actualizar los documentos afectados en el mismo cambio lógico. No registrar com
 - Alcance: validación automatizada integrada de adaptadores y API de consulta read-only en Ubuntu x86_64. No valida instalación en AMD, Docker daemon/permisos reales, mutaciones, helper privilegiado, rollback, instalador, distribución offline, ARM64 ni Ubuntu Server headless.
 - Advertencias no bloqueantes: warning de deprecación Node.js 20 para actions checkout/setup-python y warning Node.js `punycode`; no alteraron la conclusión PASS.
 - El historial previo FAIL de los runs #27, #39 y #40 se conserva; el run #44 es una revalidación separada y exitosa, no borra esos antecedentes.
+
+
+## Actualización — frontend funcional read-only de módulos (2026-12-14)
+
+- Rama aislada: `feature/admin-modules-frontend-readonly`, creada desde `feature/admin-modules-phase1`; no modifica `main`, PR #4 ni la rama base.
+- Se separó el dashboard de `nova/api/main.py` en `nova/api/dashboard.html`, servido por FastAPI desde el mismo paquete y sin dependencias frontend adicionales.
+- La interfaz incorpora navegación por Resumen, systemd, Docker/Compose y Red; consulta los endpoints existentes, muestra tablas/tarjetas legibles, filtros, paginación de systemd, detalle/logs de unidad, estado de Docker/daemon/CLI, agrupación Compose y diagnóstico de interfaces/rutas/DNS/backends.
+- Se conectó el parámetro `offset` del endpoint `GET /api/systemd/units` al adaptador existente; antes el adaptador admitía paginación pero la ruta API no exponía el offset.
+- La UI usa `textContent` y nodos DOM para insertar datos del host; evita interpolar datos remotos en `innerHTML`. No añade endpoints mutantes ni acciones de start/stop/restart/enable/disable, cambios de red, cambios Docker ni permisos adicionales.
+- Prueba nueva: `tests/test_dashboard_api.py` cubre el paso de limit/offset y los elementos principales del dashboard.
+- Commits: dashboard `bcf7945e159ea8359e0e4669a4e901a4a256da80`; API `d92b53d4efee09e50e03413b7a5ca76297565549`; test `11548ac02868dd1372e991f2b77dabb867bd05e0`.
+- CI push run #49300847499 está **in_progress** al momento de esta actualización: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49300847499. No declarar PASS hasta consultar el resultado final.
+- Revisión de código: la UI previa era un único bloque HTML dentro de `main.py` y presentaba inventarios como JSON/texto bruto; los módulos nuevos no tenían una navegación operativa. Se observó además que Docker y network recortan stdout al límite configurado sin exponer una marca de truncamiento; mantenerlo como incidencia técnica para corregir antes de tratar los inventarios como completos.
+- Estado de validación: implementación publicada en rama aislada; CI pendiente; aún no probada en navegador real ni en el AMD. No se instaló ni ejecutó nada en el servidor.
