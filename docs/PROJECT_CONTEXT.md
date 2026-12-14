@@ -246,3 +246,24 @@ Validación CI: run #49315859586 PASS para commit `cd3e572e8db6f5a764e412ebf4c99
 - Commit probado: `cd3e572e8db6f5a764e412ebf4c99d42b705f896`; runner Ubuntu 24.04 x86_64; CPython 3.12.16.
 - 42/42 pruebas unitarias PASS (incluye 11 pruebas nuevas); compilación, smoke HTTP read-only, JavaScript y Bash PASS.
 - No se ejecutaron comandos Docker mutantes ni pruebas en AMD. El PASS no habilita operaciones reales.
+## 16. Primitivas iniciales de autenticación, autorización y auditoría — 2026-12-14
+
+En la rama `feature/admin-modules-frontend-readonly` se añadió `nova/core/security.py` y `tests/test_security_primitives.py`.
+
+Implementado:
+- Usuarios SQLite con roles `admin`, `operator`, `viewer`; PBKDF2-HMAC-SHA256 de 600.000 iteraciones y salt aleatorio de 16 bytes. Las contraseñas no se almacenan en claro.
+- Sesiones bearer opacas aleatorias; SQLite conserva solo SHA-256 del token. Expiración configurable dentro de 60–86.400 s, autenticación, revocación individual y revocación de todas las sesiones al cambiar contraseña o desactivar un usuario.
+- Matriz explícita de permisos con denegación por defecto. Viewer: lectura; operator: lectura y ciclo de vida/política Docker; admin: además creación/Compose, usuarios, systemd, red y auditoría.
+- Auditoría SQLite estructurada: actor, acción, tipo/ID de recurso, resultado, código de motivo e ID de solicitud. Campos acotados, sin blob libre de detalles; triggers impiden UPDATE/DELETE ordinarios.
+- Validación estricta de usuario, contraseña, duración de sesión, alfabeto de token y campos de auditoría.
+
+Los componentes no están conectados a FastAPI ni al módulo Docker. No existe login/logout HTTP, cookie, CSRF, rate limiting, bootstrap del primer administrador ni UI de usuarios. No se añadió helper, socket Unix, autenticación del peer ni ejecutor Docker. La API permanece read-only y no hay endpoints mutantes. Los triggers SQLite no constituyen inmutabilidad criptográfica ante un usuario que controle el archivo de base de datos.
+
+### Evidencia CI de seguridad
+
+- Run #49317381994 PASS para commit `108090011fdd9ee24a1e727da9c243c58eea2f3a`: 54/54 pruebas, Ubuntu 24.04 x86_64, CPython 3.12.16. Primera validación de las primitivas.
+- Revalidación tras endurecer validación de tokens y campos de auditoría: run #49317627506 PASS para commit `8484f345f7f5ef40d80ea7b6f14dfc636057eadc`, 55/55 pruebas. Compileall, smoke HTTP read-only, sintaxis JavaScript y launcher Bash también PASS.
+- Enlaces: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49317381994 y https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49317627506.
+- Alcance: pruebas automatizadas en runner Ubuntu 24.04 x86_64; no son auditoría externa, no prueban despliegue seguro, cookies/CSRF/rate limiting, helper, socket, privilegios, daemon Docker real, AMD ni operaciones mutantes.
+
+Próximo paso: diseñar bootstrap de administrador y ciclo de vida de cuentas; integrar autenticación HTTP con cookie segura/CSRF/rate limiting; después construir helper aislado con verificación de peer y allowlist. Mantener API read-only hasta terminar ambos planos.
