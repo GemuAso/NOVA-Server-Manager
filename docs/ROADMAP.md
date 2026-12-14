@@ -352,3 +352,16 @@ Run #49315859586: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49
 - [x] Prueba API con rol viewer y verificación de llamadas a la matriz de permisos.
 - CI run #49322604340 PASS: 71/71 pruebas, compileall, smoke HTTP, JavaScript y Bash. Ubuntu 24.04.5 / CPython 3.12.16. https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49322604340.
 - [ ] Implementar helper Unix socket con SO_PEERCRED y autorización de operaciones host-side antes de cualquier ruta mutante.
+
+### Protocolo de helper y SO_PEERCRED — PASS (2026-12-14)
+
+- [x] Añadir parser JSON estricto, versión de protocolo, límite 4096 bytes, rechazo de claves duplicadas/campos extra y operaciones fuera de allowlist.
+- [x] Validar ID Docker, parámetros de logs/restart policy y marca de confirmación para mutaciones.
+- [x] Añadir lectura Linux SO_PEERCRED en AF_UNIX y verificación contra allowlist explícita de UID.
+- [x] Probar socketpair Unix real, UID autorizado/no autorizado, payloads malformados, parámetros fuera de rango y operaciones no permitidas.
+- CI run #49323205296 PASS: 81/81 pruebas, compileall, smoke HTTP read-only, JavaScript y Bash; Ubuntu 24.04.5 / CPython 3.12.16. https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49323205296.
+- [ ] Diseñar amenaza y frontera de confianza API/helper: SO_PEERCRED identifica proceso API, no usuario web; el helper no debe confiar en actor declarado por API.
+- [ ] Implementar listener Unix socket y servicio helper separado con dueño/grupo/modo restrictivos, UID API explícito, límites de mensajes, timeouts y apagado seguro.
+- [ ] Implementar registro de recursos protegido por helper y revalidación de cada operación; ningún acceso general al socket Docker desde API.
+- [ ] Añadir adaptador ejecutor con argumentos fijos, timeout/output cap y auditoría host-side; primero mocks y daemon desechable.
+- [ ] No exponer endpoints mutantes ni operar Docker real hasta completar pruebas de helper y revisión de seguridad.
