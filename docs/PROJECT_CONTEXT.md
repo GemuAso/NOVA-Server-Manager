@@ -238,4 +238,11 @@ Los planes no ejecutan comandos: no existe método de ejecución ni adaptador su
 
 Decisión de producto incorporada: NOVA debe permitir registrar contenedores existentes, crear contenedores nuevos mediante asistente visual y desplegar proyectos Compose mediante asistente o importación de compose.yaml. La creación guiada debe cubrir imagen/tag o digest, nombre, puertos, variables/secretos, volúmenes, red, política de reinicio y límites de recursos, con revisión previa, confirmación, healthcheck y protección de datos persistentes. La creación y el despliegue Compose quedan para la fase posterior al plano de seguridad.
 
-Estado de validación al registrar esta actualización: código y pruebas añadidos a la rama; CI de estos nuevos tests aún pendiente de consultar. No declarar PASS hasta que exista run asociado al commit correspondiente. PR #6 continúa Draft y sin merge; main y PR #4 permanecen intactos.
+Validación CI: run #49315859586 PASS para commit `cd3e572e8db6f5a764e412ebf4c99d42b705f896` (Ubuntu 24.04 x86_64, CPython 3.12.16). Se ejecutaron 42/42 pruebas unitarias, compileall, smoke HTTP read-only, sintaxis JavaScript y Bash. El run valida el registro SQLite y los contratos mediante pruebas simuladas; no ejecuta Docker ni demuestra autenticación, helper, mutaciones, Compose o rollback. PR #6 continúa Draft y sin merge; main y PR #4 permanecen intactos.
+
+### Evidencia CI del registro Docker — 2026-12-14
+
+- Run #49315859586 PASS: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49315859586.
+- Commit probado: `cd3e572e8db6f5a764e412ebf4c99d42b705f896`; runner Ubuntu 24.04 x86_64; CPython 3.12.16.
+- 42/42 pruebas unitarias PASS (incluye 11 pruebas nuevas); compilación, smoke HTTP read-only, JavaScript y Bash PASS.
+- No se ejecutaron comandos Docker mutantes ni pruebas en AMD. El PASS no habilita operaciones reales.
