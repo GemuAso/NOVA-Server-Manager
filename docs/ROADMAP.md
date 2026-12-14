@@ -321,3 +321,16 @@ Run #49315859586: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49
 - 68 pruebas ejecutadas; mismo único fallo en `test_login_rate_limit_success_cleanup_and_persistence` (la prueba espera bloqueo tras un intento; política configurada de cinco). `compileall` PASS.
 - Las cinco pruebas nuevas del flujo HTTP (`tests/test_api_auth.py`) pasan: auth status/protección de lectura, CSRF, validación de Origin, cookie HttpOnly, throttling a cinco fallos y logout/revocación. Smoke HTTP general, JS y Bash quedaron omitidos por el fallo de unittest.
 - https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49320947400. Workstream detenido; no corregir ni reintentar sin autorización explícita.
+
+### Revalidación tras corrección de rate limit — PASS (2026-12-14)
+
+- [x] Corregir test_login_rate_limit_success_cleanup_and_persistence para que refleje cinco intentos fallidos antes del bloqueo.
+- [x] Verificar bloqueo de 900 s tras el quinto fallo, persistencia en una nueva instancia AuthStore y limpieza del bucket.
+- [x] Suite completa: 68/68 pruebas PASS.
+- [x] compileall, smoke HTTP read-only, sintaxis JavaScript y Bash PASS.
+- GitHub Actions run #49321443573 PASS, commit 5badc50692b8b12292422e34829ea1cdf72ccc2d, Ubuntu 24.04.5 / CPython 3.12.16: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49321443573.
+- Los FAIL #49320837310 y #49320947400 quedan preservados en el historial; este PASS es una ejecución posterior independiente.
+- [ ] Revisar política de cookies con TLS/proxy confiable, fail-closed para configuración de despliegue, límites de rate limit y pruebas adicionales de sesión.
+- [ ] Revisar autorización por permiso/rol en dependencias HTTP, no solo autenticación.
+- [ ] Implementar helper Unix socket con SO_PEERCRED, separación de identidad y almacenamiento de API/helper.
+- [ ] Mantener todas las rutas mutantes deshabilitadas hasta helper, autorización y auditoría validados.
