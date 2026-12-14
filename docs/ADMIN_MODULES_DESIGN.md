@@ -141,3 +141,13 @@ La rama administrativa superó el workflow integrado en GitHub Actions:
 ### Repriorización — 2026-12-14
 
 La necesidad principal aclarada por el usuario es administrar contenedores Docker, no repositorios Git. La interfaz read-only actual es solo observabilidad y no satisface aún el objetivo. La siguiente implementación debe corregir la fiabilidad del inventario (incluido truncamiento), preparar registro explícito y contratos de operaciones, probar ciclo de vida con dobles/daemon desechable y luego completar Compose. Backups, actualizaciones y rollback requieren recuperación demostrable. No se autorizan mutaciones en el AMD.
+
+
+### Primera corrección de fiabilidad del inventario Docker — implementación pendiente de CI (2026-12-14)
+
+- `nova/core/docker.py` ahora devuelve una marca de truncamiento de salida del subproceso; `list_containers` distingue el límite de captura del límite de paginación y expone `collection_truncated` y `total_count`.
+- El dashboard advierte cuando el inventario está incompleto por el límite de captura, en vez de presentarlo como una lista completa.
+- Se añadieron pruebas para truncamiento de stdout y respuesta de inventario.
+- La salida del subproceso sigue capturándose antes de recortarse; la marca evita afirmar integridad, pero no implementa paginación del lado del daemon ni un flujo de inventario incremental.
+- No se añadieron operaciones mutantes. No se consultó ni modificó Docker en el AMD.
+- Estado: código y pruebas publicados en la rama de trabajo; CI aún no verificado para el head actual.
