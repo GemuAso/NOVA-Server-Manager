@@ -306,3 +306,24 @@ La anotación BLOCKED anterior describe únicamente el intento de recuperar el s
 - Enlace: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49319155092.
 - Alcance: la ejecución se hace sobre el merge ref de PR #6 (código de la rama contra `feature/admin-modules-phase1`); valida bootstrap y suite actual en Ubuntu x86_64. No valida integración de login HTTP, CSRF, rate limiting, helper, Docker mutante, instalación ni comportamiento en AMD.
 - Workstream de bootstrap: completado a nivel de código y CI. Se puede continuar con diseño/integración HTTP de autenticación, manteniendo API read-only y sin endpoints mutantes.
+
+## 18. Integración inicial de autenticación HTTP — en desarrollo; validación FAIL (2026-12-14)
+
+Se añadió integración opcional de sesiones HTTP en `nova/api/main.py`, activada solo cuando se configura `NOVA_AUTH_DB`. Sin esa variable, el modo desarrollo conserva su API read-only anterior y debe permanecer en loopback.
+
+Código incorporado:
+- Endpoints `GET /api/auth/status`, `GET /api/auth/csrf`, `POST /api/auth/login`, `POST /api/auth/logout` y `GET /api/auth/me`.
+- Cookie de sesión `nova_session`: HttpOnly, SameSite=Strict, Secure por defecto, Path `/api`, TTL 1800 s. La opción `NOVA_COOKIE_SECURE=0` solo se contempla para desarrollo local HTTP; despliegues deben conservar Secure y TLS.
+- Token CSRF doble cookie/header (`nova_csrf` / `X-NOVA-CSRF-Token`) y comprobación de Origin cuando se envía.
+- Endpoints de observabilidad quedan protegidos por sesión cuando la autenticación está configurada. No se añadieron endpoints mutantes.
+- Se añadió limitación persistente por combinación usuario/cliente; solo se persiste el hash del bucket, no el nombre ni la IP en claro. Umbral actual: cinco fallos por ventana de 15 minutos.
+- Se añadieron eventos estructurados de login/logout a AuditLog.
+
+Pruebas añadidas: `tests/test_api_auth.py` usa un harness ASGI pequeño sin añadir dependencias de test. `tests/test_security_primitives.py` añade cobertura del limitador persistente.
+
+### Validación CI — FAIL (2026-12-14)
+- Run #49320837310, evento pull_request, rama `feature/admin-modules-frontend-readonly`, commit de head `c59b4b76defdeca919c76f8ebf7621158e2d88be`; workflow ejecutó el merge ref del PR #6 en Ubuntu 24.04.5 / CPython 3.12.16.
+- `compileall` PASS. Suite: 63 pruebas ejecutadas; una falló: `test_login_rate_limit_success_cleanup_and_persistence`, que esperaba bloqueo después de un solo fallo, aunque el umbral implementado es cinco. Smoke HTTP, JavaScript y Bash quedaron omitidos por `set -e` al fallar la suite.
+- Run: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49320837310.
+- No declarar integración HTTP validada. Workstream detenido tras FAIL; requiere decisión del usuario antes de corregir/repetir.
+- No se ejecutó en AMD, no se configuró `NOVA_AUTH_DB` allí y no se cambió Docker, red, permisos ni servicios.
