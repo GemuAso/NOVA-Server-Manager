@@ -210,3 +210,14 @@ No exponer mutaciones hasta disponer de autenticación/autorización, helper all
 El panel Resumen debe mostrar porcentaje de batería, estado de carga y alimentación externa cuando haya telemetría válida. En equipos sin batería o con datos ausentes/inválidos, mostrar «No disponible» sin fallar el collector.
 
 Siguiente secuencia: (1) corregir fiabilidad del adaptador Docker y salida truncada; (2) modelos/registro y operaciones de ciclo de vida con pruebas aisladas; (3) Compose y política de reinicio; (4) backup/update/rollback; (5) batería read-only. La rama de trabajo permanece `feature/admin-modules-frontend-readonly`; PR #6 Draft, sin merge. No tocar `main`, PR #4 ni contenedores reales del AMD.
+
+
+## 14. Implementación inicial Docker/batería — 2026-12-14
+
+- En la rama `feature/admin-modules-frontend-readonly`, el adaptador Docker informa si la salida de `docker ps` fue recortada por el límite de captura; diferencia ese caso del límite de paginación. La UI advierte sobre inventario incompleto.
+- El collector de sistema añade lectura opcional de batería y alimentación externa desde sysfs. El resumen muestra porcentaje, estado y alimentación; si no hay batería o datos válidos, muestra «No disponible».
+- Pruebas añadidas/ampliadas: truncamiento Docker y tres escenarios de batería (presente, ausente, capacidad inválida).
+- Commits de código/tests principales: `d1036af2797dd3c8874c9e3bd3a1cf84d19eb954`, `4d8d6ea6d7b868d9abe888b304fca94313af67ff`, `af0c26927dbfe350ed6231a1c7207dca45be4d02`, `0538ce7d3615e60b03639101e70f80b72df1ad9f`, `a524caba58454857e0e3dabdb62d9f53a5f25ffc`, `c387e7eb13931f7f22781073bed265487956418e`.
+- Documentación de alcance/estado: commit `5fb3d066632c8830be8a4272fc3e01eb464c6678`; roadmap actualizado en commit `0913b7131c74addf679f8779a9bb6cdfaebf78a8`.
+- Estado: implementado en código, pruebas escritas; **CI pendiente**. La consulta de runs por el último commit de código no devolvió una ejecución asociada. No se declara PASS.
+- No se ejecutaron pruebas ni comandos en el AMD. No se modificaron contenedores reales, red, servicios, permisos Docker ni instalación.
