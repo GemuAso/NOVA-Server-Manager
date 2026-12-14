@@ -238,3 +238,10 @@ PR #6 sigue Draft y sin merge. No modificar `main` ni PR #4. No detener, recrear
 - Pruebas nuevas: `tests/test_docker_readonly.py` amplía cobertura de truncamiento; `tests/test_power_supply.py` cubre batería presente, host sin batería y capacidad inválida.
 - No se ejecutaron pruebas localmente ni en el AMD. Se consultó GitHub Actions para el commit de código y no se encontró aún un run asociado. **Validación CI pendiente; no declarar PASS.**
 - El desarrollo sigue read-only; no se ejecutaron comandos Docker en el AMD ni se cambiaron contenedores, permisos o servicios.
+
+
+### Validación CI — 2026-12-14
+
+- GitHub Actions run [#49313343497](https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49313343497): **PASS** para el commit `ad4873c6e6719ffddc0fa49a594a8981487c273b` en `feature/admin-modules-frontend-readonly`.
+- Ubuntu 24.04.5, CPython 3.12.16; `compileall`, 31/31 pruebas unitarias, smoke HTTP de API/dashboard, sintaxis JavaScript y `bash -n dev/run.sh` aprobados.
+- La ejecución valida la implementación read-only de truncamiento Docker y telemetría de batería. No prueba operaciones mutantes, Compose administrativo, backups/rollback, ni comportamiento en el AMD.
