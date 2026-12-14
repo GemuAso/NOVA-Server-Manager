@@ -187,3 +187,15 @@ Crear/desplegar requiere el plano común de seguridad, validación de configurac
 - GitHub Actions run #49315859586: PASS, commit probado `cd3e572e8db6f5a764e412ebf4c99d42b705f896`, Ubuntu 24.04 x86_64, CPython 3.12.16.
 - 42/42 pruebas unitarias PASS, incluidas 11 pruebas nuevas de registro SQLite y contratos; compilación Python, smoke HTTP read-only, sintaxis JavaScript y launcher Bash PASS.
 - Las pruebas nuevas usan SQLite temporal y no ejecutan Docker ni comandos mutantes. No validan helper, autenticación, autorización, auditoría, ejecución real, Compose, AMD ni rollback.
+### Primitivas iniciales del plano de seguridad — 2026-12-14
+
+Se añadió `nova/core/security.py`, aislado de la API de desarrollo:
+- `AuthStore`: usuarios SQLite con roles `admin`, `operator` y `viewer`; contraseñas derivadas con PBKDF2-HMAC-SHA256 (600.000 iteraciones y salt aleatorio de 16 bytes). No almacena contraseñas en claro.
+- Sesiones opacas aleatorias; solo se persiste SHA-256 del token. Expiración entre 60 y 86.400 segundos, revocación individual, revocación global al desactivar usuario y al cambiar contraseña.
+- `require_permission`: matriz explícita por permiso con denegación por defecto. Lectura para los tres roles; ciclo de vida/política Docker para operador/admin; creación, Compose, gestión de usuarios, systemd, red y auditoría para admin.
+- `AuditLog`: eventos estructurados con actor, acción, recurso, resultado y códigos acotados; triggers SQLite impiden UPDATE/DELETE ordinarios. No acepta blobs libres de detalles.
+- Validación de nombres, contraseñas, token de sesión, campos de auditoría y duración de sesión.
+
+**No es todavía un sistema de autenticación desplegado.** No se añadieron rutas login/logout, cookies, middleware, formularios, creación inicial de administrador ni gestión de usuarios en la UI. No hay limitación de intentos/rate limiting, protección CSRF, política de cabeceras de cookies ni integración con proxy. La API sigue siendo read-only y no consume estas primitivas.
+
+Los triggers de auditoría son una protección de aplicación contra cambios ordinarios, no un registro criptográficamente inmutable frente a quien controle el archivo SQLite. El proceso API y el helper deberán usar límites de permisos y separación de archivos/identidades; el helper deberá verificar el peer del socket y volver a autorizar cada solicitud. Ninguna operación Docker se ejecuta todavía.
