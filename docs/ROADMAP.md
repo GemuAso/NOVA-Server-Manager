@@ -229,3 +229,12 @@ Orden de trabajo:
 6. Continuar red con rollback independiente y systemd bajo el mismo plano de seguridad.
 
 PR #6 sigue Draft y sin merge. No modificar `main` ni PR #4. No detener, recrear, actualizar ni modificar contenedores reales del AMD; no cambiar permisos Docker, socket, grupo, firewall o servicios.
+
+
+## Registro de implementación inicial — Docker y batería (2026-12-14)
+
+- Docker: `nova/core/docker.py` diferencia truncamiento de stdout del límite de paginación y expone `collection_truncated` y `total_count`. La interfaz informa explícitamente si la captura quedó incompleta.
+- Batería: `nova/core/collectors.py` consulta `/sys/class/power_supply/` sin privilegios y devuelve porcentaje/estado de batería y conexión de alimentación externa. El panel Resumen muestra esos campos y «No disponible» cuando no hay telemetría.
+- Pruebas nuevas: `tests/test_docker_readonly.py` amplía cobertura de truncamiento; `tests/test_power_supply.py` cubre batería presente, host sin batería y capacidad inválida.
+- No se ejecutaron pruebas localmente ni en el AMD. Se consultó GitHub Actions para el commit de código y no se encontró aún un run asociado. **Validación CI pendiente; no declarar PASS.**
+- El desarrollo sigue read-only; no se ejecutaron comandos Docker en el AMD ni se cambiaron contenedores, permisos o servicios.
