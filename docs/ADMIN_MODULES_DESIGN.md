@@ -266,3 +266,10 @@ El ejecutor futuro usará argv fijo y ejecutable absoluto, sin shell, entorno m�
 nova/core/helper_registry.py introduce un registro separado del registro de UI. Solo acepta IDs completos de 64 caracteres y metadatos obtenidos mediante inspector helper-side; revalida el timestamp de creación del contenedor en cada operación y rechaza recursos ausentes/reemplazados. El archivo SQLite y su directorio se validan por ruta, symlinks, propietario UID y permisos privados. En CI se usan directorios temporales del runner; la propiedad root real aún no se ha probado.
 
 CI push #49330274502 y PR #49330285327 PASS: compileall, suite unitaria, smoke HTTP read-only, sintaxis JS y Bash en Ubuntu 24.04 / CPython 3.12.16. No hay aún inspector Docker conectado, daemon, servicio systemd, executor, auditoría/idempotencia helper ni mutaciones. No usar el registro actual como autorización hasta que el dispatcher del helper lo consulte.
+
+
+### Ledger/auditoría del helper — implementación con CI FAIL (2026-12-14)
+
+HelperRegistry incorpora ahora request ledger y eventos helper-side. Los request IDs se asocian a un fingerprint de operación/recurso/parámetros; los duplicados no se marcan como ejecutables y el resultado terminal se conserva. La auditoría registra UID/PID peer y datos estructurados mínimos, con triggers de protección UPDATE/DELETE.
+
+Validación detenida: runs #49330966527 (push) y #49330983616 (PR) FAIL en el paso unitario. compileall PASS; smoke HTTP, JS y Bash omitidos. El resumen consultado no identifica la prueba concreta. No diagnosticar ni corregir sin autorización. No conectar todavía al dispatcher ni habilitar ejecución.
