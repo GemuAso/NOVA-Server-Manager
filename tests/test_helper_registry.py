@@ -128,5 +128,99 @@ class HelperRegistryTests(unittest.TestCase):
             HelperRegistry(self.db_path, expected_owner_uid=os.getuid())
 
 
+    def register(self):
+        return self.registry.register_discovered(CONTAINER_ID, inspector=self.inspector())
+
+    def begin(self, request_id="0123456789abcdef0123456789abcdef", operation="docker.start", parameters=None):
+        return self.registry.begin_request(
+            request_id, operation, CONTAINER_ID, parameters or {},
+            peer_uid=os.getuid(), peer_pid=os.getpid(),
+        )
+
+    def test_request_ledger_creates_once_and_prevents_duplicate_execution(self):
+        self.register()
+        first = self.begin()
+        duplicate = self.begin()
+        self.assertEqual(first["status"], "pending")
+        self.assertTrue(first["created"])
+        self.assertFalse(duplicate["created"])
+        self.assertEqual(len(self.registry.list_audit_events()), 1)
+        self.assertEqual(self.registry.list_audit_events()[0]["phase"], "started")
+
+    def test_request_id_cannot_be_reused_for_different_operation(self):
+        self.register()
+        self.begin()
+        with self.assertRaises(RegistryConflictError):
+            self.begin(operation="docker.stop")
+
+    def test_completed_request_replay_returns_result_without_new_audit(self):
+        self.register()
+        self.begin()
+        completed = self.registry.complete_request(
+            "0123456789abcdef0123456789abcdef",
+            outcome="success", peer_uid=os.getuid(), peer_pid=os.getpid(),
+        )
+        replay = self.begin()
+        self.assertEqual(completed["status"], "completed")
+        self.assertEqual(completed["outcome"], "success")
+        self.assertFalse(replay["created"])
+        self.assertEqual(replay["outcome"], "success")
+        self.assertEqual(len(self.registry.list_audit_events()), 2)
+
+    def test_pending_request_replay_is_not_marked_executable(self):
+        self.register()
+        self.begin()
+        replay = self.begin()
+        self.assertEqual(replay["status"], "pending")
+        self.assertFalse(replay["created"])
+
+    def test_request_validation_rejects_unknown_operations_and_parameters(self):
+        self.register()
+        with self.assertRaises(ValueError):
+            self.begin(operation="docker.exec")
+        with self.assertRaises(ValueError):
+            self.begin(operation="docker.logs", parameters={"lines": 501})
+        with self.assertRaises(ValueError):
+            self.begin(operation="docker.start", parameters={"shell": "true"})
+
+    def test_completion_requires_started_request_and_stable_reason_code(self):
+        with self.assertRaises(HelperRegistryError):
+            self.registry.complete_request(
+                "0123456789abcdef0123456789abcdef",
+                outcome="success", peer_uid=os.getuid(), peer_pid=os.getpid(),
+            )
+        self.register()
+        self.begin()
+        with self.assertRaises(ValueError):
+            self.registry.complete_request(
+                "0123456789abcdef0123456789abcdef",
+                outcome="success", reason_code="raw exception or secret",
+                peer_uid=os.getuid(), peer_pid=os.getpid(),
+            )
+
+    def test_completed_request_cannot_be_rewritten(self):
+        self.register()
+        self.begin()
+        self.registry.complete_request(
+            "0123456789abcdef0123456789abcdef",
+            outcome="success", peer_uid=os.getuid(), peer_pid=os.getpid(),
+        )
+        with self.assertRaises(RegistryConflictError):
+            self.registry.complete_request(
+                "0123456789abcdef0123456789abcdef",
+                outcome="failure", peer_uid=os.getuid(), peer_pid=os.getpid(),
+            )
+
+    def test_audit_events_reject_update_and_delete(self):
+        self.register()
+        self.begin()
+        import sqlite3
+        with sqlite3.connect(self.db_path) as connection:
+            with self.assertRaises(sqlite3.IntegrityError):
+                connection.execute("UPDATE helper_audit_events SET outcome='success' WHERE id=1")
+            with self.assertRaises(sqlite3.IntegrityError):
+                connection.execute("DELETE FROM helper_audit_events WHERE id=1")
+
+
 if __name__ == "__main__":
     unittest.main()
