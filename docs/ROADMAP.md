@@ -300,3 +300,17 @@ Run #49315859586: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49
 - Run #49318969826 PASS para código `f349a981a360e93873e82bcdbc91490fe55262ee`; run #49319155092 PASS para HEAD documental `228c6c96c135c0393d01356f842a40424faf9036`.
 - Run #49319155092: Ubuntu 24.04.5 / CPython 3.12.16; compileall, 60/60 pruebas (incluidas 5 bootstrap), smoke HTTP read-only, JavaScript y Bash PASS. https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49319155092
 - Bootstrap inicial queda implementado y CI-validado. No implica que login HTTP, cookies, CSRF, rate limiting o mutaciones estén disponibles.
+
+## Integración HTTP de autenticación — en desarrollo; detenida por FAIL (2026-12-14)
+
+- [x] Añadir endpoints opcionales de status, CSRF, login, logout y sesión actual, activados por `NOVA_AUTH_DB`.
+- [x] Cookies de sesión HttpOnly/SameSite=Strict/Secure por defecto; CSRF cookie/header y validación de Origin.
+- [x] Proteger endpoints read-only con sesión cuando auth está configurada; sin mutaciones.
+- [x] Añadir rate limiting SQLite por bucket hash y auditoría de login/logout.
+- [x] Añadir pruebas ASGI para flujo HTTP y rate limit.
+- [ ] Corregir la prueba fallida de rate limit y revalidar suite completa.
+- [ ] Revisar cookies detrás de TLS/proxy confiable y manejo de configuración de despliegue.
+- [ ] Añadir UI de login y ciclo de sesión solo después de validar la API.
+- [ ] Mantener helper Unix socket y mutaciones bloqueados hasta completar esta etapa y sus pruebas.
+
+**FAIL:** GitHub Actions run #49320837310; 63 pruebas, 1 fallo en `test_login_rate_limit_success_cleanup_and_persistence` (expectativa incorrecta: esperaba bloqueo tras 1 intento, el umbral es 5). `compileall` pasó; smoke HTTP y comprobaciones posteriores omitidas. https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49320837310. No continuar sin autorización del usuario.
