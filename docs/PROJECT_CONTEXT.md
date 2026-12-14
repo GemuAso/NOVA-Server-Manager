@@ -327,3 +327,12 @@ Pruebas añadidas: `tests/test_api_auth.py` usa un harness ASGI pequeño sin añ
 - Run: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49320837310.
 - No declarar integración HTTP validada. Workstream detenido tras FAIL; requiere decisión del usuario antes de corregir/repetir.
 - No se ejecutó en AMD, no se configuró `NOVA_AUTH_DB` allí y no se cambió Docker, red, permisos ni servicios.
+
+### Segunda ejecución automática tras el FAIL — FAIL (2026-12-14)
+
+El commit siguiente ya estaba publicado cuando se detectó el primer fallo y GitHub Actions inició automáticamente otra ejecución; se conserva como intento independiente, no como autorización para continuar el workstream.
+- Run #49320947400, evento push, head `069ef062dde0d7d9e5bf73c0b391e4dad21de7a4`; Ubuntu 24.04.5 / CPython 3.12.16.
+- `compileall` PASS. Suite: 68 pruebas, un único fallo: vuelve a fallar `test_login_rate_limit_success_cleanup_and_persistence` con `AssertionError: 0 not greater than 0`, misma expectativa incorrecta de bloqueo tras un solo fallo. Las cinco pruebas nuevas de `tests/test_api_auth.py` sí aparecen PASS: sesión requerida en API, CSRF requerido, rechazo de Origin externo, cookie HttpOnly, rate limit HTTP a cinco intentos y logout/revocación.
+- Smoke HTTP general, JavaScript y Bash omitidos porque unittest devolvió FAIL.
+- Run: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49320947400.
+- No se corrigió el test ni se inició otra ejecución manual. La línea permanece detenida y requiere decisión del usuario antes de corregir/repetir. La evidencia parcial de los cinco tests HTTP no valida la integración completa.
