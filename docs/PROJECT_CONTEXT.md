@@ -1,6 +1,6 @@
 # NOVA Server Manager — Documento Maestro de Contexto
 
-> Fuente de continuidad del proyecto. Actualizado: **2026-12-12**. La documentación registra decisiones y evidencia; el código, las pruebas y GitHub Actions determinan el estado real. No confundir implementado, probado en CI, reportado por el usuario y validado en un host.
+> Fuente de continuidad del proyecto. Actualizado: **2026-12-14**. La documentación registra decisiones y evidencia; el código, las pruebas y GitHub Actions determinan el estado real. No confundir implementado, probado en CI, reportado por el usuario y validado en un host.
 
 ## 1. Identidad y objetivo
 
@@ -59,8 +59,13 @@ Módulos:
 - CI PASS: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/48999620197 y https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/48999706374 (Ubuntu 24.04 x86_64).
 - Usuario reportó PASS en AMD Linux Mint 22.3 x86_64 el 2026-12-12: dashboard base cargó y presentó estado, ejecutado como usuario normal en loopback sobre commit `46983dd881712eda6b5ed22bb33ed0ce861df460`. Esto NO valida módulos administrativos, mutaciones, helper, instalador ni acceso Docker para operaciones.
 
-### Rama administrativa activa
-- Rama autorizada para continuar: `feature/admin-modules-phase1`, basada en `feature/native-dev-mode-clean`.
+### Rama administrativa base
+- `feature/admin-modules-phase1`, basada en `feature/native-dev-mode-clean`; PR #4 permanece sin fusionar y no debe modificarse ni fusionarse sin autorización.
+
+### Rama activa de frontend y siguiente desarrollo
+- Rama de trabajo: `feature/admin-modules-frontend-readonly`, creada desde `feature/admin-modules-phase1`.
+- PR #6 Draft hacia `feature/admin-modules-phase1`: https://github.com/GemuAso/NOVA-Server-Manager/pull/6. No fusionar sin autorización expresa.
+- HEAD validado por CI: `d4f0146f6daecfa37de9fd382e30eb17f55e73e0` (documentación del PASS frontend).
 - PR #4: https://github.com/GemuAso/NOVA-Server-Manager/pull/4. Abierto y draft, base `feature/native-dev-mode-clean`, head `feature/admin-modules-phase1`. El head incluye actualizaciones documentales posteriores al run #44; consultar GitHub para el SHA vigente. No fusionar sin permiso.
 - Diseño: `docs/ADMIN_MODULES_DESIGN.md`. Descubrimiento, registro y autorización separados. Adaptadores actuales read-only.
 - systemd: inventario, detalle y logs vía `nova/core/systemd.py`; endpoints `GET /api/systemd/units`, `GET /api/systemd/units/{unit}`, `GET /api/systemd/units/{unit}/logs`. Validación estricta de nombres; sin mutaciones.
@@ -192,3 +197,16 @@ Actualizar los documentos afectados en el mismo cambio lógico. No registrar com
 
 - **Revalidación CI frontend:** PR #6 workflow run **49301097472 PASS** (14-12-2026): https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49301097472. Incluye instalación con hashes, compileall, **26/26 pruebas unitarias**, smoke HTTP de API/dashboard, `node --check` del JavaScript embebido y sintaxis del launcher Bash. Ejecutado en runner GitHub-hosted Ubuntu 24.04 x86_64; no es una prueba visual en navegador ni en el AMD.
 - PR #6 creado como Draft contra `feature/admin-modules-phase1`: https://github.com/GemuAso/NOVA-Server-Manager/pull/6. Permanece sin fusionar; PR #4 y `main` no fueron modificados.
+
+
+## 13. Prioridad funcional aprobada — 2026-12-14
+
+El usuario aclaró que la necesidad principal es **Administrar contenedores Docker**, no administrar repositorios Git. No desarrollar un módulo Git para este objetivo.
+
+La interfaz actual es observabilidad read-only: no permite todavía administrar los contenedores y proyectos que motivan el módulo. La prioridad pasa a Docker/Compose real: fiabilidad del inventario (incluido truncamiento explícito), registro selectivo, start/stop/restart/logs, política de reinicio, operaciones Compose acotadas y, posteriormente, respaldos, actualizaciones y rollback. Las actualizaciones/recreaciones requieren backup consistente y restaurable, conservación de imagen/digest y definición anterior, aprobación reforzada, healthcheck y rollback demostrado.
+
+No exponer mutaciones hasta disponer de autenticación/autorización, helper allowlisted, confirmación explícita, auditoría y verificación posterior. Desarrollar y probar con mocks y recursos desechables; no operar sobre contenedores reales del AMD, especialmente Jellyfin. No ampliar permisos del socket/grupo Docker.
+
+El panel Resumen debe mostrar porcentaje de batería, estado de carga y alimentación externa cuando haya telemetría válida. En equipos sin batería o con datos ausentes/inválidos, mostrar «No disponible» sin fallar el collector.
+
+Siguiente secuencia: (1) corregir fiabilidad del adaptador Docker y salida truncada; (2) modelos/registro y operaciones de ciclo de vida con pruebas aisladas; (3) Compose y política de reinicio; (4) backup/update/rollback; (5) batería read-only. La rama de trabajo permanece `feature/admin-modules-frontend-readonly`; PR #6 Draft, sin merge. No tocar `main`, PR #4 ni contenedores reales del AMD.
