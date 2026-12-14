@@ -267,3 +267,23 @@ Los componentes no están conectados a FastAPI ni al módulo Docker. No existe l
 - Alcance: pruebas automatizadas en runner Ubuntu 24.04 x86_64; no son auditoría externa, no prueban despliegue seguro, cookies/CSRF/rate limiting, helper, socket, privilegios, daemon Docker real, AMD ni operaciones mutantes.
 
 Próximo paso: diseñar bootstrap de administrador y ciclo de vida de cuentas; integrar autenticación HTTP con cookie segura/CSRF/rate limiting; después construir helper aislado con verificación de peer y allowlist. Mantener API read-only hasta terminar ambos planos.
+
+## 17. Bootstrap inicial de administrador — implementación pendiente de CI (2026-12-14)
+
+Se añadió a `AuthStore` el método `create_first_admin(username, password)`. La operación usa una transacción SQLite `BEGIN IMMEDIATE`, fija el rol `admin` y rechaza la creación cuando ya existe cualquier cuenta; la transacción serializa intentos concurrentes.
+
+Se añadió `nova/security_cli.py` con el comando interactivo:
+`python -m nova.security_cli bootstrap-admin --db /ruta/nueva/nova-security.sqlite3`
+
+El comando:
+- exige una ruta de base de datos que todavía no exista y un directorio padre existente;
+- solicita usuario y contraseña por entrada interactiva; `getpass` oculta la contraseña y su confirmación;
+- no incluye credenciales predeterminadas ni escribe secretos en el repositorio;
+- aplica umask 077 durante la creación y ajusta el archivo SQLite a modo 0600;
+- elimina la base recién creada si el bootstrap falla.
+
+Se añadió `tests/test_security_bootstrap.py` para verificar creación del primer admin, rechazo de segunda ejecución, confirmación de contraseña, directorio padre e inputs inválidos.
+
+**Límite:** esta entrega solo implementa el bootstrap de terminal. No conecta AuthStore a FastAPI; no añade login/logout HTTP, cookies, CSRF, rate limiting ni middleware de sesión. La API sigue read-only y no expone mutaciones. La ruta de base de datos debe ser elegida por el operador y el comando debe ejecutarse con la identidad de sistema que será propietaria de ese archivo.
+
+**Validación:** pendiente de CI en el commit que contiene esta sección. No se ha ejecutado el comando en el AMD ni se ha creado allí una base de datos NOVA.
