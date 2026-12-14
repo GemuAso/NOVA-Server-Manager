@@ -6,6 +6,8 @@ filesystem boundary before opening SQLite. It does not execute Docker.
 """
 from __future__ import annotations
 
+import hashlib
+import json
 import os
 import re
 import sqlite3
@@ -16,6 +18,12 @@ from typing import Any
 
 _CONTAINER_ID_RE = re.compile(r"^[0-9a-f]{64}$")
 _NAME_RE = re.compile(r"^/[A-Za-z0-9][A-Za-z0-9_.-]{0,254}$")
+_REQUEST_ID_RE = re.compile(r"^[0-9a-f]{32}$")
+_REASON_CODE_RE = re.compile(r"^[a-z][a-z0-9_]{0,63}$")
+_HELPER_OPERATIONS = frozenset({
+    "docker.start", "docker.stop", "docker.restart", "docker.detail",
+    "docker.logs", "docker.restart_policy", "docker.set_restart_policy",
+})
 
 
 class HelperRegistryError(RuntimeError):
@@ -89,7 +97,38 @@ class HelperRegistry:
                     name TEXT NOT NULL,
                     image TEXT NOT NULL,
                     registered_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
-                )
+                );
+                CREATE TABLE IF NOT EXISTS helper_request_ledger (
+                    request_id TEXT PRIMARY KEY CHECK(length(request_id) = 32),
+                    fingerprint TEXT NOT NULL,
+                    operation TEXT NOT NULL,
+                    container_id TEXT NOT NULL,
+                    status TEXT NOT NULL CHECK(status IN ('pending', 'completed')),
+                    outcome TEXT CHECK(outcome IN ('success', 'denied', 'failure')),
+                    reason_code TEXT,
+                    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+                    completed_at TEXT
+                );
+                CREATE TABLE IF NOT EXISTS helper_audit_events (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    occurred_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+                    peer_uid INTEGER NOT NULL CHECK(peer_uid >= 0),
+                    peer_pid INTEGER NOT NULL CHECK(peer_pid > 0),
+                    request_id TEXT NOT NULL,
+                    operation TEXT NOT NULL,
+                    container_id TEXT NOT NULL,
+                    phase TEXT NOT NULL CHECK(phase IN ('started', 'completed')),
+                    outcome TEXT NOT NULL CHECK(outcome IN ('pending', 'success', 'denied', 'failure')),
+                    reason_code TEXT
+                );
+                CREATE INDEX IF NOT EXISTS idx_helper_audit_request
+                    ON helper_audit_events(request_id);
+                CREATE TRIGGER IF NOT EXISTS helper_audit_no_update
+                    BEFORE UPDATE ON helper_audit_events
+                    BEGIN SELECT RAISE(ABORT, 'helper audit events are append-only'); END;
+                CREATE TRIGGER IF NOT EXISTS helper_audit_no_delete
+                    BEFORE DELETE ON helper_audit_events
+                    BEGIN SELECT RAISE(ABORT, 'helper audit events are append-only'); END;
                 """
             )
 
@@ -211,5 +250,157 @@ class HelperRegistry:
             rows = connection.execute(
                 "SELECT container_id, created_at, name, image, registered_at "
                 "FROM helper_registered_containers ORDER BY name COLLATE NOCASE, container_id"
+            ).fetchall()
+        return [dict(row) for row in rows]
+
+
+    @staticmethod
+    def _validate_peer(peer_uid: int, peer_pid: int) -> None:
+        if type(peer_uid) is not int or peer_uid < 0 or type(peer_pid) is not int or peer_pid <= 0:
+            raise ValueError("Invalid helper peer credentials")
+
+    @staticmethod
+    def _validate_request(
+        request_id: str, operation: str, container_id: str, parameters: Mapping[str, Any]
+    ) -> tuple[str, str, dict[str, int | str], str]:
+        if not isinstance(request_id, str) or not _REQUEST_ID_RE.fullmatch(request_id):
+            raise ValueError("Invalid helper request ID")
+        if not isinstance(operation, str) or operation not in _HELPER_OPERATIONS:
+            raise ValueError("Unsupported helper operation")
+        normalized_id = _full_container_id(container_id)
+        if not isinstance(parameters, Mapping):
+            raise ValueError("Helper request parameters must be a mapping")
+        normalized_parameters: dict[str, int | str] = {}
+        if operation == "docker.logs":
+            if set(parameters) != {"lines"} or type(parameters.get("lines")) is not int:
+                raise ValueError("Log request requires an integer line count")
+            if not 1 <= parameters["lines"] <= 500:
+                raise ValueError("Log line count is outside the allowed range")
+            normalized_parameters["lines"] = parameters["lines"]
+        elif operation == "docker.set_restart_policy":
+            if set(parameters) != {"policy"} or not isinstance(parameters.get("policy"), str):
+                raise ValueError("Restart-policy request requires a policy")
+            from nova.core.docker_admin import validate_restart_policy
+            normalized_parameters["policy"] = validate_restart_policy(parameters["policy"])
+        elif parameters:
+            raise ValueError("Operation does not accept parameters")
+        canonical = json.dumps(
+            {"operation": operation, "container_id": normalized_id, "parameters": normalized_parameters},
+            sort_keys=True, separators=(",", ":"), ensure_ascii=True, allow_nan=False,
+        )
+        fingerprint = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+        return operation, normalized_id, normalized_parameters, fingerprint
+
+    def _append_audit(
+        self, connection: sqlite3.Connection, *, peer_uid: int, peer_pid: int,
+        request_id: str, operation: str, container_id: str, phase: str,
+        outcome: str, reason_code: str | None,
+    ) -> None:
+        connection.execute(
+            """
+            INSERT INTO helper_audit_events
+                (peer_uid, peer_pid, request_id, operation, container_id, phase, outcome, reason_code)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (peer_uid, peer_pid, request_id, operation, container_id, phase, outcome, reason_code),
+        )
+
+    def begin_request(
+        self, request_id: str, operation: str, container_id: str,
+        parameters: Mapping[str, Any], *, peer_uid: int, peer_pid: int,
+    ) -> dict[str, Any]:
+        """Persist an at-most-once mutation/read request before execution.
+
+        Only a newly-created row has created=True. A duplicate pending request
+        must not be executed again; a completed request returns its stored
+        outcome. Reusing an ID with different content is rejected.
+        """
+        self._validate_peer(peer_uid, peer_pid)
+        operation, normalized_id, normalized_parameters, fingerprint = self._validate_request(
+            request_id, operation, container_id, parameters
+        )
+        if self.get(normalized_id) is None:
+            raise ResourceNotRegisteredError("Docker container is not registered in the helper")
+        with self._connect() as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            row = connection.execute(
+                "SELECT * FROM helper_request_ledger WHERE request_id = ?", (request_id,)
+            ).fetchone()
+            if row is not None:
+                if row["fingerprint"] != fingerprint:
+                    raise RegistryConflictError("Request ID was already used for a different operation")
+                result = dict(row)
+                result["created"] = False
+                return result
+            connection.execute(
+                """
+                INSERT INTO helper_request_ledger
+                    (request_id, fingerprint, operation, container_id, status)
+                VALUES (?, ?, ?, ?, 'pending')
+                """,
+                (request_id, fingerprint, operation, normalized_id),
+            )
+            self._append_audit(
+                connection, peer_uid=peer_uid, peer_pid=peer_pid, request_id=request_id,
+                operation=operation, container_id=normalized_id, phase="started",
+                outcome="pending", reason_code=None,
+            )
+            row = connection.execute(
+                "SELECT * FROM helper_request_ledger WHERE request_id = ?", (request_id,)
+            ).fetchone()
+        result = dict(row)
+        result["created"] = True
+        return result
+
+    def complete_request(
+        self, request_id: str, *, outcome: str, peer_uid: int, peer_pid: int,
+        reason_code: str | None = None,
+    ) -> dict[str, Any]:
+        """Commit a terminal result and its helper-side audit event atomically."""
+        self._validate_peer(peer_uid, peer_pid)
+        if outcome not in {"success", "denied", "failure"}:
+            raise ValueError("Invalid helper request outcome")
+        if reason_code is not None and (
+            not isinstance(reason_code, str) or not _REASON_CODE_RE.fullmatch(reason_code)
+        ):
+            raise ValueError("Invalid helper reason code")
+        if not isinstance(request_id, str) or not _REQUEST_ID_RE.fullmatch(request_id):
+            raise ValueError("Invalid helper request ID")
+        with self._connect() as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            row = connection.execute(
+                "SELECT * FROM helper_request_ledger WHERE request_id = ?", (request_id,)
+            ).fetchone()
+            if row is None:
+                raise HelperRegistryError("Helper request was not started")
+            if row["status"] == "completed":
+                if row["outcome"] != outcome or row["reason_code"] != reason_code:
+                    raise RegistryConflictError("Completed helper request cannot be changed")
+                return dict(row)
+            connection.execute(
+                """
+                UPDATE helper_request_ledger
+                SET status='completed', outcome=?, reason_code=?,
+                    completed_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')
+                WHERE request_id=? AND status='pending'
+                """,
+                (outcome, reason_code, request_id),
+            )
+            self._append_audit(
+                connection, peer_uid=peer_uid, peer_pid=peer_pid, request_id=request_id,
+                operation=str(row["operation"]), container_id=str(row["container_id"]),
+                phase="completed", outcome=outcome, reason_code=reason_code,
+            )
+            completed = connection.execute(
+                "SELECT * FROM helper_request_ledger WHERE request_id = ?", (request_id,)
+            ).fetchone()
+        return dict(completed)
+
+    def list_audit_events(self, *, limit: int = 100) -> list[dict[str, Any]]:
+        if type(limit) is not int or not 1 <= limit <= 500:
+            raise ValueError("Audit limit must be between 1 and 500")
+        with self._connect() as connection:
+            rows = connection.execute(
+                "SELECT * FROM helper_audit_events ORDER BY id DESC LIMIT ?", (limit,)
             ).fetchall()
         return [dict(row) for row in rows]
