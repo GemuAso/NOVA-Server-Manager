@@ -188,3 +188,6 @@ These shortcuts do not override system/developer safety requirements, explicit u
 - The API service account must not access the Docker socket or belong to the docker group. Helper socket parent/data must be root-owned and non-writable by API.
 - First helper scope is limited to inspect/logs/start/stop/restart/restart-policy for helper-registered existing containers. Create/run, Compose execution, exec, remove/prune, image updates and host/network/volume changes remain excluded pending separate design.
 - Do not create a privileged systemd unit, root-owned registry, Docker executor, API mutating route, or deploy the helper to AMD unless each implementation/test gate is satisfied and the user explicitly authorizes host operations.
+
+
+- HelperRegistry is now implemented as an isolated helper-owned storage primitive and CI-tested with private temporary directories. It is not yet wired to a real Docker inspector or privileged service; do not treat it as production root-owned state until owner/mode checks are exercised in the intended service context.
