@@ -389,3 +389,19 @@ Run #49315859586: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49
 - [ ] Diseñar y revisar el servicio helper de producción, la identidad API/helper, permisos, registro root-owned y auditoría antes de cualquier ejecución privilegiada.
 - [ ] Mantener endpoints mutantes y ejecución Docker real deshabilitados hasta completar revisión de seguridad y pruebas aisladas.
 - No se desplegó el helper ni se hicieron cambios en AMD, Docker real, red o servicios.
+
+
+### Contrato de seguridad del helper privilegiado — diseño documentado (2026-12-14)
+
+- [x] Crear docs/HELPER_SECURITY_DESIGN.md con la frontera de confianza Web principal/API/helper, identidad SO_PEERCRED y límites de confianza ante compromiso de API.
+- [x] Definir identidades OS dedicadas: API sin acceso al socket Docker ni grupo docker; helper separado; socket bajo directorio root-owned no escribible por API; datos/registro/auditoría del helper separados y root-owned.
+- [x] Definir primera allowlist limitada a inspect/logs/start/stop/restart/política de reinicio sobre contenedores registrados explícitamente.
+- [x] Excluir de la primera fase create/run, Compose up/down/recreate, exec, remove/prune, pull/update, volúmenes/redes, mounts y cambios de host. Crear/Compose requieren especificación y revisión de seguridad independientes.
+- [x] Definir registro protegido por helper, revalidación contra Docker, ejecutor con argv fijo, salida acotada por streaming, timeout, postcondición, auditoría e idempotencia por request ID.
+- [ ] Implementar helper de producción y servicio systemd conforme al contrato, sin activar endpoints mutantes.
+- [ ] Implementar registro root-owned independiente del registro UI y pruebas de revalidación/recursos reemplazados.
+- [ ] Implementar ejecutor fijo con mocks y pruebas de timeout/output cap; no usar Docker del AMD.
+- [ ] Implementar cliente API y autorización por permiso solo después de validar helper y auditoría.
+- [ ] Ejecutar pruebas Docker únicamente contra daemon/contenedores desechables aislados y documentar cualquier FAIL antes de continuar.
+
+**Estado:** diseño documentado; no es implementación ni autorización de despliegue. PR #6 sigue Draft. No se creó servicio, socket en AMD, acceso Docker ni ruta mutante.
