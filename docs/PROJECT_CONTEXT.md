@@ -296,3 +296,13 @@ Se añadió `tests/test_security_bootstrap.py` para verificar creación del prim
 - Consulta de GitHub Actions para el commit no devolvió ejecuciones asociadas; el estado combinado de commit tampoco mostró checks. No hay evidencia de CI PASS.
 - No se modificó ni instaló nada en AMD. No se ejecutó Docker, no se creó base de datos real y no se habilitó API autenticada.
 - Estado del workstream: detener aquí hasta que el usuario decida si continuar el diagnóstico de CI/validación o dejar el bootstrap en este estado. No avanzar a integración HTTP ni helper.
+
+### Reintento de verificación del bootstrap — CI PASS (2026-12-14)
+
+La anotación BLOCKED anterior describe únicamente el intento de recuperar el snapshot por codeload.github.com y la primera consulta incompleta de runs; no fue un fallo de las pruebas. Se recuperó el registro existente de GitHub Actions y se verificó el resultado real:
+- Run #49318969826 PASS para el commit de código `f349a981a360e93873e82bcdbc91490fe55262ee`.
+- Run #49319155092 PASS para el HEAD documental `228c6c96c135c0393d01356f842a40424faf9036`.
+- Evidencia del run #49319155092: Ubuntu 24.04.5, CPython 3.12.16, dependencias instaladas con hashes, `compileall` PASS, 60/60 pruebas unitarias PASS (incluidas las cinco pruebas de bootstrap), smoke HTTP de endpoints read-only PASS, sintaxis JavaScript PASS y `bash -n dev/run.sh` PASS.
+- Enlace: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49319155092.
+- Alcance: la ejecución se hace sobre el merge ref de PR #6 (código de la rama contra `feature/admin-modules-phase1`); valida bootstrap y suite actual en Ubuntu x86_64. No valida integración de login HTTP, CSRF, rate limiting, helper, Docker mutante, instalación ni comportamiento en AMD.
+- Workstream de bootstrap: completado a nivel de código y CI. Se puede continuar con diseño/integración HTTP de autenticación, manteniendo API read-only y sin endpoints mutantes.
