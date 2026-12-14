@@ -191,3 +191,9 @@ These shortcuts do not override system/developer safety requirements, explicit u
 
 
 - HelperRegistry is now implemented as an isolated helper-owned storage primitive and CI-tested with private temporary directories. It is not yet wired to a real Docker inspector or privileged service; do not treat it as production root-owned state until owner/mode checks are exercised in the intended service context.
+
+
+### Helper ledger/audit validation pause
+
+- The helper request-ledger and audit primitives were added, but CI runs #49330966527 and #49330983616 failed in the unit-test step (compileall passed; later smoke/static steps were skipped).
+- The exact failing test has not been diagnosed. Stop this helper workstream and ask the user before inspecting failure details, correcting or retrying. Do not implement dependent executor/API mutation work while paused.
