@@ -204,3 +204,6 @@ Las operaciones start/stop/restart/enable/disable de systemd, start/stop/recreat
 - [ ] Ejecutar validación manual read-only en AMD, únicamente cuando el usuario la solicite; sin sudo, sin instalación productiva, sin cambios de servicios/red/Docker y con bind loopback.
 - [ ] Corregir la detección/reporting de stdout truncado en adaptadores Docker y network antes de declarar inventarios completos.
 - [ ] Mantener las operaciones mutantes bloqueadas hasta implementar autenticación/autorización, helper allowlisted, auditoría y rollback independiente de red.
+
+- [x] CI frontend PR #6: run **49301097472 PASS**; 26/26 pruebas unitarias, compilación Python, smoke HTTP, sintaxis JavaScript mediante Node y sintaxis Bash. https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49301097472.
+- [ ] Prueba real en navegador (interacción, responsive y estados vacíos/errores); CI actual solo valida sintaxis JS y presencia/servicio HTML.
