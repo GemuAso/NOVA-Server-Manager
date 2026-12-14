@@ -334,3 +334,12 @@ Run #49315859586: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49
 - [ ] Revisar autorización por permiso/rol en dependencias HTTP, no solo autenticación.
 - [ ] Implementar helper Unix socket con SO_PEERCRED, separación de identidad y almacenamiento de API/helper.
 - [ ] Mantener todas las rutas mutantes deshabilitadas hasta helper, autorización y auditoría validados.
+
+### Rate limiting agregado por cliente — PASS (2026-12-14)
+
+- [x] Mantener cinco fallos/15 min por combinación usuario/cliente.
+- [x] Añadir 20 fallos/15 min agregados por cliente con bucket hash separado.
+- [x] Comprobar ambos límites en login; al fallar registrar ambos; en login exitoso limpiar ambos buckets aplicables.
+- [x] Probar múltiples nombres de usuario desde un mismo cliente, persistencia SQLite, aislamiento de cliente y HTTP 429.
+- CI run #49322218529 PASS: 70/70 pruebas, compileall, smoke HTTP read-only, JavaScript y Bash; Ubuntu 24.04.5 / CPython 3.12.16. https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49322218529.
+- Limitación pendiente: request.client.host identifica el proxy como cliente si hay reverse proxy; no confiar en X-Forwarded-For hasta diseñar lista de proxies confiables y validarla.
