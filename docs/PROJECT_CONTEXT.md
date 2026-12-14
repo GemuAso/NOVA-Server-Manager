@@ -228,3 +228,14 @@ Siguiente secuencia: (1) corregir fiabilidad del adaptador Docker y salida trunc
 - GitHub Actions run [#49313343497](https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49313343497): **PASS** para el commit `ad4873c6e6719ffddc0fa49a594a8981487c273b` en `feature/admin-modules-frontend-readonly`.
 - Ubuntu 24.04.5, CPython 3.12.16; `compileall`, 31/31 pruebas unitarias, smoke HTTP de API/dashboard, sintaxis JavaScript y `bash -n dev/run.sh` aprobados.
 - La ejecución valida la implementación read-only de truncamiento Docker y telemetría de batería. No prueba operaciones mutantes, Compose administrativo, backups/rollback, ni comportamiento en el AMD.
+## 15. Registro explícito Docker y contratos de operaciones — 2026-12-14
+
+Rama: feature/admin-modules-frontend-readonly. Se incorporaron dos archivos:
+- nova/core/docker_admin.py: registro SQLite explícito de contenedores (alta idempotente, get/list/unregister), validación estricta de identidad y metadatos; planes inmutables para start/stop/restart, detalle, logs y política de reinicio.
+- tests/test_docker_admin_contracts.py: pruebas simuladas para persistencia, idempotencia, baja del registro, validaciones, requisito de registro previo, argumentos fijos, límites y políticas permitidas.
+
+Los planes no ejecutan comandos: no existe método de ejecución ni adaptador subprocess mutante. No se añadieron endpoints HTTP de escritura ni cambios en el dashboard. Las operaciones mutantes quedan etiquetadas con confirmación requerida, pero todavía no son utilizables hasta que existan autenticación/autorización, auditoría y helper allowlisted por socket Unix. No se ejecutó Docker ni se alteró ningún contenedor del AMD.
+
+Decisión de producto incorporada: NOVA debe permitir registrar contenedores existentes, crear contenedores nuevos mediante asistente visual y desplegar proyectos Compose mediante asistente o importación de compose.yaml. La creación guiada debe cubrir imagen/tag o digest, nombre, puertos, variables/secretos, volúmenes, red, política de reinicio y límites de recursos, con revisión previa, confirmación, healthcheck y protección de datos persistentes. La creación y el despliegue Compose quedan para la fase posterior al plano de seguridad.
+
+Estado de validación al registrar esta actualización: código y pruebas añadidos a la rama; CI de estos nuevos tests aún pendiente de consultar. No declarar PASS hasta que exista run asociado al commit correspondiente. PR #6 continúa Draft y sin merge; main y PR #4 permanecen intactos.
