@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>NOVA Server Manager</title>
+<style>
+:root{color-scheme:dark;--bg:#0d131b;--surface:#151f2b;--surface-2:#1b2938;--line:#2a3b4e;--text:#edf4fb;--muted:#9fb0c2;--accent:#79b8ff;--good:#75d6a5;--warn:#f1c477;--bad:#ff8b8b;--radius:13px}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:#111b27;border-bottom:1px solid var(--line);padding:18px max(18px,calc((100vw - 1380px)/2));display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{display:flex;align-items:center;gap:12px}.mark{width:38px;height:38px;border:1px solid #41658a;border-radius:11px;display:grid;place-items:center;color:var(--accent);font-weight:800;font-size:19px}.brand h1{font-size:20px;letter-spacing:.08em;margin:0}.brand p{margin:2px 0 0;color:var(--muted);font-size:12px}
+.header-actions{display:flex;align-items:center;gap:10px}.status{font-size:12px;color:var(--muted)}button,input,select{font:inherit}button{border:1px solid #3a5876;background:#20354b;color:var(--text);padding:8px 12px;border-radius:9px;cursor:pointer}button:hover{background:#294663}button:disabled{opacity:.45;cursor:not-allowed}.secondary{background:transparent;border-color:var(--line)}.small{padding:5px 9px;font-size:12px}
+.layout{max-width:1380px;margin:0 auto;padding:20px 18px 42px;display:grid;grid-template-columns:210px minmax(0,1fr);gap:20px}
+nav{display:flex;flex-direction:column;gap:6px;align-self:start;position:sticky;top:16px}nav button{text-align:left;background:transparent;border-color:transparent;color:var(--muted);padding:10px 12px}nav button[aria-current=page]{background:var(--surface-2);border-color:var(--line);color:var(--text)}nav .nav-label{font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:#74879a;padding:15px 12px 5px}
+main{min-width:0}.banner{padding:11px 14px;border:1px solid #45634f;background:#14251e;border-radius:11px;color:#c0efd3;margin-bottom:16px}.page-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin:4px 0 16px}.page-head h2{margin:0;font-size:22px}.page-head p{margin:4px 0 0;color:var(--muted)}.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:13px}.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:15px;min-width:0}.span-3{grid-column:span 3}.span-4{grid-column:span 4}.span-6{grid-column:span 6}.span-8{grid-column:span 8}.span-12{grid-column:span 12}.card h3{font-size:13px;color:var(--accent);font-weight:650;margin:0 0 12px}.metric{font-size:24px;font-weight:700;overflow-wrap:anywhere}.muted{color:var(--muted)}.sub{font-size:12px;color:var(--muted);margin-top:3px}.pill{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:99px;padding:2px 8px;font-size:11px;color:var(--muted);white-space:nowrap}.pill.good{color:var(--good);border-color:#315e4b}.pill.warn{color:var(--warn);border-color:#655334}.pill.bad{color:var(--bad);border-color:#673e42}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}.toolbar input,.toolbar select{min-width:150px;max-width:100%;background:#0f1822;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 10px}.toolbar input{flex:1}.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:10px}table{width:100%;border-collapse:collapse;min-width:680px}th,td{text-align:left;padding:10px 11px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);background:#111b26;position:sticky;top:0}td{font-size:13px}tr:last-child td{border-bottom:0}tbody tr:hover{background:#1a2938}.empty{padding:22px;text-align:center;color:var(--muted)}.split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.kv{display:grid;grid-template-columns:minmax(110px, .8fr) minmax(0,1.5fr);gap:8px;padding:7px 0;border-bottom:1px solid var(--line)}.kv:last-child{border:0}.kv b{font-size:12px;color:var(--muted);font-weight:500}.kv span{overflow-wrap:anywhere}.pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:360px;overflow:auto;font:12px/1.55 ui-monospace,SFMono-Regular,monospace;color:#d3dfeb;background:#101923;padding:11px;border-radius:9px}
+.interface-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:11px}.interface-card{background:#111b26;border:1px solid var(--line);border-radius:10px;padding:12px}.interface-card h4{margin:0 0 8px;font-size:14px}.address{font:12px ui-monospace,monospace;color:#d2dfeb;overflow-wrap:anywhere;padding:3px 0}
+.pagination{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px}.detail{margin-top:13px}.detail[hidden]{display:none}.detail-head{display:flex;justify-content:space-between;align-items:center;gap:12px}.detail-head h3{margin:0}.toast{padding:10px 12px;border:1px solid var(--line);border-radius:9px;margin-bottom:12px;color:var(--muted)}.toast.error{border-color:#673e42;color:var(--bad)}
+footer{max-width:1380px;margin:0 auto;padding:0 18px 24px;color:#7f91a4;font-size:11px}
+@media(max-width:900px){.layout{grid-template-columns:1fr}nav{position:static;flex-direction:row;overflow:auto}nav .nav-label{display:none}nav button{white-space:nowrap}.span-3,.span-4{grid-column:span 6}.span-8{grid-column:span 12}}
+@media(max-width:600px){header{align-items:flex-start}.status{display:none}.layout{padding:13px 11px 30px}.span-3,.span-4,.span-6,.span-8,.span-12{grid-column:span 12}.split{grid-template-columns:1fr}.page-head{flex-direction:column}.brand p{max-width:180px}}
+</style>
+</head>
+<body>
+<header>
+ <div class="brand"><div class="mark">N</div><div><h1>NOVA</h1><p>Server Manager · Consola de desarrollo</p></div></div>
+ <div class="header-actions"><span id="global-status" class="status" role="status">Conectando con la API…</span><button id="refresh-button">Actualizar</button></div>
+</header>
+<div class="layout">
+<nav aria-label="Módulos">
+ <span class="nav-label">Monitorización</span>
+ <button data-page="overview" aria-current="page">Resumen general</button>
+ <span class="nav-label">Administración · consulta</span>
+ <button data-page="systemd">Servicios systemd</button>
+ <button data-page="docker">Docker / Compose</button>
+ <button data-page="network">Red y conectividad</button>
+</nav>
+<main>
+ <div class="banner"><strong>Modo de desarrollo · solo lectura.</strong> Esta interfaz consulta el host. No inicia, detiene, reinicia, habilita, actualiza ni modifica servicios, contenedores, perfiles de red o firewall.</div>
+ <div id="page-error" class="toast error" role="alert" hidden></div>
+ <section id="page-overview" data-panel>
+  <div class="page-head"><div><h2>Resumen general</h2><p>Estado del host y disponibilidad de los módulos.</p></div><span id="last-updated" class="pill">Sin actualizar</span></div>
+  <div class="grid">
+   <article class="card span-3"><h3>Servidor</h3><div id="host-name" class="metric">—</div><div id="host-meta" class="sub">Consultando…</div></article>
+   <article class="card span-3"><h3>Procesador</h3><div id="cpu-model" class="metric">—</div><div id="cpu-meta" class="sub">—</div></article>
+   <article class="card span-3"><h3>Memoria</h3><div id="memory-value" class="metric">—</div><div id="memory-meta" class="sub">—</div></article>
+   <article class="card span-3"><h3>Almacenamiento raíz</h3><div id="disk-value" class="metric">—</div><div id="disk-meta" class="sub">—</div></article>
+   <article class="card span-4"><h3>systemd</h3><div id="overview-systemd" class="metric">—</div><div id="overview-systemd-meta" class="sub">Disponibilidad del inventario</div></article>
+   <article class="card span-4"><h3>Docker</h3><div id="overview-docker" class="metric">—</div><div id="overview-docker-meta" class="sub">Daemon y permisos</div></article>
+   <article class="card span-4"><h3>Red</h3><div id="overview-network" class="metric">—</div><div id="overview-network-meta" class="sub">Interfaces detectadas</div></article>
+   <article class="card span-12"><h3>Condiciones de ejecución</h3><div class="split"><div class="kv"><b>Modo</b><span>development-read-only</span></div><div class="kv"><b>Actualización</b><span>Manual o automática cada 30 segundos en el resumen</span></div><div class="kv"><b>Acciones mutantes</b><span>No disponibles</span></div><div class="kv"><b>Autenticación</b><span>No implementada · acceso loopback obligatorio</span></div></div></article>
+  </div>
+ </section>
+ <section id="page-systemd" data-panel hidden>
+  <div class="page-head"><div><h2>Servicios systemd</h2><p>Inventario de unidades, estado actual, configuración de inicio y consulta de logs.</p></div><span id="systemd-availability" class="pill">Consultando</span></div>
+  <div class="card">
+   <div class="toolbar"><input id="systemd-filter" type="search" placeholder="Filtrar por unidad, estado o descripción" aria-label="Filtrar unidades"><select id="systemd-limit" aria-label="Unidades por página"><option value="25">25 por página</option><option value="50">50 por página</option><option value="100">100 por página</option><option value="200">200 por página</option></select><button id="systemd-refresh" class="secondary">Actualizar inventario</button></div>
+   <div id="systemd-message" class="sub" aria-live="polite">Cargando unidades…</div>
+   <div class="table-wrap"><table><thead><tr><th>Unidad</th><th>Estado</th><th>Subestado</th><th>Inicio automático</th><th>Descripción</th><th></th></tr></thead><tbody id="systemd-rows"><tr><td colspan="6" class="empty">Cargando…</td></tr></tbody></table></div>
+   <div class="pagination"><span id="systemd-page-info" class="sub">—</span><div><button id="systemd-prev" class="secondary small" disabled>Anterior</button> <button id="systemd-next" class="secondary small" disabled>Siguiente</button></div></div>
+   <div id="systemd-detail" class="detail card" hidden><div class="detail-head"><h3 id="systemd-detail-title">Detalle de unidad</h3><button id="systemd-detail-close" class="secondary small">Cerrar</button></div><div id="systemd-properties" class="split"></div><h3 style="margin-top:16px">Logs recientes</h3><div class="toolbar"><select id="systemd-log-lines" aria-label="Cantidad de líneas"><option value="50">50 líneas</option><option value="100" selected>100 líneas</option><option value="250">250 líneas</option><option value="500">500 líneas</option></select><button id="systemd-load-logs" class="secondary small">Consultar logs</button></div><pre id="systemd-logs" class="pre">Selecciona «Consultar logs» para cargar el registro.</pre></div>
+  </div>
+ </section>
+ <section id="page-docker" data-panel hidden>
+  <div class="page-head"><div><h2>Docker / Compose</h2><p>Disponibilidad del daemon, contenedores activos/detenidos y agrupación por proyecto Compose.</p></div><span id="docker-availability" class="pill">Consultando</span></div>
+  <div class="grid">
+   <article class="card span-4"><h3>CLI Docker</h3><div id="docker-cli" class="metric">—</div></article>
+   <article class="card span-4"><h3>Daemon</h3><div id="docker-daemon" class="metric">—</div></article>
+   <article class="card span-4"><h3>Versión del servidor</h3><div id="docker-version" class="metric">—</div></article>
+   <article class="card span-12"><div class="toolbar"><input id="docker-filter" type="search" placeholder="Filtrar por nombre, imagen, estado o proyecto" aria-label="Filtrar contenedores"><button id="docker-refresh" class="secondary">Actualizar Docker</button></div><div id="docker-message" class="sub" aria-live="polite">Consultando daemon…</div><div class="table-wrap"><table><thead><tr><th>Contenedor</th><th>Estado</th><th>Imagen</th><th>Puertos</th><th>Proyecto Compose</th><th>ID</th></tr></thead><tbody id="docker-rows"><tr><td colspan="6" class="empty">Cargando…</td></tr></tbody></table></div></article>
+   <article class="card span-12"><h3>Proyectos Compose detectados por labels</h3><div id="compose-projects" class="interface-grid"><div class="muted">Consultando…</div></div></article>
+  </div>
+ </section>
+ <section id="page-network" data-panel hidden>
+  <div class="page-head"><div><h2>Red y conectividad</h2><p>Interfaces, direcciones, rutas, DNS y backends detectados. Sin modificar perfiles.</p></div><span id="network-availability" class="pill">Consultando</span></div>
+  <div class="grid">
+   <article class="card span-12"><div class="toolbar"><button id="network-refresh" class="secondary">Ejecutar diagnóstico</button><span id="network-message" class="sub">Consultando interfaces y backends…</span></div><div id="network-interfaces" class="interface-grid"><div class="muted">Cargando…</div></div></article>
+   <article class="card span-6"><h3>Backends de red</h3><div id="network-backends"></div></article>
+   <article class="card span-6"><h3>DNS</h3><div id="network-dns"></div></article>
+   <article class="card span-12"><h3>Tabla de rutas</h3><div class="table-wrap"><table><thead><tr><th>Destino</th><th>Gateway</th><th>Interfaz</th><th>Protocolo</th><th>Alcance</th></tr></thead><tbody id="network-routes"><tr><td colspan="5" class="empty">Cargando…</td></tr></tbody></table></div></article>
+   <article class="card span-12"><h3>Perfiles NetworkManager detectados</h3><div class="table-wrap"><table><thead><tr><th>Nombre</th><th>Tipo</th><th>Dispositivo</th><th>UUID</th></tr></thead><tbody id="network-profiles"><tr><td colspan="4" class="empty">Cargando…</td></tr></tbody></table></div></article>
+  </div>
+ </section>
+</main>
+</div>
+<footer>NOVA · Modo de desarrollo · API de solo lectura · No es una instalación de producción.</footer>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const state={page:"overview",systemd:{offset:0,limit:25,units:[],total:0,selected:null},docker:{containers:[],projects:[]},network:null,overview:null};
+const text=(id,value)=>{$(id).textContent=value===null||value===undefined||value===""?"—":String(value)};
+const node=(tag,value,cls)=>{const el=document.createElement(tag);if(value!==undefined)el.textContent=String(value);if(cls)el.className=cls;return el};
+const cell=(row,value)=>row.appendChild(node("td",value===null||value===undefined?"—":value));
+const bytes=n=>{if(n===null||n===undefined)return "No disponible";const units=["B","KB","MB","GB","TB"];let i=0;while(n>=1024&&i<units.length-1){n/=1024;i++}return n.toFixed(1)+" "+units[i]};
+const pill=(value)=>{const el=node("span",value||"desconocido","pill");const v=String(value||"").toLowerCase();if(["active","running","enabled","ok","available"].includes(v))el.classList.add("good");else if(["failed","inactive","dead","unavailable","error"].includes(v))el.classList.add("bad");else el.classList.add("warn");return el};
+async function api(path){const response=await fetch(path,{cache:"no-store",headers:{"Accept":"application/json"}});if(!response.ok)throw new Error("HTTP "+response.status+" en "+path);return response.json()}
+function showError(error){$("page-error").hidden=false;$("page-error").textContent="No fue posible completar la consulta: "+error.message}
+function clearError(){$("page-error").hidden=true;$("page-error").textContent=""}
+function setStatus(value){text("global-status",value)}
+function showPage(name){state.page=name;document.querySelectorAll("[data-panel]").forEach(el=>el.hidden=el.id!=="page-"+name);document.querySelectorAll("nav button[data-page]").forEach(el=>el.setAttribute("aria-current",el.dataset.page===name?"page":"false"));clearError();loadPage(name)}
+async function loadPage(name){try{clearError();if(name==="overview")await loadOverview();if(name==="systemd")await loadSystemd();if(name==="docker")await loadDocker();if(name==="network")await loadNetwork()}catch(error){showError(error)}}
+async function loadOverview(){
+ setStatus("Actualizando resumen…");const [d,n]=await Promise.all([api("/api/overview"),api("/api/network/diagnostics")]);state.overview=d;
+ const s=d.system||{},m=s.memory||{},fs=s.root_filesystem||{};
+ text("host-name",s.hostname||"Host");text("host-meta",[s.os,s.architecture].filter(Boolean).join(" · "));
+ text("cpu-model",s.cpu_model||"Modelo no disponible");text("cpu-meta",(s.cpu_logical_count??"—")+" CPU lógicas · carga "+(s.load_average||[]).join(" / "));
+ text("memory-value",m.total_bytes?bytes(m.used_bytes)+" / "+bytes(m.total_bytes):"No disponible");text("memory-meta",m.total_bytes?"Disponible: "+bytes(m.available_bytes):"");
+ text("disk-value",fs.total_bytes?bytes(fs.used_bytes)+" / "+bytes(fs.total_bytes):"No disponible");text("disk-meta",fs.total_bytes?"Libre: "+bytes(fs.free_bytes):"");
+ text("overview-systemd",d.systemd&&d.systemd.available?d.systemd.count+" servicios activos":"No disponible");text("overview-systemd-meta",d.systemd?.error||"Inventario de servicios en ejecución");
+ text("overview-docker",d.docker&&d.docker.available?d.docker.count+" contenedores":"No disponible");text("overview-docker-meta",d.docker?.error||"CLI y daemon consultados");
+ text("overview-network",n.available?n.interfaces.length+" interfaces":"Diagnóstico parcial");text("overview-network-meta",n.errors?.links||"Interfaces y backends consultados");
+ text("last-updated","Actualizado "+new Date().toLocaleTimeString());setStatus("API conectada");
+}
+async function loadSystemd(){
+ const q=new URLSearchParams({limit:String(state.systemd.limit),offset:String(state.systemd.offset)});const d=await api("/api/systemd/units?"+q.toString());state.systemd.units=d.units||[];state.systemd.total=d.total_count||0;
+ $("systemd-availability").replaceChildren(pill(d.available?"Disponible":"No disponible"));renderSystemd();
+ text("systemd-message",d.error||((d.collection_truncated?"La captura del inventario del host fue truncada. ":"")+state.systemd.total+" unidades detectadas."));
+ $("systemd-prev").disabled=state.systemd.offset<=0;$("systemd-next").disabled=!d.next_offset;
+ text("systemd-page-info",state.systemd.total?("Mostrando "+(state.systemd.offset+1)+"–"+(state.systemd.offset+state.systemd.units.length)+" de "+state.systemd.total):"Sin unidades");
+ setStatus("systemd actualizado");
+}
+function renderSystemd(){
+ const body=$("systemd-rows");body.replaceChildren();const filter=$("systemd-filter").value.trim().toLowerCase();
+ const units=state.systemd.units.filter(u=>[u.unit,u.active,u.sub,u.unit_file_state,u.description].join(" ").toLowerCase().includes(filter));
+ if(!units.length){const row=node("tr");const c=node("td","No hay unidades que coincidan con el filtro.","empty");c.colSpan=6;row.append(c);body.append(row);return}
+ units.forEach(u=>{const row=node("tr");cell(row,u.unit);const status=node("td");status.append(pill(u.active));row.append(status);cell(row,u.sub);const enabled=node("td");enabled.append(pill(u.unit_file_state));row.append(enabled);cell(row,u.description);const action=node("td");const b=node("button","Ver detalle","small secondary");b.type="button";b.addEventListener("click",()=>selectUnit(u.unit));action.append(b);row.append(action);body.append(row)});
+}
+async function selectUnit(unit){
+ try{const d=await api("/api/systemd/units/"+encodeURIComponent(unit));state.systemd.selected=unit;text("systemd-detail-title",unit);const wrap=$("systemd-properties");wrap.replaceChildren();Object.entries(d.properties||{}).forEach(([k,v])=>{const item=node("div",undefined,"kv");item.append(node("b",k),node("span",v||"—"));wrap.append(item)});$("systemd-logs").textContent="Selecciona «Consultar logs» para cargar el registro."; $("systemd-detail").hidden=false}catch(error){showError(error)}
+}
+async function loadSystemdLogs(){
+ if(!state.systemd.selected)return;try{const lines=$("systemd-log-lines").value;const d=await api("/api/systemd/units/"+encodeURIComponent(state.systemd.selected)+"/logs?lines="+lines);$("systemd-logs").textContent=(d.lines||[]).join("\n")||d.error||"Sin logs disponibles"}catch(error){$("systemd-logs").textContent=error.message}
+}
+async function loadDocker(){
+ const d=await api("/api/docker");state.docker.containers=d.containers||[];state.docker.projects=d.compose_projects||[];
+ $("docker-availability").replaceChildren(pill(d.available?"Disponible":"No disponible"));text("docker-cli",d.cli_available?"Disponible":"No disponible");text("docker-daemon",d.daemon_available?"Disponible":"No disponible");text("docker-version",d.version||"—");
+ text("docker-message",d.error||((d.truncated?"El listado está limitado. ":"")+state.docker.containers.length+" contenedores visibles."));
+ renderDocker();renderProjects();setStatus("Docker actualizado");
+}
+function renderDocker(){
+ const body=$("docker-rows");body.replaceChildren();const filter=$("docker-filter").value.trim().toLowerCase();
+ const list=state.docker.containers.filter(c=>[c.name,c.image,c.state,c.status,c.compose_project,c.ports].join(" ").toLowerCase().includes(filter));
+ if(!list.length){const row=node("tr");const c=node("td","No hay contenedores que coincidan con el filtro.","empty");c.colSpan=6;row.append(c);body.append(row);return}
+ list.forEach(c=>{const row=node("tr");cell(row,c.name);const status=node("td");status.append(pill(c.state));row.append(status);cell(row,c.image);cell(row,c.ports);cell(row,c.compose_project);cell(row,String(c.id||"").slice(0,12));body.append(row)});
+}
+function renderProjects(){
+ const wrap=$("compose-projects");wrap.replaceChildren();if(!state.docker.projects.length){wrap.append(node("div","No se detectaron proyectos Compose por labels.","muted"));return}
+ state.docker.projects.forEach(p=>{const card=node("div",undefined,"interface-card");card.append(node("h4",p.name),node("div","Contenedores: "+p.containers,"sub"),node("div","Directorio: "+(p.working_dir||"No informado"),"address"));wrap.append(card)});
+}
+async function loadNetwork(){
+ const d=await api("/api/network/diagnostics");state.network=d;$("network-availability").replaceChildren(pill(d.available?"Diagnóstico disponible":"Diagnóstico parcial"));text("network-message",d.read_only?"Consulta completada · sin cambios aplicados":"Consulta completada");
+ renderInterfaces(d);renderBackends(d);renderDns(d);renderRoutes(d);renderProfiles(d);setStatus("Diagnóstico de red actualizado");
+}
+function renderInterfaces(d){
+ const wrap=$("network-interfaces");wrap.replaceChildren();if(!d.interfaces?.length){wrap.append(node("div","No se detectaron interfaces o iproute2 no está disponible.","muted"));return}
+ d.interfaces.forEach(i=>{const card=node("article",undefined,"interface-card");const head=node("div",undefined,"detail-head");head.append(node("h4",i.name),pill(i.state));card.append(head);card.append(node("div","MAC: "+(i.mac||"—")+" · MTU: "+(i.mtu??"—"),"sub"));(i.addresses||[]).forEach(a=>card.append(node("div",a.family+" · "+a.address+"/"+a.prefix_length,"address")));if(!(i.addresses||[]).length)card.append(node("div","Sin direcciones IP reportadas","sub"));wrap.append(card)});
+}
+function renderBackends(d){
+ const wrap=$("network-backends");wrap.replaceChildren();const entries=[["NetworkManager",d.backends?.network_manager],["Netplan",d.backends?.netplan],["systemd-networkd",d.backends?.systemd_networkd]];
+ entries.forEach(([name,b])=>{if(!b)return;const item=node("div",undefined,"kv");item.append(node("b",name));const value=node("span");value.append(pill(b.installed?"Instalado":"No instalado"));if(b.service_state)value.append(document.createTextNode(" · "+b.service_state));item.append(value);wrap.append(item)});
+}
+function renderDns(d){
+ const wrap=$("network-dns");wrap.replaceChildren();const dns=d.dns||{};const rows=[["Fuente",dns.source],["Servidores",(dns.nameservers||[]).join(", ")||"No detectados"],["Dominios de búsqueda",(dns.search_domains||[]).join(", ")||"—"],["Opciones",(dns.options||[]).join(", ")||"—"],["Error",dns.error||"Ninguno"]];
+ rows.forEach(([k,v])=>{const item=node("div",undefined,"kv");item.append(node("b",k),node("span",v));wrap.append(item)});
+}
+function renderRoutes(d){
+ const body=$("network-routes");body.replaceChildren();const routes=d.routes||[];if(!routes.length){const row=node("tr");const c=node("td","No hay rutas disponibles.","empty");c.colSpan=5;row.append(c);body.append(row);return}
+ routes.forEach(r=>{const row=node("tr");cell(row,r.dst||"default");cell(row,r.gateway);cell(row,r.dev);cell(row,r.protocol);cell(row,r.scope);body.append(row)});
+}
+function renderProfiles(d){
+ const body=$("network-profiles");body.replaceChildren();const profiles=d.backends?.network_manager?.profiles||[];if(!profiles.length){const row=node("tr");const c=node("td","No hay perfiles visibles o NetworkManager no está disponible.","empty");c.colSpan=4;row.append(c);body.append(row);return}
+ profiles.forEach(p=>{const row=node("tr");cell(row,p.name);cell(row,p.type);cell(row,p.device||"—");cell(row,p.uuid);body.append(row)});
+}
+document.querySelectorAll("nav button[data-page]").forEach(button=>button.addEventListener("click",()=>showPage(button.dataset.page)));
+$("refresh-button").addEventListener("click",()=>loadPage(state.page));
+$("systemd-refresh").addEventListener("click",()=>loadSystemd().catch(showError));
+$("systemd-limit").addEventListener("change",e=>{state.systemd.limit=Number(e.target.value);state.systemd.offset=0;loadSystemd().catch(showError)});
+$("systemd-prev").addEventListener("click",()=>{state.systemd.offset=Math.max(0,state.systemd.offset-state.systemd.limit);loadSystemd().catch(showError)});
+$("systemd-next").addEventListener("click",()=>{state.systemd.offset+=state.systemd.limit;loadSystemd().catch(showError)});
+$("systemd-filter").addEventListener("input",renderSystemd);
+$("systemd-detail-close").addEventListener("click",()=>{$("systemd-detail").hidden=true;state.systemd.selected=null});
+$("systemd-load-logs").addEventListener("click",loadSystemdLogs);
+$("docker-refresh").addEventListener("click",()=>loadDocker().catch(showError));
+$("docker-filter").addEventListener("input",renderDocker);
+$("network-refresh").addEventListener("click",()=>loadNetwork().catch(showError));
+showPage("overview");
+setInterval(()=>{if(state.page==="overview")loadOverview().catch(showError)},30000);
+</script>
+</body>
+</html>
