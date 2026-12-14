@@ -112,7 +112,7 @@ Any FAIL, INCONCLUSIVE or BLOCKED result pauses this workstream pending user dec
 
 ## 9. Current implementation status
 
-- Implemented and CI-tested: strict protocol parser, Linux peer credential primitives, and a non-privileged helper server skeleton with an optional injected dispatcher for tests.
-- Not implemented: root-owned helper service, service unit, root-owned registry, executor, helper-side audit/idempotency store, API client, mutating routes, Docker operations.
+- Implemented and CI-tested: strict protocol parser, Linux peer credential primitives, non-privileged helper server skeleton, and HelperRegistry with private-directory/database checks, full-ID registration from helper-side inspect data, creation-identity revalidation and unregister-without-Docker-removal.
+- Not implemented: root-owned helper service/service unit, production root-owned deployment, executor, helper-side audit/idempotency store, API client, mutating routes or Docker operations. HelperRegistry defaults to the effective UID and has only been tested against private temporary directories owned by the CI runner; it has not been deployed as root.
 - The current server skeleton is not production-ready and must not be installed as a privileged service.
 - PR #6 remains Draft and unmerged. The AMD remains read-only; no Docker socket permissions, containers, services, network or host state were changed.
