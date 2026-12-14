@@ -314,3 +314,10 @@ Run #49315859586: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49
 - [ ] Mantener helper Unix socket y mutaciones bloqueados hasta completar esta etapa y sus pruebas.
 
 **FAIL:** GitHub Actions run #49320837310; 63 pruebas, 1 fallo en `test_login_rate_limit_success_cleanup_and_persistence` (expectativa incorrecta: esperaba bloqueo tras 1 intento, el umbral es 5). `compileall` pasó; smoke HTTP y comprobaciones posteriores omitidas. https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49320837310. No continuar sin autorización del usuario.
+
+### Segunda ejecución automática — FAIL (2026-12-14)
+
+- Run #49320947400, commit `069ef062dde0d7d9e5bf73c0b391e4dad21de7a4`, push, Ubuntu 24.04.5 / CPython 3.12.16.
+- 68 pruebas ejecutadas; mismo único fallo en `test_login_rate_limit_success_cleanup_and_persistence` (la prueba espera bloqueo tras un intento; política configurada de cinco). `compileall` PASS.
+- Las cinco pruebas nuevas del flujo HTTP (`tests/test_api_auth.py`) pasan: auth status/protección de lectura, CSRF, validación de Origin, cookie HttpOnly, throttling a cinco fallos y logout/revocación. Smoke HTTP general, JS y Bash quedaron omitidos por el fallo de unittest.
+- https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49320947400. Workstream detenido; no corregir ni reintentar sin autorización explícita.
