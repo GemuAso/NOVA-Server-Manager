@@ -4,9 +4,13 @@ Estado: diseño aprobado para desarrollo por etapas. Este documento no declara i
 
 ## Alcance y orden
 
-1. **systemd:** descubrir unidades, registrar explícitamente las seleccionadas y, después de habilitar el plano de autorización, administrar estado, inicio automático y logs.
-2. **Docker / Compose:** descubrir contenedores y proyectos existentes, registrar explícitamente los seleccionados y administrar operaciones de ciclo de vida de alcance limitado.
-3. **Red:** diagnóstico y descubrimiento de interfaces, perfiles, direcciones, rutas, DNS y backend disponible; después, cambios DHCP/IP estática con verificación y rollback independiente.
+Prioridad funcional aprobada el 2026-12-14:
+1. **Docker / Compose:** administración segura de contenedores y proyectos registrados; primero ciclo de vida acotado y después backups, actualizaciones y rollback demostrable.
+2. **Panel general:** batería, estado de carga y alimentación externa cuando el host exponga esos datos; «No disponible» en equipos sin batería.
+3. **Red:** diagnóstico read-only y diseño de rollback independiente antes de mutaciones.
+4. **systemd:** registro y administración tras el plano común de seguridad.
+
+Esta prioridad no elimina autenticación, autorización, auditoría ni helper como prerrequisitos para exponer mutaciones.
 
 ## Invariantes
 
@@ -56,15 +60,19 @@ El modo de desarrollo actual no tiene autenticación ni helper. Por tanto, perma
 - Descubrir proyectos Compose cuando sus metadatos permitan identificar el proyecto y su directorio; no inferir ni reconstruir archivos Compose ausentes.
 - Registrar contenedor o proyecto de forma explícita. No asumir propiedad de todos los recursos del daemon.
 - No agregar el usuario NOVA al grupo docker, no cambiar permisos del socket y no instalar Docker.
-- Operaciones iniciales previstas: start, stop, restart y logs de un contenedor registrado. Compose requiere mostrar el proyecto/ruta y el efecto antes de operar.
-- down, eliminación, actualización de imágenes, recreación y cambios de volúmenes quedan bloqueados hasta diseñar respaldo, aprobación reforzada y rollback.
+- Primera entrega funcional prevista: start, stop, restart, detalle y logs de contenedores registrados; mostrar y modificar política de reinicio como acción separada. Cada acción requiere alcance visible, confirmación, timeout, verificación posterior y auditoría.
+- Compose debe mostrar proyecto, ruta/archivos identificados y servicios afectados. Bloquear operaciones ambiguas o cuyo alcance no pueda demostrarse.
+- No ejecutar `down`, eliminar, recrear ni actualizar imágenes hasta implementar backup consistente y restaurable, aprobación reforzada, conservación del digest/definición anterior, healthcheck y rollback probado.
+- Nunca borrar volúmenes, imágenes previas ni backups automáticamente. No otorgar grupo Docker ni cambiar permisos del socket.
 
 ### Criterios de aceptación
 - Descubrimiento distingue daemon ausente, detenido, sin permisos y disponible.
 - Listado incluye contenedores detenidos sin ejecutar cambios.
 - Registro explícito e idempotente.
 - Los argumentos se generan desde IDs validados, nunca desde shell o texto libre.
-- Ninguna prueba detiene, recrea o actualiza contenedores reales.
+- Las pruebas de mutación usan mocks y un daemon/contenedores desechables aislados; nunca Jellyfin ni contenedores reales del AMD.
+- La salida truncada debe identificarse explícitamente; no presentar inventarios parciales como completos.
+- Ninguna mutación se expone en desarrollo sin autenticación y helper.
 
 ## Módulo 3 — Red
 
@@ -128,3 +136,8 @@ La rama administrativa superó el workflow integrado en GitHub Actions:
 - Los fallos anteriores se conservan en PROJECT_CONTEXT.md y ROADMAP.md; esta ejecución es una revalidación independiente.
 - Alcance: CI automatizada únicamente. No demuestra funcionamiento con daemon Docker/permisos reales del AMD, no valida Ubuntu Server headless ni ARM64, y no autoriza ni prueba mutaciones, helper privilegiado o rollback.
 - La validación manual no destructiva de consultas en AMD sigue pendiente y debe mantenerse en loopback como usuario normal, sin sudo ni cambios de host.
+
+
+### Repriorización — 2026-12-14
+
+La necesidad principal aclarada por el usuario es administrar contenedores Docker, no repositorios Git. La interfaz read-only actual es solo observabilidad y no satisface aún el objetivo. La siguiente implementación debe corregir la fiabilidad del inventario (incluido truncamiento), preparar registro explícito y contratos de operaciones, probar ciclo de vida con dobles/daemon desechable y luego completar Compose. Backups, actualizaciones y rollback requieren recuperación demostrable. No se autorizan mutaciones en el AMD.
