@@ -61,3 +61,34 @@
 45. El diseño detallado del bootstrap, la cadena de confianza, el manifiesto, la firma detached, la verificación SHA-256 y la extracción segura se mantiene en [BOOTSTRAP_AND_PACKAGE_FORMAT.md](BOOTSTRAP_AND_PACKAGE_FORMAT.md). Ese documento es especificación en desarrollo; no representa código implementado.
 46. OpenSSL no se instalará en el host: el bootstrap llevará una copia temporal del verificador. La compilación portable/estática y su funcionamiento en x86_64/ARM64 deben probarse antes de elegir versión/build. El servicio NOVA instalado no debe depender del bootstrap ni de OpenSSL.
 47. Puerta de pruebas: antes de una prueba significativa deben definirse hipótesis, criterio de aceptación, alcance, plataforma, procedimiento y riesgos. PASS se registra y permite continuar según prerrequisitos. FAIL, INCONCLUSIVE o BLOCKED obliga a detener la línea afectada, registrar el resultado y consultar al usuario antes de ejecutar diagnóstico adicional o cambios dependientes.
+
+
+## Decisión de distribución Debian/APT — 2026-12-04
+
+Esta decisión sustituye los puntos históricos 24–30 de la primera propuesta .tar.gz. Los registros de pruebas Python anteriores se conservan con su alcance exacto.
+
+1. Unidad de instalación: nova-server-manager_<version>_<architecture>.deb.
+2. Canal online: repositorio APT estático firmado, inicialmente alojado en GitHub Pages del repositorio actual.
+3. Canal offline: el mismo .deb firmado, acompañado por todos los .deb de dependencias del sistema no garantizadas en el host, un inventario y hashes. La primera confianza debe provisionarse previamente.
+4. Dentro del .deb: aplicación, runtime privado CPython 3.12.16, dependencias Python, unidad systemd, metadatos y licencias. No exigir Python, pip, Git ni índices Python.
+5. Dependencias del sistema: declarar mediante campos Debian Depends/relaciones adecuadas. Para offline, resolver recursivamente dependencias según distribución/base y arquitectura objetivo.
+6. El paquete debe permitir instalación, actualización, eliminación y purge con semántica Debian. La eliminación normal preservará configuración y datos.
+7. Repositorio: estructura estándar APT con pool/, dists/stable/main/binary-amd64, binary-arm64, Packages, Release e InRelease.
+8. Firma: clave OpenPGP dedicada, mantenida fuera de GitHub Actions ordinario y fuera de hosts NOVA. Clientes usarán Signed-By; prohibido trusted=yes y evitar apt-key.
+9. GitHub Pages no genera ni firma repositorios: CI debe generar índices, hashes y metadatos; el proceso de firma firma Release antes de publicar InRelease.
+10. Los artefactos publicados son inmutables por versión.
+11. No afirmar que el canal offline es completo hasta probar en una VM limpia sin WAN que el bundle resuelve dependencias e instala el servicio. Probar también actualización y eliminación offline.
+12. Plataformas y arquitecturas solo se declaran soportadas tras PASS independiente. El lock Python cp312/x86_64 actual no cubre arm64 ni Python 3.11.
+13. No se autoriza aún instalar paquetes en el servidor AMD ni modificar su configuración APT, GitHub Pages o secretos de firma. Primero diseñar, revisar y probar pipeline en CI.
+
+
+## Prueba inicial sobre servidor funcional
+
+La estrategia de primera prueba se define en `LIVE_SERVER_TEST_PLAN.md`. El único entorno disponible inicialmente es el servidor físico Linux Mint 22.3 x86_64, por lo que se hará una prueba en caliente cuidadosamente segmentada. La aprobación del plan no autoriza ejecución en el host.
+
+- Construir el paquete fuera del servidor.
+- Separar diagnóstico de solo lectura, simulación APT, instalación, arranque y desinstalación como fases con autorizaciones explícitas.
+- La instalación no debe actualizar paquetes generales ni modificar servicios ajenos.
+- La primera prueba de servicio será local (127.0.0.1); el acceso LAN/Tailscale se deja para una fase posterior de seguridad y red.
+- Prohibido reiniciar el host, Docker, Jellyfin, GameAP, Tailscale, SSH o alterar red/firewall.
+- En caso de FAIL, INCONCLUSIVE o BLOCKED, detener la línea y pedir decisión al usuario según `DOCUMENTATION_STANDARDS.md`.

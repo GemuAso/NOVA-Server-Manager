@@ -9,15 +9,14 @@ Administrador modular de servidores Linux, instalable desde terminal y sin entor
 La detección puede reconocer otros sistemas, pero eso no implica compatibilidad certificada.
 
 ## Runtime y distribución
-- NOVA proporciona y administra su propio runtime privado CPython 3.12.16 (Python Build Standalone) para el primer paquete.
-- No requiere Python ni pip preinstalados; el preflight no busca ni ejecuta Python del sistema y nunca lo modifica.
-- La autenticidad del paquete requerirá firma digital obligatoria y SHA-256.
-- La distribución se publicará en GitHub Releases como paquetes autónomos por plataforma/base y arquitectura.
-- El mismo paquete podrá descargarse desde GitHub o instalarse desde un archivo local, sin APT, PyPI ni otro repositorio de paquetes.
-- El runtime y la aplicación se instalarán bajo el árbol propio de NOVA (por ejemplo, `/opt/nova`), no en las bibliotecas globales del sistema.
-- Los paquetes online y offline contendrán los mismos componentes y producirán la misma instalación.
-- El usuario no instalará OpenSSL, curl/wget, extractores ni otras herramientas auxiliares para NOVA: el bootstrap las incluirá y ejecutará temporalmente; no se instalarán globalmente ni serán dependencias de ejecución.
-- La firma del manifiesto se verificará antes de extraer o ejecutar el paquete. La autenticidad inicial del bootstrap, especialmente offline, tiene un procedimiento propio pendiente de cerrar.
+
+- NOVA proporciona su runtime privado CPython 3.12.16 y sus dependencias Python; no requiere Python ni pip preinstalados y no modifica el Python del sistema.
+- Canal online: repositorio APT firmado alojado como contenido estático en GitHub Pages. La instalación y actualización se realizarán con APT, por ejemplo: `sudo apt install nova-server-manager`.
+- Canal offline: paquete `.deb` local y conjunto completo de dependencias Debian para la distribución/base y arquitectura objetivo. Debe permitir instalar, actualizar y desinstalar sin acceso WAN.
+- El paquete incluirá aplicación, runtime privado, dependencias Python, unidad systemd, metadatos y licencias. Las bibliotecas del sistema se declararán como dependencias Debian y se incluirán en el conjunto offline cuando no estén garantizadas en el host.
+- La cadena APT utilizará una clave OpenPGP dedicada, `Signed-By`, metadatos `InRelease` firmados y hashes de índices/paquetes. No se utilizará `trusted=yes`.
+- La clave privada de firma no se almacenará en el repositorio, en el servidor AMD ni en artefactos públicos. La firma/publicación requiere un proceso protegido y auditable.
+- El mismo `.deb` firmado se utilizará desde APT y desde el medio offline.
 
 ## Dependencias Python
 - Manifiesto inicial: `requirements.txt`.
@@ -50,6 +49,11 @@ No requiere sudo.
 Licencia MIT. Consulta LICENSE.
 
 
+
+## Primera prueba de instalación
+
+La primera prueba integral del paquete Debian se planifica en caliente sobre un servidor físico funcional con Linux Mint 22.3 x86_64. Se realizará por fases, con inventario de solo lectura, evaluación de impacto, instalación local controlada, verificación de no interferencia y reversión. No se ha instalado NOVA ni se ha autorizado modificar el servidor. Consulta [Plan de prueba en caliente](docs/LIVE_SERVER_TEST_PLAN.md).
+
 ## Contexto para asistentes de IA y continuidad del proyecto
 
 - `AGENTS.md`: instrucciones que debe seguir un asistente de IA al trabajar en este repositorio.
@@ -57,6 +61,6 @@ Licencia MIT. Consulta LICENSE.
 - `docs/ROADMAP.md`: etapas y tareas pendientes.
 - `docs/INSTALLER_DESIGN.md`: criterios específicos del instalador.
 - `docs/DOCUMENTATION_STANDARDS.md`: cuándo actualizar documentación, cómo registrar pruebas y estándares para cambios y continuidad de IA.
-- `docs/BOOTSTRAP_AND_PACKAGE_FORMAT.md`: diseño de confianza, bootstrap, manifiesto, firma, integridad y extracción segura.
+- `docs/APT_REPOSITORY_DESIGN.md`, `docs/DEBIAN_PACKAGE_DESIGN.md` y `docs/GITHUB_SECURITY.md`: distribución APT, paquetes Debian, canal offline y controles del repositorio.
 
 Antes de continuar el desarrollo en una sesión nueva, leer `AGENTS.md` y `docs/PROJECT_CONTEXT.md`. Después contrastar lo documentado con el código, el historial y las pruebas reales.

@@ -53,6 +53,20 @@ NOVA Server Manager is a modular Linux server administration system. It is desig
 - Follow `docs/DOCUMENTATION_STANDARDS.md` for all documentation updates, test records, status labels, and session handoffs.
 - Update the relevant documentation in the same logical change when a decision, workflow, architecture, test result, or implementation status changes.
 
+
+## Live testing on the functional Mint server
+
+The first package installation test is planned on the user's functional physical Linux Mint 22.3 x86_64 server. Read `docs/LIVE_SERVER_TEST_PLAN.md` before any host-related work. The plan is not authorization to execute commands. Obtain explicit approval separately for read-only inventory and again before package installation, service start, removal, purge, or any other privileged/state-changing action. Never modify or restart existing Jellyfin, GameAP, Docker, Tailscale, SSH, network, firewall, or unrelated services. Build packages outside the host. Do not run system upgrades or allow APT to change unrelated packages. First functional test must bind to loopback only; remote access is a later, separately reviewed phase.
+
 ## Current repository status
 
 The repository is at version `0.1.0-dev.1`. The current installer is preliminary and read-only (`./install.sh --check`). It is not a production installer and must not be presented or used as an installation procedure yet.
+
+
+## Distribution architecture decision (2026-12-04)
+
+The approved distribution unit is a Debian .deb. Online installation and updates use NOVA's signed APT repository hosted on GitHub Pages; offline installation uses the same signed package plus a complete local set of Debian system dependencies for the exact OS/base and architecture. The package embeds NOVA's private CPython runtime and Python dependencies.
+
+Read docs/APT_REPOSITORY_DESIGN.md, docs/DEBIAN_PACKAGE_DESIGN.md, and docs/GITHUB_SECURITY.md before changing packaging, repository metadata, signing, GitHub Actions, or publication. The previous tar.gz/bootstrap/OpenSSL distribution design is superseded; preserve historical test records and do not report them as APT validation.
+
+Never store the APT private signing key in the repository, on a managed server, or in public artifacts. Do not add a private key as a normal Actions secret without explicit risk approval. Do not enable unsigned/trusted repositories or trusted=yes. No production server, APT sources, GitHub Pages settings, secrets, or signing keys may be changed without explicit authorization.

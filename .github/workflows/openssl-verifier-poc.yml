@@ -1,16 +1,8 @@
-name: OpenSSL verifier proof of concept
+name: [Superseded] OpenSSL verifier proof of concept (manual only)
 
+# Historical PoC only. APT/OpenPGP is the approved distribution trust model.
+# Retained for auditability; no automatic CI runs after the architecture pivot.
 on:
-  push:
-    paths:
-      - "scripts/build_openssl_verifier.sh"
-      - "tests/bootstrap/test_openssl_verifier.sh"
-      - ".github/workflows/openssl-verifier-poc.yml"
-  pull_request:
-    paths:
-      - "scripts/build_openssl_verifier.sh"
-      - "tests/bootstrap/test_openssl_verifier.sh"
-      - ".github/workflows/openssl-verifier-poc.yml"
   workflow_dispatch:
 
 permissions:
