@@ -20,6 +20,7 @@ _PASSWORD_ITERATIONS = 600_000
 _PASSWORD_SALT_BYTES = 16
 _SESSION_TOKEN_BYTES = 32
 _USERNAME_RE = re.compile(r"^[a-zA-Z0-9_.-]{3,64}$")
+_SESSION_TOKEN_RE = re.compile(r"^[A-Za-z0-9_-]{40,128}$")
 _IDENTIFIER_RE = re.compile(r"^[a-z][a-z0-9_.-]{1,95}$")
 _ROLES = frozenset({"admin", "operator", "viewer"})
 _OUTCOMES = frozenset({"success", "denied", "failure"})
@@ -197,9 +198,9 @@ class AuthStore:
         return token
 
     def authenticate(self, token: str) -> Principal:
-        if not isinstance(token, str) or not 40 <= len(token) <= 128:
+        if not isinstance(token, str) or not _SESSION_TOKEN_RE.fullmatch(token):
             raise AuthenticationError("Invalid session")
-        token_hash = hashlib.sha256(token.encode("ascii", errors="ignore")).hexdigest()
+        token_hash = hashlib.sha256(token.encode("ascii")).hexdigest()
         now = time.time()
         with _connect(self.db_path) as connection:
             row = connection.execute(
@@ -217,9 +218,9 @@ class AuthStore:
         return Principal(int(row["id"]), str(row["username"]), str(row["role"]))
 
     def revoke_session(self, token: str) -> bool:
-        if not isinstance(token, str) or not 40 <= len(token) <= 128:
+        if not isinstance(token, str) or not _SESSION_TOKEN_RE.fullmatch(token):
             return False
-        token_hash = hashlib.sha256(token.encode("ascii", errors="ignore")).hexdigest()
+        token_hash = hashlib.sha256(token.encode("ascii")).hexdigest()
         with _connect(self.db_path) as connection:
             cursor = connection.execute(
                 "UPDATE nova_sessions SET revoked_at = ? WHERE token_hash = ? AND revoked_at IS NULL",
@@ -330,12 +331,13 @@ class AuditLog:
             ord(char) < 32 for char in resource_id
         ):
             raise SecurityInputError("Invalid audit resource identifier")
-        if outcome not in _OUTCOMES:
+        if not isinstance(outcome, str) or outcome not in _OUTCOMES:
             raise SecurityInputError("Invalid audit outcome")
+        if actor is not None and not isinstance(actor, Principal):
+            raise SecurityInputError("Invalid audit actor")
         for value, label in ((reason_code, "reason code"), (request_id, "request ID")):
             if value is not None and (
-                not isinstance(value, str) or not 1 <= len(value) <= 128
-                or any(ord(char) < 32 for char in value)
+                not isinstance(value, str) or not re.fullmatch(r"[A-Za-z0-9_.:-]{1,128}", value)
             ):
                 raise SecurityInputError(f"Invalid audit {label}")
 
