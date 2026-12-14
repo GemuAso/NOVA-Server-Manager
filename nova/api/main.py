@@ -117,18 +117,24 @@ def login(payload: LoginPayload, request: Request, response: Response):
         raise HTTPException(status_code=503, detail="HTTP authentication is not configured")
     _require_csrf(request)
     client_key = _client_key(request)
-    blocked = store.login_blocked_seconds(payload.username, client_key)
+    blocked = max(
+        store.login_blocked_seconds(payload.username, client_key),
+        store.client_login_blocked_seconds(client_key),
+    )
     if blocked:
         _audit_auth_event(None, "denied", "rate_limited")
         raise HTTPException(status_code=429, detail="Too many login attempts", headers={"Retry-After": str(blocked)})
     try:
         token = store.login(payload.username, payload.password, expires_in_seconds=SESSION_SECONDS)
     except (AuthenticationError, SecurityInputError):
-        retry_after = store.record_login_failure(payload.username, client_key)
+        user_retry = store.record_login_failure(payload.username, client_key)
+        client_retry = store.record_client_login_failure(client_key)
+        retry_after = max(user_retry, client_retry)
         _audit_auth_event(None, "denied", "invalid_credentials")
         headers = {"Retry-After": str(retry_after)} if retry_after else None
         raise HTTPException(status_code=401, detail="Invalid credentials", headers=headers)
     store.clear_login_failures(payload.username, client_key)
+    store.clear_client_login_failures(client_key)
     principal = store.authenticate(token)
     _audit_auth_event(principal, "success")
     response.set_cookie(SESSION_COOKIE, token, max_age=SESSION_SECONDS, path="/api",
