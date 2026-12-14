@@ -361,3 +361,12 @@ Tras la revalidación de autenticación, se detectó que el límite por combinac
 - Enlace: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49322218529.
 - Límite: la identidad de cliente es `request.client.host`; detrás de proxy inverso, mientras no exista configuración de proxy confiable, los usuarios pueden compartir el bucket del proxy. No se deben aceptar cabeceras forwarded arbitrarias.
 - No se realizaron cambios en AMD, Docker, red ni servicios.
+
+### Autorización explícita por permiso en endpoints read-only — CI PASS (2026-12-14)
+
+Se conectó la matriz default-deny `require_permission` a las rutas de lectura FastAPI: sistema/red/systemd requieren `system.read`, Docker requiere `docker.read` y el resumen requiere ambos permisos. La dependencia devuelve 403 ante falta de permiso y conserva el acceso loopback read-only sin sesión cuando NOVA_AUTH_DB no está configurada. Se añadió una prueba con rol viewer que verifica acceso permitido y que ambas rutas invocan el permiso correcto.
+
+- Commit: `9e1203227fcc41ddb697eec4125b0defb25f9ab2`.
+- CI run #49322604340 PASS: 71/71 pruebas, compileall, smoke HTTP read-only, JavaScript y Bash en Ubuntu 24.04.5 / CPython 3.12.16.
+- Enlace: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49322604340.
+- Límite: los permisos actuales de lectura se conceden a admin/operator/viewer; no hay endpoints mutantes ni se ha probado autorización de operaciones de escritura. La autorización de cada mutación deberá verificarse también en helper.
