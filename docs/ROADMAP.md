@@ -343,3 +343,12 @@ Run #49315859586: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49
 - [x] Probar múltiples nombres de usuario desde un mismo cliente, persistencia SQLite, aislamiento de cliente y HTTP 429.
 - CI run #49322218529 PASS: 70/70 pruebas, compileall, smoke HTTP read-only, JavaScript y Bash; Ubuntu 24.04.5 / CPython 3.12.16. https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49322218529.
 - Limitación pendiente: request.client.host identifica el proxy como cliente si hay reverse proxy; no confiar en X-Forwarded-For hasta diseñar lista de proxies confiables y validarla.
+
+### Permisos explícitos en rutas read-only — PASS (2026-12-14)
+
+- [x] Sistema, red y systemd requieren `system.read`.
+- [x] Docker requiere `docker.read`; overview exige ambos permisos.
+- [x] La dependencia traduce AuthorizationError a HTTP 403 y conserva modo de desarrollo loopback read-only sin DB de auth.
+- [x] Prueba API con rol viewer y verificación de llamadas a la matriz de permisos.
+- CI run #49322604340 PASS: 71/71 pruebas, compileall, smoke HTTP, JavaScript y Bash. Ubuntu 24.04.5 / CPython 3.12.16. https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49322604340.
+- [ ] Implementar helper Unix socket con SO_PEERCRED y autorización de operaciones host-side antes de cualquier ruta mutante.
