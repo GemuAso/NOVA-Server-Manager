@@ -116,3 +116,15 @@ Any FAIL, INCONCLUSIVE or BLOCKED result pauses this workstream pending user dec
 - Not implemented: root-owned helper service/service unit, production root-owned deployment, executor, helper-side audit/idempotency store, API client, mutating routes or Docker operations. HelperRegistry defaults to the effective UID and has only been tested against private temporary directories owned by the CI runner; it has not been deployed as root.
 - The current server skeleton is not production-ready and must not be installed as a privileged service.
 - PR #6 remains Draft and unmerged. The AMD remains read-only; no Docker socket permissions, containers, services, network or host state were changed.
+
+
+## Request ledger and helper audit primitives — CI FAIL (2026-12-14)
+
+Added helper request-ledger and audit-table methods to HelperRegistry in commit a6f5a43bf5c3387403d0b6a21cc2b63e4bf179ea. The code persists request fingerprints before execution, rejects request-ID reuse with different content, marks duplicate pending requests as non-executable, stores terminal outcomes, and appends structured peer UID/PID audit events. SQLite triggers reject ordinary UPDATE/DELETE of audit rows.
+
+- Push run #49330966527: FAIL. Python syntax/compile step PASS; unit-test step FAIL; HTTP smoke, JavaScript and Bash steps skipped.
+- PR run #49330983616: FAIL with the same step-level result; compile step PASS, unit-test step FAIL, subsequent smoke/static steps skipped.
+- The exact failing assertion/test has not been diagnosed. Do not infer the cause from the step summary.
+- This workstream is paused pending user authorization to inspect logs and diagnose/correct. Do not retry or implement dependent executor/API integration before that decision.
+- The earlier registry-only validation remains a separate PASS (#49330274502, #49330285327, #49330572747); it does not validate this new ledger/audit change.
+- No helper service, Docker executor, real daemon operation, AMD socket or host modification exists.
