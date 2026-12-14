@@ -121,3 +121,11 @@ These shortcuts do not override system/developer safety requirements, explicit u
 - Before API integration, design first-admin bootstrap, account lifecycle, secure HttpOnly/SameSite cookies, CSRF protection, login rate limiting, session policy and secret/config storage.
 - SQLite audit triggers are not cryptographic tamper evidence. Do not describe them as immutable against a database owner. Do not place passwords, bearer tokens, environment values or secret-bearing payloads in audit fields.
 - Before any Docker command execution, implement a separate Unix-socket helper that verifies peer credentials, independently validates each closed operation and resource, enforces timeouts, and records outcomes. The API must remain unprivileged and must not receive general Docker socket or sudo access.
+
+### Initial administrator bootstrap — 2026-12-14
+
+- The first administrator is created only through `python -m nova.security_cli bootstrap-admin --db /path/to/new/security.sqlite3`.
+- Never add a default password, environment-seeded password, public registration endpoint, or bootstrap HTTP route.
+- The CLI requires a new database path, hides and confirms the password, creates the fixed `admin` role atomically, and sets the new SQLite file to mode 0600.
+- Run the command as the intended unprivileged NOVA service/database owner. The final database path and ownership must be settled with installer/service design.
+- This CLI does not enable HTTP authentication. Do not expose mutation endpoints until login/session/cookie/CSRF/rate-limit controls and the separate peer-verified Unix-socket helper are implemented and tested.
