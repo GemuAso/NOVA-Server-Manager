@@ -58,6 +58,12 @@ class AuthStoreTests(unittest.TestCase):
         with self.assertRaises(AuthenticationError):
             self.auth.authenticate(token)
 
+    def test_session_token_rejects_non_urlsafe_characters(self):
+        token = self.auth.login("admin.user", "correct horse battery 42")
+        with self.assertRaises(AuthenticationError):
+            self.auth.authenticate(token + "ñ")
+        self.assertFalse(self.auth.revoke_session(token + "ñ"))
+
     def test_expired_session_is_rejected(self):
         token = self.auth.login("admin.user", "correct horse battery 42")
         import hashlib
