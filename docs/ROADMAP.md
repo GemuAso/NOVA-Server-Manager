@@ -71,11 +71,13 @@ Nota de secuencia: por decisión aprobada, continuar primero el desarrollo y las
 - [ ] Puerto configurable (8765 por defecto en producción; 8766 reservado para desarrollo).
 
 ## Módulos posteriores
-- [ ] Registro y descubrimiento Docker / Compose / systemd.
+- [ ] Administración Docker/Compose con operaciones seguras, respaldos, actualizaciones y rollback (prioridad principal).
+- [ ] Batería y estado de alimentación en el panel general.
+- [ ] Registro y administración systemd.
 - [ ] Adaptadores NetworkManager / Netplan / systemd-networkd.
 - [ ] Gestión Wi-Fi y Ethernet con rollback.
 - [ ] Tailscale y firewall.
-- [ ] Logs, respaldos, actualizaciones y rollback.
+- [ ] Logs, respaldos, actualizaciones y rollback transversales.
 
 
 ## Etapa 3 — módulos administrativos
@@ -87,7 +89,12 @@ Diseño aprobado y documentado en `docs/ADMIN_MODULES_DESIGN.md` (2026-12-12). D
 - [ ] Plano de seguridad antes de mutaciones: autenticación, autorización por operación, helper privilegiado separado con lista blanca, socket Unix y auditoría.
 - [ ] Módulo systemd: start/stop/restart/enable/disable solo después de completar el plano de seguridad y pruebas con dobles.
 - [x] Módulo Docker read-only: distinguir CLI/daemon/acceso; descubrir contenedores detenidos y activos; agrupar Compose por labels; CI PASS run #19 (2026-12-12). Registro explícito persistente pendiente.
-- [ ] Operaciones Docker limitadas solo después de resolver autorización y permisos; no otorgar grupo docker automáticamente.
+- [ ] Corregir fiabilidad del inventario Docker: truncamiento explícito, detalle por ID y consulta completa.
+- [ ] Implementar start/stop/restart/logs de contenedores registrados con mocks y pruebas aisladas.
+- [ ] Implementar operaciones Compose con alcance visible y validado.
+- [ ] Gestionar política de reinicio como operación separada y verificable.
+- [ ] Completar autenticación, autorización por recurso/acción, helper allowlisted y auditoría antes de exponer mutaciones; no otorgar grupo docker.
+- [ ] Backup consistente, actualización por digest, healthcheck y rollback demostrado antes de habilitar actualización/recreación.
 - [ ] Módulo de red: descubrir backend, interfaces, perfiles, direcciones, rutas y DNS en modo read-only.
 - [ ] Diseñar y probar rollback de red independiente de FastAPI/Tailscale antes de cualquier cambio real.
 - [ ] Integrar autenticación, helper y configuración de instalación sin ejecutar pruebas mutantes en el AMD hasta autorización expresa.
@@ -207,3 +214,18 @@ Las operaciones start/stop/restart/enable/disable de systemd, start/stop/recreat
 
 - [x] CI frontend PR #6: run **49301097472 PASS**; 26/26 pruebas unitarias, compilación Python, smoke HTTP, sintaxis JavaScript mediante Node y sintaxis Bash. https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49301097472.
 - [ ] Prueba real en navegador (interacción, responsive y estados vacíos/errores); CI actual solo valida sintaxis JS y presencia/servicio HTML.
+
+
+## Repriorización aprobada — 2026-12-14
+
+El módulo requerido es **Administrar contenedores Docker/Compose**, no administrar repositorios Git. No crear una integración Git para esta necesidad. La UI actual es read-only y todavía no permite ejecutar las funciones centrales del producto.
+
+Orden de trabajo:
+1. Corregir la fiabilidad del inventario Docker y reportar cualquier truncamiento.
+2. Preparar modelos/registro explícito y operaciones de ciclo de vida mediante contratos cerrados, mocks y un daemon de prueba desechable.
+3. Completar Compose y política de reinicio con alcance visible, confirmación, auditoría y verificación posterior.
+4. Implementar backup consistente, actualización controlada por digest, healthcheck y rollback probado antes de recrear o actualizar.
+5. Incorporar batería, estado de carga y alimentación externa al resumen; mostrar «No disponible» cuando no exista telemetría.
+6. Continuar red con rollback independiente y systemd bajo el mismo plano de seguridad.
+
+PR #6 sigue Draft y sin merge. No modificar `main` ni PR #4. No detener, recrear, actualizar ni modificar contenedores reales del AMD; no cambiar permisos Docker, socket, grupo, firewall o servicios.
