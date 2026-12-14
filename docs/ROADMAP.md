@@ -372,3 +372,10 @@ Run #49315859586: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49
 - CI run #49323861322 FAIL: compileall PASS; 82 tests contados, 81 pasaron y test_helper_server falló al importar: NameError `os` no definido en línea 2. Smoke HTTP, JS y Bash omitidos. Ubuntu 24.04.5 / CPython 3.12.16. https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49323861322.
 - No se corrigió ni reintentó. Detener workstream helper hasta autorización del usuario.
 - No se ejecutó helper en AMD, no se creó socket real allí y no hay dispatcher Docker.
+
+### Revalidación del servidor helper — segundo FAIL (2026-12-14)
+
+- Corregida la importación `os` en test_helper_server.py, commit `e600004c263250b26595235b050d6a0511e4e8b4`.
+- Runs #49324793290 (push) y #49324813348 (PR) FAIL. Compileall PASS; 91 tests ejecutados, 90 PASS, una ERROR en `test_unauthorized_peer_is_closed_without_response`: cliente obtiene `ConnectionResetError` en `recv()` cuando el servidor cierra el socket de un UID no autorizado. Los pasos HTTP/JS/Bash se omitieron.
+- Contrato pendiente: determinar si se acepta cierre abrupto sin respuesta o se implementa cierre ordenado/drenaje seguro. No corregir ni reintentar sin autorización explícita.
+- No se desplegó helper ni se operó Docker/AMD.
