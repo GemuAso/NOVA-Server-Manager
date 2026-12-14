@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import hashlib
 import hmac
-import json
 import re
 import secrets
 import sqlite3
@@ -88,10 +87,10 @@ def _validate_password(password: str) -> str:
     return password
 
 
-def _derive_password(password: str, salt: bytes) -> bytes:
-    return hashlib.pbkdf2_hmac(
-        "sha256", password.encode("utf-8"), salt, _PASSWORD_ITERATIONS
-    )
+def _derive_password(
+    password: str, salt: bytes, iterations: int = _PASSWORD_ITERATIONS
+) -> bytes:
+    return hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, iterations)
 
 
 def _connect(db_path: str | Path) -> sqlite3.Connection:
@@ -138,7 +137,7 @@ class AuthStore:
     def create_user(self, username: str, password: str, role: str = "viewer") -> Principal:
         normalized = _normalize_username(username)
         valid_password = _validate_password(password)
-        if role not in _ROLES:
+        if not isinstance(role, str) or role not in _ROLES:
             raise SecurityInputError("Unsupported user role")
         salt = secrets.token_bytes(_PASSWORD_SALT_BYTES)
         password_hash = _derive_password(valid_password, salt)
@@ -159,6 +158,7 @@ class AuthStore:
         return Principal(user_id=user_id, username=normalized, role=role)
 
     def login(self, username: str, password: str, *, expires_in_seconds: int = 1800) -> str:
+        password_is_valid = isinstance(password, str) and 12 <= len(password) <= 1024
         if not isinstance(password, str):
             password = ""
         try:
@@ -176,8 +176,11 @@ class AuthStore:
             hmac.compare_digest(candidate, _DUMMY_HASH)
             raise AuthenticationError("Invalid credentials")
 
-        candidate = _derive_password(password[:1024], bytes(row["password_salt"]))
-        valid = hmac.compare_digest(candidate, bytes(row["password_hash"]))
+        iterations = int(row["password_iterations"])
+        if not 100_000 <= iterations <= 2_000_000:
+            raise AuthenticationError("Invalid credentials")
+        candidate = _derive_password(password[:1024], bytes(row["password_salt"]), iterations)
+        valid = password_is_valid and hmac.compare_digest(candidate, bytes(row["password_hash"]))
         if not valid or not row["active"]:
             raise AuthenticationError("Invalid credentials")
         if not isinstance(expires_in_seconds, int) or not 60 <= expires_in_seconds <= 86400:
