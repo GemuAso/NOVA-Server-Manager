@@ -370,3 +370,15 @@ Se conectó la matriz default-deny `require_permission` a las rutas de lectura F
 - CI run #49322604340 PASS: 71/71 pruebas, compileall, smoke HTTP read-only, JavaScript y Bash en Ubuntu 24.04.5 / CPython 3.12.16.
 - Enlace: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49322604340.
 - Límite: los permisos actuales de lectura se conceden a admin/operator/viewer; no hay endpoints mutantes ni se ha probado autorización de operaciones de escritura. La autorización de cada mutación deberá verificarse también en helper.
+
+### Protocolo cerrado y primitivas SO_PEERCRED del helper — CI PASS (2026-12-14)
+
+Se añadió `nova/core/helper_protocol.py` como capa de protocolo sin privilegios. Incluye `decode_request` con versión fija, JSON UTF-8 de máximo 4096 bytes, rechazo de claves duplicadas, campos exactos, request_id de 32 hex, allowlist de operaciones Docker, ID de contenedor validado, parámetros específicos para logs/política de reinicio y bandera de confirmación consistente con operación mutante. Los parámetros retornan como mapping inmutable.
+
+Se añadieron `get_peer_credentials` y `verify_peer_uid`: exigen AF_UNIX, consultan Linux SO_PEERCRED, validan PID/UID/GID y comparan UID con allowlist explícita no vacía. Prueba con socketpair Unix real valida credenciales del proceso actual y rechazo de UID no autorizado.
+
+- Commits: `0f4b24a9387fc70adbc5bf49a56c3fa99154f670` (protocolo) y `03f5635109f9a7043681e3230c9b0b84a397b302` (pruebas).
+- CI run #49323205296 PASS: 81/81 pruebas; compileall, smoke HTTP read-only, JavaScript y Bash PASS; Ubuntu 24.04.5 / CPython 3.12.16. https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49323205296.
+- **Límite:** no existe listener/socket de servicio, daemon helper, gestión de permisos/propiedad del socket, registro root-owned, cliente API-helper ni ejecución subprocess. No se usó Docker ni root. La bandera `confirmed` es una condición de protocolo enviada por la API, no prueba criptográfica de una interacción humana.
+- **Límite de identidad:** SO_PEERCRED autentica el proceso/UID del cliente local, no al usuario web final. La API sigue siendo responsable de validar sesión, rol, permiso y confirmación. El helper futuro deberá registrar el UID del peer como identidad de proceso y no confiar en campos de actor declarados por la API. Debe aplicar su propia allowlist de operaciones y recursos registrados.
+- No se modificó AMD, Docker real, red, permisos ni servicios.
