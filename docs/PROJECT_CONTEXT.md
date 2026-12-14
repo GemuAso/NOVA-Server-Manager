@@ -287,3 +287,12 @@ Se añadió `tests/test_security_bootstrap.py` para verificar creación del prim
 **Límite:** esta entrega solo implementa el bootstrap de terminal. No conecta AuthStore a FastAPI; no añade login/logout HTTP, cookies, CSRF, rate limiting ni middleware de sesión. La API sigue read-only y no expone mutaciones. La ruta de base de datos debe ser elegida por el operador y el comando debe ejecutarse con la identidad de sistema que será propietaria de ese archivo.
 
 **Validación:** pendiente de CI en el commit que contiene esta sección. No se ha ejecutado el comando en el AMD ni se ha creado allí una base de datos NOVA.
+
+### Validación del bootstrap inicial — BLOCKED (2026-12-14)
+
+- Código en rama: commit de implementación CLI 672a2b485b62d3910f21c012fabb656ddfd67cdb; pruebas añadidas en 2a1f45887cd45f2a82d0d4e756491158d37dbc8d; documentación de bootstrap en commits posteriores. HEAD de rama al registrar este bloqueo: f349a981a360e93873e82bcdbc91490fe55262ee.
+- Procedimiento intentado: descargar el snapshot exacto del commit desde codeload.github.com para ejecutar compileall y python -m unittest discover -s tests -p 'test_*.py' -v en un entorno aislado.
+- Resultado: BLOCKED antes de ejecutar pruebas. curl devolvió Could not resolve host: codeload.github.com; por la cadena set -e, ni compileall ni unittest se ejecutaron.
+- Consulta de GitHub Actions para el commit no devolvió ejecuciones asociadas; el estado combinado de commit tampoco mostró checks. No hay evidencia de CI PASS.
+- No se modificó ni instaló nada en AMD. No se ejecutó Docker, no se creó base de datos real y no se habilitó API autenticada.
+- Estado del workstream: detener aquí hasta que el usuario decida si continuar el diagnóstico de CI/validación o dejar el bootstrap en este estado. No avanzar a integración HTTP ni helper.
