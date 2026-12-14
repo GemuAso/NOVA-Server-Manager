@@ -189,3 +189,18 @@ Las operaciones start/stop/restart/enable/disable de systemd, start/stop/recreat
 5. Mantener separada la línea del instalador: runtime privado, bootstrap/OpenSSL, firma y paquete GitHub Release online/offline siguen sin quedar validados por este workflow.
 6. Completar pruebas Ubuntu Server 24.04 headless y ARM64 antes de declarar compatibilidad.
 
+
+### Frontend funcional de módulos read-only — 2026-12-14
+
+- [x] Crear rama aislada `feature/admin-modules-frontend-readonly` desde `feature/admin-modules-phase1`; PR #4 y `main` permanecen intactos.
+- [x] Separar el dashboard HTML del módulo API y servirlo como archivo del paquete.
+- [x] Añadir navegación y vistas funcionales para resumen, systemd, Docker/Compose y diagnóstico de red.
+- [x] Añadir filtros de inventario, paginación de systemd, detalle de unidad y consulta de logs.
+- [x] Añadir tarjetas de interfaces, rutas, DNS, backends y perfiles NetworkManager.
+- [x] Conectar `offset` en `GET /api/systemd/units`, que antes no estaba expuesto por la ruta.
+- [x] Añadir pruebas API/UI estáticas en `tests/test_dashboard_api.py`.
+- [ ] Confirmar resultado final de CI push run #49300847499: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49300847499.
+- [ ] Validar comportamiento visual y funcional en navegador (desktop/móvil) y corregir incidencias.
+- [ ] Ejecutar validación manual read-only en AMD, únicamente cuando el usuario la solicite; sin sudo, sin instalación productiva, sin cambios de servicios/red/Docker y con bind loopback.
+- [ ] Corregir la detección/reporting de stdout truncado en adaptadores Docker y network antes de declarar inventarios completos.
+- [ ] Mantener las operaciones mutantes bloqueadas hasta implementar autenticación/autorización, helper allowlisted, auditoría y rollback independiente de red.
