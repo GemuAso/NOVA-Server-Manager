@@ -350,3 +350,14 @@ El usuario autorizó corregir la expectativa fallida y repetir la validación co
 - PR #6 sigue Draft, abierto y sin fusionar. main y PR #4 intactos. No se ejecutó nada en AMD ni se cambiaron contenedores, red o permisos.
 
 Estado actual de autenticación: bootstrap CLI y endpoints HTTP opcionales implementados; login/logout/me/status/CSRF y protección de rutas read-only pasan pruebas CI. El helper Unix socket con SO_PEERCRED, separación de identidades/DB, revisión de configuración TLS/proxy y autorización por operación aún no están implementados. No hay endpoints mutantes y no se deben añadir antes del helper y su validación.
+
+### Endurecimiento del rate limit HTTP por cliente — CI PASS (2026-12-14)
+
+Tras la revalidación de autenticación, se detectó que el límite por combinación usuario/cliente podía evadirse alternando nombres de usuario y producir muchos buckets en SQLite. Se añadió un segundo bucket agregado por cliente, almacenado como hash, con 20 fallos en 15 minutos. El límite individual permanece en cinco fallos por usuario/cliente. La API comprueba ambos límites antes de autenticar y registra ambos contadores al fallar; una autenticación correcta limpia los dos buckets correspondientes. No se confía en X-Forwarded-For.
+
+- Commit: `a89621d86e99a3159d7dc5fc2d0e6db133dfeb03`.
+- CI run #49322218529 PASS: 70/70 pruebas; compileall, smoke HTTP read-only, JavaScript y Bash PASS en Ubuntu 24.04.5 / CPython 3.12.16.
+- Nuevas pruebas: acumulación de 20 fallos entre nombres de usuario distintos desde un mismo cliente; respuesta HTTP 429 en el intento siguiente; persistencia del bucket agregado en SQLite, aislamiento entre clientes y limpieza.
+- Enlace: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49322218529.
+- Límite: la identidad de cliente es `request.client.host`; detrás de proxy inverso, mientras no exista configuración de proxy confiable, los usuarios pueden compartir el bucket del proxy. No se deben aceptar cabeceras forwarded arbitrarias.
+- No se realizaron cambios en AMD, Docker, red ni servicios.
