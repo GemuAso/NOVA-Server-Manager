@@ -235,3 +235,7 @@ CI run #49323205296 PASS: 81/81 pruebas, incluido socketpair Unix real, credenci
 ### Servidor helper Unix — primer intento de CI FAIL (2026-12-14)
 
 Se añadió un esqueleto de servidor local no privilegiado. El primer run #49323861322 falló al importar `tests/test_helper_server.py` por `NameError: name 'os' is not defined` en línea 2; compileall pasó, 81 pruebas restantes pasaron y los pasos posteriores quedaron omitidos. No se corrigió ni reintentó. El helper no tiene dispatcher Docker y no se ejecutó como servicio. Mantener la etapa detenida hasta decisión del usuario.
+
+### Revalidación del servidor helper — segundo intento FAIL (2026-12-14)
+
+Tras corregir el import de `os`, CI alcanzó 91 pruebas: 90 pasaron y falló `test_unauthorized_peer_is_closed_without_response` con `ConnectionResetError` en el cliente al recibir el cierre del socket no autorizado. Runs #49324793290 y #49324813348. Compileall pasó; smoke HTTP, JavaScript y Bash se omitieron. Debe decidirse el contrato de cierre no autorizado (RST sin datos frente a EOF limpio/drenaje seguro). Etapa detenida hasta autorización.
