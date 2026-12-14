@@ -382,3 +382,15 @@ Se añadieron `get_peer_credentials` y `verify_peer_uid`: exigen AF_UNIX, consul
 - **Límite:** no existe listener/socket de servicio, daemon helper, gestión de permisos/propiedad del socket, registro root-owned, cliente API-helper ni ejecución subprocess. No se usó Docker ni root. La bandera `confirmed` es una condición de protocolo enviada por la API, no prueba criptográfica de una interacción humana.
 - **Límite de identidad:** SO_PEERCRED autentica el proceso/UID del cliente local, no al usuario web final. La API sigue siendo responsable de validar sesión, rol, permiso y confirmación. El helper futuro deberá registrar el UID del peer como identidad de proceso y no confiar en campos de actor declarados por la API. Debe aplicar su propia allowlist de operaciones y recursos registrados.
 - No se modificó AMD, Docker real, red, permisos ni servicios.
+
+### Primer intento de servidor helper Unix — FAIL (2026-12-14)
+
+Se añadió `nova/core/helper_server.py` como esqueleto de servidor Unix no privilegiado, con allowlist explícita de UID, socket path absoluto, validación de directorio padre, modo 0600/0660, rechazo de paths existentes, lectura limitada, respuesta genérica y limpieza condicionada al inode del socket creado. Sin dispatcher, las solicitudes válidas responden `operation_unavailable`; no contiene ejecutor Docker.
+
+- Run #49323861322 FAIL: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49323861322.
+- Commit probado: `ae41c3e95c9e8e335a964dbf3d44fb845889db20`, Ubuntu 24.04.5 / CPython 3.12.16.
+- `compileall` PASS. Unittest: 82 tests contados; 81 pasaron y `tests/test_helper_server.py` falló al importar con `NameError: name 'os' is not defined` en línea 2. El log no muestra fallos adicionales.
+- Smoke HTTP, JavaScript y Bash quedaron omitidos por el fallo de unittest.
+- Causa localizada en la carga del módulo de pruebas; no demuestra un defecto del protocolo ni del servidor. No se hizo corrección ni reintento.
+- Workstream helper detenido según AGENTS.md hasta autorización del usuario para diagnóstico/corrección.
+- No se instaló ni inició servicio, no se creó socket en AMD, no se ejecutó Docker ni se cambiaron host, red o permisos.
