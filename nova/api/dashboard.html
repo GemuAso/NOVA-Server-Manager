@@ -46,6 +46,7 @@ footer{max-width:1380px;margin:0 auto;padding:0 18px 24px;color:#7f91a4;font-siz
    <article class="card span-3"><h3>Procesador</h3><div id="cpu-model" class="metric">—</div><div id="cpu-meta" class="sub">—</div></article>
    <article class="card span-3"><h3>Memoria</h3><div id="memory-value" class="metric">—</div><div id="memory-meta" class="sub">—</div></article>
    <article class="card span-3"><h3>Almacenamiento raíz</h3><div id="disk-value" class="metric">—</div><div id="disk-meta" class="sub">—</div></article>
+   <article class="card span-3"><h3>Batería</h3><div id="battery-value" class="metric">—</div><div id="battery-meta" class="sub">—</div></article>
    <article class="card span-4"><h3>systemd</h3><div id="overview-systemd" class="metric">—</div><div id="overview-systemd-meta" class="sub">Disponibilidad del inventario</div></article>
    <article class="card span-4"><h3>Docker</h3><div id="overview-docker" class="metric">—</div><div id="overview-docker-meta" class="sub">Daemon y permisos</div></article>
    <article class="card span-4"><h3>Red</h3><div id="overview-network" class="metric">—</div><div id="overview-network-meta" class="sub">Interfaces detectadas</div></article>
@@ -102,11 +103,15 @@ function showPage(name){state.page=name;document.querySelectorAll("[data-panel]"
 async function loadPage(name){try{clearError();if(name==="overview")await loadOverview();if(name==="systemd")await loadSystemd();if(name==="docker")await loadDocker();if(name==="network")await loadNetwork()}catch(error){showError(error)}}
 async function loadOverview(){
  setStatus("Actualizando resumen…");const [d,n]=await Promise.all([api("/api/overview"),api("/api/network/diagnostics")]);state.overview=d;
- const s=d.system||{},m=s.memory||{},fs=s.root_filesystem||{};
+ const s=d.system||{},m=s.memory||{},fs=s.root_filesystem||{},power=s.power||{},battery=power.battery||{},external=power.external_power||{};
  text("host-name",s.hostname||"Host");text("host-meta",[s.os,s.architecture].filter(Boolean).join(" · "));
  text("cpu-model",s.cpu_model||"Modelo no disponible");text("cpu-meta",(s.cpu_logical_count??"—")+" CPU lógicas · carga "+(s.load_average||[]).join(" / "));
  text("memory-value",m.total_bytes?bytes(m.used_bytes)+" / "+bytes(m.total_bytes):"No disponible");text("memory-meta",m.total_bytes?"Disponible: "+bytes(m.available_bytes):"");
  text("disk-value",fs.total_bytes?bytes(fs.used_bytes)+" / "+bytes(fs.total_bytes):"No disponible");text("disk-meta",fs.total_bytes?"Libre: "+bytes(fs.free_bytes):"");
+ text("battery-value",battery.available&&Number.isInteger(battery.percentage)?battery.percentage+"%":"No disponible");
+ const batteryStatus=battery.available?(battery.status||"Estado no informado"):"Sin batería detectada";
+ const externalStatus=external.available?(external.connected?"Alimentación externa conectada":"Sin alimentación externa"):"Fuente externa no detectada";
+ text("battery-meta",batteryStatus+" · "+externalStatus);
  text("overview-systemd",d.systemd&&d.systemd.available?d.systemd.count+" servicios activos":"No disponible");text("overview-systemd-meta",d.systemd?.error||"Inventario de servicios en ejecución");
  text("overview-docker",d.docker&&d.docker.available?d.docker.count+" contenedores":"No disponible");text("overview-docker-meta",d.docker?.error||"CLI y daemon consultados");
  text("overview-network",n.available?n.interfaces.length+" interfaces":"Diagnóstico parcial");text("overview-network-meta",n.errors?.links||"Interfaces y backends consultados");
