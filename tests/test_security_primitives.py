@@ -101,10 +101,25 @@ class AuthStoreTests(unittest.TestCase):
         self.assertEqual(self.auth.login_blocked_seconds("admin.user", "127.0.0.1", now=1905), 0)
 
     def test_login_rate_limit_success_cleanup_and_persistence(self):
-        self.auth.record_login_failure("admin.user", "127.0.0.1", now=1000)
-        self.assertGreater(self.auth.login_blocked_seconds("admin.user", "127.0.0.1", now=1001), 0)
-        self.auth.clear_login_failures("admin.user", "127.0.0.1")
-        self.assertEqual(self.auth.login_blocked_seconds("admin.user", "127.0.0.1", now=1001), 0)
+        for attempt in range(4):
+            self.assertEqual(
+                self.auth.record_login_failure("admin.user", "127.0.0.1", now=1000 + attempt),
+                0,
+            )
+        self.assertEqual(
+            self.auth.record_login_failure("admin.user", "127.0.0.1", now=1004),
+            900,
+        )
+        reopened = AuthStore(self.db_path)
+        self.assertGreater(
+            reopened.login_blocked_seconds("admin.user", "127.0.0.1", now=1005),
+            0,
+        )
+        reopened.clear_login_failures("admin.user", "127.0.0.1")
+        self.assertEqual(
+            self.auth.login_blocked_seconds("admin.user", "127.0.0.1", now=1005),
+            0,
+        )
 
     def test_auth_store_reports_whether_accounts_exist(self):
         self.assertTrue(self.auth.has_users())
