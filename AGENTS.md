@@ -68,7 +68,7 @@ The repository is at version `0.1.0-dev.1`. The current installer is preliminary
 
 ## Administrative modules
 
-- Read `docs/ADMIN_MODULES_DESIGN.md` before implementing systemd, Docker/Compose or network management.
+- Read `docs/ADMIN_MODULES_DESIGN.md` before implementing systemd, Docker/Compose or network management. Product priority (2026-12-14): Docker/Compose administration first, then battery/power telemetry in the overview. Do not create a Git-repository management module for this request.
 - Keep discovery, explicit registration and authorization as separate concepts.
 - Do not expose mutation endpoints in the current unauthenticated development API.
 - Never execute arbitrary shell commands or accept free-form command arguments.
@@ -76,6 +76,10 @@ The repository is at version `0.1.0-dev.1`. The current installer is preliminary
 - Privileged operations require a separate allow-listed helper, authentication/authorization, explicit confirmation and audit records.
 - Network mutation requires a timed rollback independent of the web process and Tailscale.
 - The AMD read-only dashboard smoke test was user-reported PASS on 2026-12-12; it is not evidence that administrative operations or installer behavior work.
+- Develop Docker administration first with mocks and disposable test resources: start/stop/restart/logs, Compose scope, restart policy, then backup/update/rollback. Never test mutations against real AMD containers (especially Jellyfin), grant Docker group/socket permissions, or expose mutating routes in unauthenticated development mode.
+- Docker image updates/recreation require a consistent restorable backup, retained prior image/digest and deployment definition, explicit approval, healthcheck and demonstrated rollback. Never prune volumes/backups automatically.
+- Report subprocess output truncation explicitly; do not label a partial Docker/network inventory complete.
+- Overview battery/power telemetry is read-only and optional; show unavailable when the host exposes no battery or valid power data.
 
 
 ## NOVA session-control commands
@@ -110,3 +114,86 @@ These shortcuts do not override system/developer safety requirements, explicit u
 - Este resultado valida CI de desarrollo read-only en Ubuntu x86_64. No valida instalador, runtime privado empaquetado, instalación offline, ARM64, Ubuntu Server headless, permisos Docker reales, host AMD ni operaciones mutantes.
 - PR #5 fue fusionado mediante Merge Commit tras autorización expresa. Merge commit: `14f63088a3dc25729e1890a4788ca75adbe7b876`. Su único propósito fue incorporar el workflow a `main`; no incorporó los módulos administrativos. Los runs #39/#40 fallidos previos se conservan como historial; el run #44 posterior es una ejecución separada y exitosa sobre la rama funcional.
 - No se realizaron operaciones en el servidor AMD. Mantener todas las restricciones read-only y de privilegios indicadas arriba.
+### Security primitives — current implementation boundary (2026-12-14)
+
+- `nova/core/security.py` contains SQLite user/session storage, PBKDF2 password verifiers, a default-deny role permission matrix, and structured append-only-by-trigger audit records. Unit tests are in `tests/test_security_primitives.py`.
+- These primitives are not wired to FastAPI. Do not treat their presence as authorization to expose a login or mutating endpoint.
+- Before API integration, design first-admin bootstrap, account lifecycle, secure HttpOnly/SameSite cookies, CSRF protection, login rate limiting, session policy and secret/config storage.
+- SQLite audit triggers are not cryptographic tamper evidence. Do not describe them as immutable against a database owner. Do not place passwords, bearer tokens, environment values or secret-bearing payloads in audit fields.
+- Before any Docker command execution, implement a separate Unix-socket helper that verifies peer credentials, independently validates each closed operation and resource, enforces timeouts, and records outcomes. The API must remain unprivileged and must not receive general Docker socket or sudo access.
+
+### Initial administrator bootstrap — 2026-12-14
+
+- The first administrator is created only through `python -m nova.security_cli bootstrap-admin --db /path/to/new/security.sqlite3`.
+- Never add a default password, environment-seeded password, public registration endpoint, or bootstrap HTTP route.
+- The CLI requires a new database path, hides and confirms the password, creates the fixed `admin` role atomically, and sets the new SQLite file to mode 0600.
+- Run the command as the intended unprivileged NOVA service/database owner. The final database path and ownership must be settled with installer/service design.
+- This CLI does not enable HTTP authentication. Do not expose mutation endpoints until login/session/cookie/CSRF/rate-limit controls and the separate peer-verified Unix-socket helper are implemented and tested.
+
+### HTTP authentication integration — CI PASS, deployment review pending (2026-12-14)
+
+- Optional cookie/session endpoints are implemented in nova/api/main.py and activated only when NOVA_AUTH_DB is configured. Read-only observation routes require a valid session in that mode.
+- Login/logout/status/CSRF/current-session endpoints, persistent five-failure/15-minute rate limiting, and structured auth audit events are covered by CI run #49321443573 (68/68 tests; compileall, read-only HTTP smoke, JavaScript and Bash checks PASS).
+- Preserve prior FAIL runs as history; do not rewrite them as PASS.
+- This is not production-ready authentication. Review TLS and trusted reverse-proxy behavior, secure-cookie configuration/fail-closed startup, per-permission authorization, and API/helper database and identity separation.
+- Do not expose mutating routes or connect Docker execution until the separate Unix-socket helper verifies SO_PEERCRED, independently revalidates closed operations/resources, enforces timeouts, and records audit outcomes.
+- No AMD deployment or host changes were made.
+
+### Aggregate login throttling — CI PASS (2026-12-14)
+
+- Login throttling uses a per-user/client limit of five failures per 15 minutes plus an aggregate per-client limit of twenty failures per 15 minutes. Both buckets are hashed in SQLite; successful login clears the relevant buckets.
+- CI run #49322218529 PASS: 70/70 tests, compileall, read-only HTTP smoke, JavaScript and Bash checks on Ubuntu 24.04.5 / CPython 3.12.16.
+- Client identity is `request.client.host`. Do not trust forwarded headers until an explicit trusted-proxy allowlist and behavior are implemented and tested.
+
+### FastAPI read-permission dependencies — CI PASS (2026-12-14)
+
+- Read-only system/network/systemd routes require system.read; Docker requires docker.read; overview requires both. Permission failures map to HTTP 403.
+- Viewer-role API coverage passed in CI run #49322604340 (71/71 tests, compileall, read-only HTTP smoke, JavaScript and Bash; Ubuntu 24.04.5 / CPython 3.12.16).
+- These are read permissions only. Any future mutation must be checked independently by the privileged helper; do not expose mutation routes yet.
+
+### Helper protocol primitives — CI PASS, no privileged service yet (2026-12-14)
+
+- `nova/core/helper_protocol.py` validates a bounded strict JSON v1 schema, duplicate keys, exact fields, closed Docker operations, container IDs, action-specific parameters and confirmation flags.
+- Linux AF_UNIX peer credentials are read via `SO_PEERCRED` and checked against an explicit non-empty UID allowlist. Tests use a real Unix socketpair and mock denied UIDs.
+- CI run #49323205296 PASS: 81/81 tests, compileall, read-only HTTP smoke, JavaScript and Bash on Ubuntu 24.04.5 / CPython 3.12.16.
+- This is protocol code only: no listener, privileged daemon, socket permissions, Docker executor or host changes. Do not imply otherwise.
+- `SO_PEERCRED` authenticates the local API process, not the end user. The API validates web sessions/roles/confirmation; helper independently validates operation/resource. Never trust API-supplied actor identity as verified; record peer UID separately.
+- The protocol confirmation boolean is not cryptographic proof of human confirmation. Keep mutation endpoints disabled until the actual helper and end-to-end authorization/confirmation design are implemented and tested.
+
+### Helper server skeleton — CI FAIL, workstream paused (2026-12-14)
+
+- First server-skeleton CI run #49323861322 failed because `tests/test_helper_server.py` raised `NameError: name 'os' is not defined` at import line 2. `compileall` passed; 81 other tests passed; HTTP smoke, JavaScript and Bash steps were skipped.
+- Preserve this failure. Do not correct or rerun until the user authorizes diagnosis/correction.
+- No privileged service, Docker dispatcher, AMD socket, host change or Docker operation was performed.
+
+### Helper server follow-up CI failure — workstream paused (2026-12-14)
+
+- After fixing the missing `os` import, runs #49324793290 and #49324813348 failed: 91 tests executed, 90 passed, one error in `test_unauthorized_peer_is_closed_without_response` because the client observed `ConnectionResetError` when the server closed an unauthorized peer connection with unread inbound data.
+- `compileall` passed; HTTP smoke, JavaScript and Bash steps were skipped.
+- Do not change the server/test contract or rerun CI until the user authorizes resolving this new failure. No privileged service or real Docker/AMD operation occurred.
+
+
+### Helper server follow-up — CI PASS (2026-12-14)
+
+- User authorized resolving the unauthorized-peer close test failure. Only `tests/test_helper_server.py` changed: `exchange_once` now treats `ConnectionResetError` as a possible Unix-stream close outcome when unread inbound bytes remain, while preserving all bytes already received.
+- `test_unauthorized_peer_is_closed_without_response` still asserts an empty response, so any response bytes from the unauthorized-peer path fail the test. `nova/core/helper_server.py` was not changed.
+- Commit `8bea471d43928b7fa14312a82046b972a21db3a2`; push run #49326292953 PASS and PR run #49326307675 PASS. Tests, compileall, read-only HTTP smoke, JavaScript and Bash checks completed on Ubuntu 24.04.5 / CPython 3.12.16.
+- This resolves the test pause only. No privileged daemon, Docker dispatcher, mutating API, AMD socket, host change or real Docker operation was introduced.
+
+
+### Privileged helper security contract
+
+- Read docs/HELPER_SECURITY_DESIGN.md before changing helper service, protocol, registry, executor or deployment behavior.
+- Treat SO_PEERCRED as process identity only, never as web-user identity. The API is the web authorization gateway; helper-side allowlist/resource validation is mandatory.
+- The API service account must not access the Docker socket or belong to the docker group. Helper socket parent/data must be root-owned and non-writable by API.
+- First helper scope is limited to inspect/logs/start/stop/restart/restart-policy for helper-registered existing containers. Create/run, Compose execution, exec, remove/prune, image updates and host/network/volume changes remain excluded pending separate design.
+- Do not create a privileged systemd unit, root-owned registry, Docker executor, API mutating route, or deploy the helper to AMD unless each implementation/test gate is satisfied and the user explicitly authorizes host operations.
+
+
+- HelperRegistry is now implemented as an isolated helper-owned storage primitive and CI-tested with private temporary directories. It is not yet wired to a real Docker inspector or privileged service; do not treat it as production root-owned state until owner/mode checks are exercised in the intended service context.
+
+
+### Helper ledger/audit validation pause
+
+- The helper request-ledger and audit primitives were added, but CI runs #49330966527 and #49330983616 failed in the unit-test step (compileall passed; later smoke/static steps were skipped).
+- The exact failing test has not been diagnosed. Stop this helper workstream and ask the user before inspecting failure details, correcting or retrying. Do not implement dependent executor/API mutation work while paused.

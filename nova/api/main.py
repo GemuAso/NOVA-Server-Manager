@@ -1,14 +1,95 @@
-"""NOVA development API: read-only host visibility only."""
+"""NOVA development API: read-only host visibility with optional session auth."""
 from __future__ import annotations
+
 from datetime import datetime, timezone
-from fastapi import FastAPI, HTTPException
+from functools import lru_cache
+import os
+from pathlib import Path
+import secrets
+
+from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import HTMLResponse
+from pydantic import BaseModel, Field
+
 from nova.core.collectors import get_network_info, get_system_info, get_systemd_services
 from nova.core.docker import list_containers
 from nova.core.network import get_network_diagnostics
+from nova.core.security import AuditLog, AuthenticationError, AuthStore, AuthorizationError, Principal, SecurityInputError, require_permission
 from nova.core.systemd import get_service_logs, get_service_unit, list_service_units
 
 app = FastAPI(title="NOVA Server Manager — Development", docs_url=None, redoc_url=None, openapi_url=None)
+DASHBOARD_PATH = Path(__file__).with_name("dashboard.html")
+SESSION_COOKIE = "nova_session"
+CSRF_COOKIE = "nova_csrf"
+CSRF_HEADER = "x-nova-csrf-token"
+SESSION_SECONDS = 1800
+
+class LoginPayload(BaseModel):
+    username: str = Field(max_length=256)
+    password: str = Field(max_length=1024)
+
+@lru_cache(maxsize=4)
+def _auth_store_for(db_path: str) -> AuthStore:
+    return AuthStore(db_path)
+
+@lru_cache(maxsize=4)
+def _audit_log_for(db_path: str) -> AuditLog:
+    return AuditLog(db_path)
+
+def _auth_db_path() -> str | None:
+    configured = os.environ.get("NOVA_AUTH_DB")
+    return str(Path(configured).expanduser()) if configured else None
+
+def _auth_store() -> AuthStore | None:
+    path = _auth_db_path()
+    return _auth_store_for(path) if path else None
+
+def _audit_log() -> AuditLog | None:
+    path = _auth_db_path()
+    return _audit_log_for(path) if path else None
+
+def _cookie_secure() -> bool:
+    return os.environ.get("NOVA_COOKIE_SECURE", "true").strip().lower() not in {"0", "false", "no"}
+
+def _client_key(request: Request) -> str:
+    return request.client.host if request.client and request.client.host else "unknown"
+
+def _audit_auth_event(actor: Principal | None, outcome: str, reason: str | None = None) -> None:
+    audit = _audit_log()
+    if audit is not None:
+        audit.record(actor=actor, action="auth.logout" if reason == "logout" else "auth.login",
+                     resource_type="session", resource_id="auth-session", outcome=outcome, reason_code=reason)
+
+def _require_csrf(request: Request) -> None:
+    cookie_token = request.cookies.get(CSRF_COOKIE)
+    header_token = request.headers.get(CSRF_HEADER)
+    if not cookie_token or not header_token or not secrets.compare_digest(cookie_token, header_token):
+        raise HTTPException(status_code=403, detail="CSRF validation failed")
+    origin = request.headers.get("origin")
+    if origin and origin.rstrip("/") != str(request.base_url).rstrip("/"):
+        raise HTTPException(status_code=403, detail="Request origin is not allowed")
+
+def require_api_permission(permission: str):
+    def dependency(principal: Principal | None = Depends(get_current_principal)) -> Principal | None:
+        if principal is None:
+            return None  # Unconfigured loopback development mode remains read-only.
+        try:
+            require_permission(principal, permission)
+        except AuthorizationError as exc:
+            raise HTTPException(status_code=403, detail="Insufficient permissions") from exc
+        return principal
+    return dependency
+def get_current_principal(request: Request) -> Principal | None:
+    store = _auth_store()
+    if store is None:
+        return None  # Unconfigured development mode remains loopback-only and read-only.
+    token = request.cookies.get(SESSION_COOKIE)
+    if not token:
+        raise HTTPException(status_code=401, detail="Authentication required")
+    try:
+        return store.authenticate(token)
+    except AuthenticationError as exc:
+        raise HTTPException(status_code=401, detail="Authentication required") from exc
 
 @app.middleware("http")
 async def no_store_headers(request, call_next):
@@ -20,45 +101,113 @@ async def no_store_headers(request, call_next):
     return response
 
 @app.get("/api/health")
-def health(): return {"status": "ok", "mode": "development-read-only", "timestamp": datetime.now(timezone.utc).isoformat()}
-@app.get("/api/system")
-def system(): return get_system_info()
-@app.get("/api/network")
-def network(): return get_network_info()
-@app.get("/api/network/diagnostics")
-def network_diagnostics(): return get_network_diagnostics()
-@app.get("/api/services")
-def services(): return get_systemd_services()
-@app.get("/api/systemd/units")
-def systemd_units(limit: int = 200):
-    return list_service_units(limit)
-@app.get("/api/systemd/units/{unit}/logs")
-def systemd_unit_logs(unit: str, lines: int = 100):
-    try:
-        return get_service_logs(unit, lines)
-    except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
-@app.get("/api/systemd/units/{unit}")
-def systemd_unit(unit: str):
-    try:
-        return get_service_unit(unit)
-    except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
-@app.get("/api/docker")
-def docker(): return list_containers()
-@app.get("/api/overview")
-def overview(): return {"mode": "development-read-only", "system": get_system_info(), "network": get_network_info(), "systemd": get_systemd_services(), "docker": list_containers()}
+def health():
+    return {"status": "ok", "mode": "development-read-only", "timestamp": datetime.now(timezone.utc).isoformat()}
 
-DASHBOARD = r"""<!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NOVA Server Manager</title>
-<style>
-:root{color-scheme:dark;--bg:#10151d;--panel:#192331;--line:#2a394b;--muted:#aab8c8;--accent:#75b7ff}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#edf3fa;font:15px/1.5 system-ui,sans-serif}header{padding:24px max(20px,calc((100vw - 1120px)/2));border-bottom:1px solid var(--line);background:#141d29}header h1{margin:0;font-size:25px;letter-spacing:.04em}header p{margin:5px 0 0;color:var(--muted)}main{max-width:1120px;margin:24px auto;padding:0 20px}.notice{padding:12px 15px;border:1px solid #3d604f;background:#14271f;border-radius:10px;color:#b8f0d4;margin-bottom:18px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0}h2{font-size:16px;margin:0 0 12px;color:var(--accent)}.value{font-size:20px;font-weight:650;overflow-wrap:anywhere}.muted{color:var(--muted);font-size:13px}pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:330px;overflow:auto;font:12px/1.5 ui-monospace,monospace;color:#d2deeb;margin:0}footer{max-width:1120px;margin:18px auto 32px;padding:0 20px;color:var(--muted);font-size:12px}button{background:#263c55;color:#edf3fa;border:1px solid #45617f;border-radius:8px;padding:8px 12px;cursor:pointer}
-</style></head><body><header><h1>NOVA</h1><p>Server Manager · Monitorización de desarrollo</p></header><main><div class="notice">Modo de desarrollo de solo lectura. NOVA no modifica la red, los servicios ni los contenedores.</div><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px"><span id="updated" class="muted">Consultando el sistema…</span><button onclick="refresh()">Actualizar</button></div><div class="grid">
-<section class="card"><h2>Sistema</h2><div id="system" class="value">—</div><div id="system-detail" class="muted"></div></section><section class="card"><h2>Memoria</h2><div id="memory" class="value">—</div><div id="memory-detail" class="muted"></div></section><section class="card"><h2>Almacenamiento raíz</h2><div id="disk" class="value">—</div><div id="disk-detail" class="muted"></div></section><section class="card"><h2>Procesador</h2><div id="cpu" class="value">—</div><div id="cpu-detail" class="muted"></div></section><section class="card"><h2>Interfaces de red</h2><pre id="network">Cargando…</pre></section><section class="card"><h2>Rutas predeterminadas</h2><pre id="routes">Cargando…</pre></section><section class="card" style="grid-column:1/-1"><h2>Diagnóstico de red · solo lectura</h2><pre id="network-diagnostics">Consultando backends, perfiles y DNS…</pre></section><section class="card"><h2>Servicios systemd activos</h2><div id="services-count" class="value">—</div><pre id="services"></pre></section><section class="card" style="grid-column:1/-1"><h2>Inventario systemd · solo lectura</h2><pre id="systemd-inventory">Cargando…</pre></section><section class="card"><h2>Docker</h2><div id="docker" class="value">—</div><pre id="containers"></pre></section>
-</div></main><footer>Vista de desarrollo · API de solo lectura · No es una instalación de producción.</footer><script>
-const byId=id=>document.getElementById(id);const fmt=n=>{if(n===null||n===undefined)return 'No disponible';const u=['B','KB','MB','GB','TB'];let i=0;while(n>=1024&&i<u.length-1){n/=1024;i++}return n.toFixed(1)+' '+u[i]};
-async function refresh(){try{const [r,ur,nr]=await Promise.all([fetch('/api/overview',{cache:'no-store'}),fetch('/api/systemd/units?limit=200',{cache:'no-store'}),fetch('/api/network/diagnostics',{cache:'no-store'})]);if(!r.ok||!ur.ok||!nr.ok)throw new Error('HTTP '+(!r.ok?r.status:!ur.ok?ur.status:nr.status));const d=await r.json(),u=await ur.json(),n=await nr.json(),s=d.system,m=s.memory,fs=s.root_filesystem;byId('system').textContent=s.hostname||'Host';byId('system-detail').textContent=(s.os||'')+' · '+(s.architecture||'');byId('memory').textContent=m?fmt(m.used_bytes)+' / '+fmt(m.total_bytes):'No disponible';byId('memory-detail').textContent=m?'Disponible: '+fmt(m.available_bytes):'';byId('disk').textContent=fs?fmt(fs.used_bytes)+' / '+fmt(fs.total_bytes):'No disponible';byId('disk-detail').textContent=fs?'Libre: '+fmt(fs.free_bytes):'';byId('cpu').textContent=s.cpu_logical_count??'No disponible';byId('cpu-detail').textContent=(s.cpu_model||'')+' · carga '+(s.load_average||[]).join(' / ');byId('network').textContent=JSON.stringify(d.network.interfaces,null,2);byId('routes').textContent=JSON.stringify(d.network.default_routes,null,2);byId('network-diagnostics').textContent=JSON.stringify(n,null,2);byId('services-count').textContent=d.systemd.available?d.systemd.count+' activos':'No disponible';byId('services').textContent=d.systemd.services.map(x=>x.unit+' — '+x.description).join('\n')||d.systemd.error||'Sin servicios listados';byId('systemd-inventory').textContent=u.available?u.units.map(x=>x.unit+' | '+x.active+'/'+x.sub+' | inicio: '+x.unit_file_state+' | '+x.description).join('\n')+(u.truncated?'\n… inventario limitado':''):(u.error||'systemd no disponible');byId('docker').textContent=d.docker.available?'Docker '+(d.docker.version||'disponible'):'No disponible';byId('containers').textContent=d.docker.available?d.docker.containers.map(x=>x.name+' | '+x.state+' | '+x.image+(x.compose_project?' | Compose: '+x.compose_project:'')).join('\\n')+'\\n\\nProyectos Compose: '+d.docker.compose_projects.map(x=>x.name+' ('+x.containers+')').join(', '):(d.docker.error||'');byId('updated').textContent='Actualizado: '+new Date().toLocaleTimeString()}catch(e){byId('updated').textContent='Error de consulta: '+e.message}}
-refresh();setInterval(refresh,15000);
-</script></body></html>"""
+@app.get("/api/auth/status")
+def auth_status():
+    store = _auth_store()
+    if store is None:
+        return {"enabled": False, "bootstrap_required": False}
+    return {"enabled": True, "bootstrap_required": not store.has_users()}
+
+@app.get("/api/auth/csrf")
+def csrf_token(response: Response):
+    if _auth_store() is None:
+        raise HTTPException(status_code=503, detail="HTTP authentication is not configured")
+    token = secrets.token_urlsafe(32)
+    response.set_cookie(CSRF_COOKIE, token, max_age=SESSION_SECONDS, path="/api/auth",
+                        secure=_cookie_secure(), httponly=False, samesite="strict")
+    return {"csrf_token": token}
+
+@app.post("/api/auth/login")
+def login(payload: LoginPayload, request: Request, response: Response):
+    store = _auth_store()
+    if store is None:
+        raise HTTPException(status_code=503, detail="HTTP authentication is not configured")
+    _require_csrf(request)
+    client_key = _client_key(request)
+    blocked = max(
+        store.login_blocked_seconds(payload.username, client_key),
+        store.client_login_blocked_seconds(client_key),
+    )
+    if blocked:
+        _audit_auth_event(None, "denied", "rate_limited")
+        raise HTTPException(status_code=429, detail="Too many login attempts", headers={"Retry-After": str(blocked)})
+    try:
+        token = store.login(payload.username, payload.password, expires_in_seconds=SESSION_SECONDS)
+    except (AuthenticationError, SecurityInputError):
+        user_retry = store.record_login_failure(payload.username, client_key)
+        client_retry = store.record_client_login_failure(client_key)
+        retry_after = max(user_retry, client_retry)
+        _audit_auth_event(None, "denied", "invalid_credentials")
+        headers = {"Retry-After": str(retry_after)} if retry_after else None
+        raise HTTPException(status_code=401, detail="Invalid credentials", headers=headers)
+    store.clear_login_failures(payload.username, client_key)
+    store.clear_client_login_failures(client_key)
+    principal = store.authenticate(token)
+    _audit_auth_event(principal, "success")
+    response.set_cookie(SESSION_COOKIE, token, max_age=SESSION_SECONDS, path="/api",
+                        secure=_cookie_secure(), httponly=True, samesite="strict")
+    return {"authenticated": True, "username": principal.username, "role": principal.role}
+
+@app.post("/api/auth/logout")
+def logout(request: Request, response: Response):
+    store = _auth_store()
+    if store is None:
+        raise HTTPException(status_code=503, detail="HTTP authentication is not configured")
+    _require_csrf(request)
+    token = request.cookies.get(SESSION_COOKIE)
+    actor = None
+    if token:
+        try:
+            actor = store.authenticate(token)
+        except AuthenticationError:
+            actor = None
+        store.revoke_session(token)
+    _audit_auth_event(actor, "success", "logout")
+    response.delete_cookie(SESSION_COOKIE, path="/api", secure=_cookie_secure(), httponly=True, samesite="strict")
+    response.delete_cookie(CSRF_COOKIE, path="/api/auth", secure=_cookie_secure(), httponly=False, samesite="strict")
+    return {"authenticated": False}
+
+@app.get("/api/auth/me")
+def auth_me(principal: Principal | None = Depends(get_current_principal)):
+    if principal is None:
+        return {"authenticated": False}
+    return {"authenticated": True, "username": principal.username, "role": principal.role}
+
+@app.get("/api/system", dependencies=[Depends(require_api_permission("system.read"))])
+def system(): return get_system_info()
+
+@app.get("/api/network", dependencies=[Depends(require_api_permission("system.read"))])
+def network(): return get_network_info()
+
+@app.get("/api/network/diagnostics", dependencies=[Depends(require_api_permission("system.read"))])
+def network_diagnostics(): return get_network_diagnostics()
+
+@app.get("/api/services", dependencies=[Depends(require_api_permission("system.read"))])
+def services(): return get_systemd_services()
+
+@app.get("/api/systemd/units", dependencies=[Depends(require_api_permission("system.read"))])
+def systemd_units(limit: int = 200, offset: int = 0): return list_service_units(limit=limit, offset=offset)
+
+@app.get("/api/systemd/units/{unit}/logs", dependencies=[Depends(require_api_permission("system.read"))])
+def systemd_unit_logs(unit: str, lines: int = 100):
+    try: return get_service_logs(unit, lines)
+    except ValueError as exc: raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+@app.get("/api/systemd/units/{unit}", dependencies=[Depends(require_api_permission("system.read"))])
+def systemd_unit(unit: str):
+    try: return get_service_unit(unit)
+    except ValueError as exc: raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+@app.get("/api/docker", dependencies=[Depends(require_api_permission("docker.read"))])
+def docker(): return list_containers()
+
+@app.get("/api/overview", dependencies=[Depends(require_api_permission("system.read")), Depends(require_api_permission("docker.read"))])
+def overview():
+    return {"mode": "development-read-only", "system": get_system_info(), "network": get_network_info(),
+            "systemd": get_systemd_services(), "docker": list_containers()}
+
 @app.get("/", response_class=HTMLResponse)
-def dashboard(): return HTMLResponse(DASHBOARD)
+def dashboard(): return HTMLResponse(DASHBOARD_PATH.read_text(encoding="utf-8"))

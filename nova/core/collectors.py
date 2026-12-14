@@ -1,6 +1,6 @@
 """Read-only Linux host collectors. No privileged or mutating operations."""
 from __future__ import annotations
-import json, os, platform, shutil, subprocess
+import glob, json, os, platform, shutil, subprocess
 from typing import Any
 
 def _read_text(path: str) -> str | None:
@@ -47,6 +47,40 @@ def _memory() -> dict[str, int] | None:
     total, available = values["MemTotal"], values.get("MemAvailable", 0)
     return {"total_bytes": total, "available_bytes": available, "used_bytes": max(total - available, 0), "swap_total_bytes": values.get("SwapTotal", 0), "swap_free_bytes": values.get("SwapFree", 0)}
 
+
+def _power_supply() -> dict[str, Any]:
+    batteries: list[dict[str, Any]] = []
+    external_online: list[bool] = []
+    for supply in glob.glob("/sys/class/power_supply/*"):
+        supply_type = (_read_text(f"{supply}/type") or "").strip().lower()
+        if supply_type == "battery":
+            raw_capacity = (_read_text(f"{supply}/capacity") or "").strip()
+            try:
+                capacity = int(raw_capacity)
+                if not 0 <= capacity <= 100:
+                    capacity = None
+            except ValueError:
+                capacity = None
+            status = (_read_text(f"{supply}/status") or "").strip() or None
+            batteries.append({"percentage": capacity, "status": status})
+        elif supply_type in {"mains", "usb", "usb_c", "usb_pd", "wireless"}:
+            raw_online = (_read_text(f"{supply}/online") or "").strip()
+            if raw_online in {"0", "1"}:
+                external_online.append(raw_online == "1")
+
+    battery = batteries[0] if batteries else None
+    return {
+        "battery": {
+            "available": bool(batteries),
+            "percentage": battery["percentage"] if battery else None,
+            "status": battery["status"] if battery else None,
+        },
+        "external_power": {
+            "available": bool(external_online),
+            "connected": any(external_online) if external_online else None,
+        },
+    }
+
 def get_system_info() -> dict[str, Any]:
     uptime_text = _read_text("/proc/uptime") or ""
     try: uptime_seconds = int(float(uptime_text.split()[0]))
@@ -57,7 +91,7 @@ def get_system_info() -> dict[str, Any]:
     except OSError: disk_info = None
     try: load = [float(item) for item in (_read_text("/proc/loadavg") or "").split()[:3]]
     except ValueError: load = []
-    return {"hostname": platform.node(), "os": platform.platform(), "distribution": _read_text("/etc/os-release"), "kernel": platform.release(), "architecture": platform.machine(), "cpu_model": _cpu_model(), "cpu_logical_count": os.cpu_count(), "load_average": load, "uptime_seconds": uptime_seconds, "memory": _memory(), "root_filesystem": disk_info}
+    return {"hostname": platform.node(), "os": platform.platform(), "distribution": _read_text("/etc/os-release"), "kernel": platform.release(), "architecture": platform.machine(), "cpu_model": _cpu_model(), "cpu_logical_count": os.cpu_count(), "load_average": load, "uptime_seconds": uptime_seconds, "memory": _memory(), "root_filesystem": disk_info, "power": _power_supply()}
 
 def get_network_info() -> dict[str, Any]:
     code, output, error = _command(["ip", "-j", "address", "show"])
