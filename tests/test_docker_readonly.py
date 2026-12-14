@@ -7,7 +7,7 @@ from nova.core import docker
 
 class DockerReadOnlyTests(unittest.TestCase):
     def test_daemon_unavailable_is_reported_without_listing(self):
-        with patch.object(docker, "_run", return_value=(1, "", "Cannot connect to the Docker daemon", false)) as run:
+        with patch.object(docker, "_run", return_value=(1, "", "Cannot connect to the Docker daemon", False)) as run:
             result = docker.list_containers()
         self.assertFalse(result["available"])
         self.assertFalse(result["daemon_available"])
@@ -25,8 +25,8 @@ class DockerReadOnlyTests(unittest.TestCase):
             "Labels": "com.docker.compose.project=app,com.docker.compose.project.working_dir=/srv/app",
         }
         responses = [
-            (0, "27.5.1\n", None, false),
-            (0, json.dumps(container) + "\n", None, false),
+            (0, "27.5.1\n", None, False),
+            (0, json.dumps(container) + "\n", None, False),
         ]
         with patch.object(docker, "_run", side_effect=responses):
             result = docker.list_containers()
@@ -39,8 +39,8 @@ class DockerReadOnlyTests(unittest.TestCase):
     def test_limit_is_clamped_and_invalid_container_ids_are_ignored(self):
         invalid = {"ID": "not-an-id", "Names": "bad"}
         with patch.object(docker, "_run", side_effect=[
-            (0, "27.5.1\n", None),
-            (0, json.dumps(invalid) + "\n", None, false),
+            (0, "27.5.1\n", None, False),
+            (0, json.dumps(invalid) + "\n", None, False),
         ]):
             result = docker.list_containers(9999)
         self.assertEqual(result["count"], 0)
