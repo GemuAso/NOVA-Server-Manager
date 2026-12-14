@@ -150,3 +150,12 @@ These shortcuts do not override system/developer safety requirements, explicit u
 - Read-only system/network/systemd routes require system.read; Docker requires docker.read; overview requires both. Permission failures map to HTTP 403.
 - Viewer-role API coverage passed in CI run #49322604340 (71/71 tests, compileall, read-only HTTP smoke, JavaScript and Bash; Ubuntu 24.04.5 / CPython 3.12.16).
 - These are read permissions only. Any future mutation must be checked independently by the privileged helper; do not expose mutation routes yet.
+
+### Helper protocol primitives — CI PASS, no privileged service yet (2026-12-14)
+
+- `nova/core/helper_protocol.py` validates a bounded strict JSON v1 schema, duplicate keys, exact fields, closed Docker operations, container IDs, action-specific parameters and confirmation flags.
+- Linux AF_UNIX peer credentials are read via `SO_PEERCRED` and checked against an explicit non-empty UID allowlist. Tests use a real Unix socketpair and mock denied UIDs.
+- CI run #49323205296 PASS: 81/81 tests, compileall, read-only HTTP smoke, JavaScript and Bash on Ubuntu 24.04.5 / CPython 3.12.16.
+- This is protocol code only: no listener, privileged daemon, socket permissions, Docker executor or host changes. Do not imply otherwise.
+- `SO_PEERCRED` authenticates the local API process, not the end user. The API validates web sessions/roles/confirmation; helper independently validates operation/resource. Never trust API-supplied actor identity as verified; record peer UID separately.
+- The protocol confirmation boolean is not cryptographic proof of human confirmation. Keep mutation endpoints disabled until the actual helper and end-to-end authorization/confirmation design are implemented and tested.
