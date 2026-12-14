@@ -239,3 +239,37 @@ Este PASS solo valida el build y las operaciones criptográficas en el runner x8
 - No se modificó ningún equipo del usuario ni se instalaron paquetes. Las dependencias de compilación declaradas pertenecen únicamente al runner de CI.
 - Estado: los scripts y el workflow están incorporados, pero la prueba de concepto completa permanece BLOCKED por falta de un runner con acceso a las fuentes. No declarar OpenSSL integrado, portable o validado.
 - Próximo paso sujeto a decisión del usuario: reanudar la validación en un entorno de CI con acceso a GitHub o dejar esta línea pausada. Conforme a la puerta de pruebas, no avanzar con la integración del binario hasta resolver este bloqueo.
+
+
+### Reejecución OpenSSL 3.5.10 en CI x86_64 — 2026-12-12
+
+- Resultado: **PASS para la prueba de concepto en GitHub-hosted Ubuntu 24.04.5 x86_64**. Run `48996101682`, commit `e2c49b8b60bfec2175e253d077cf311eff731e7f`.
+- La fuente `openssl-3.5.10.tar.gz` coincidió con SHA-256 `809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03`; GPG indicó firma válida y fingerprint primario `B146647E45A7B33947AB226B2A2C87D161692D40`.
+- La primera ejecución de CI había fallado porque la ruta de salida relativa se evaluaba desde el directorio fuente temporal. La corrección crea y canoniza `OUTPUT_DIR` antes del cambio de directorio. El build posterior produjo el ejecutable en la ruta esperada.
+- Pruebas funcionales: OpenSSL 3.5.10; verificación Ed25519 válida; rechazo del manifiesto alterado; rechazo de firma con clave equivocada; SHA-256 del vector `abc`; `ldd` sin `libcrypto`/`libssl` dinámicas ni bibliotecas ausentes. La carga del artefacto también terminó correctamente.
+- El resultado de `ldd` muestra `libc.so.6` y el cargador dinámico del sistema. Por tanto, el resultado no prueba un ejecutable estático independiente de la libc ni compatibilidad universal. La hipótesis probada es ausencia de dependencias OpenSSL dinámicas en el runner indicado.
+- Artefacto: `nova-openssl-verifier-3.5.10-linux-x86_64`, artifact ID `16625594959`, tamaño 3,297,607 bytes, retención 14 días. No es un GitHub Release ni forma todavía parte de un paquete NOVA.
+- Todas las pruebas se ejecutaron en GitHub Actions. No se requiere que el usuario instale OpenSSL, compiladores, GPG o paquetes de build; estos se instalan solo en el runner efímero. No se ejecutó nada en el servidor funcional.
+- Alcance no cubierto: ARM64/aarch64, bootstrap autenticado, transporte HTTPS incluido, extracción segura, esquema final del manifiesto, firma de release, paquete autónomo NOVA e instalación online/offline.
+
+## Evidencia CI de OpenSSL 3.5.10 en x86_64 y ARM64 — 2026-12-12
+
+Run #20 del workflow `openssl-verifier-poc.yml`, commit `79433a6e84ab5b2e7027be8d79fc11dd65db6882`: ambos jobs nativos finalizaron `success`. El script compiló el verificador para `linux-x86_64` y `linux-aarch64`; las pruebas aceptaron la firma Ed25519 válida, rechazaron las firmas/casos negativos, validaron el vector SHA-256 `abc` y comprobaron dependencias.
+
+- x86_64 artifact ID `16625892379`; ZIP SHA-256 `c8169ba8aaed9e72679ebb140f74b8ef8cefbe8e5dbb171e75dd42ba640478d2`.
+- aarch64 artifact ID `16626391746`; ZIP SHA-256 `f5565e8224c7716f04c5bdb5df8d4bb0299f46e1e6127a5439ebe9d0370e1373`.
+- Los binarios no requieren `libcrypto`/`libssl` compartidas, pero dependen de la libc y del cargador nativos. No son binarios universales para cualquier Linux.
+- Artefactos de CI con retención de 14 días; no son releases ni paquete final NOVA.
+- Ejecución/logs: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/48996567441.
+
+La prueba no valida autenticidad inicial del bootstrap, extracción segura, esquema/manifiesto final, firma del paquete, integración de instalación ni operación offline. No se instaló ni ejecutó nada en los equipos del usuario. La integración debe esperar la revisión de seguridad y las pruebas de bootstrap en entorno aislado.
+
+
+
+## Evidencia CI adicional — 2026-12-12
+
+- Run #20 validó build y pruebas criptográficas/linkage en runners nativos x86_64 y ARM64: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/48996567441.
+- Run #26 validó además en ambas arquitecturas que las tres descargas de fuente en el script exigen HTTPS tanto para la URL inicial como para redirecciones y TLS 1.2 mínimo. Ambos jobs terminaron PASS: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/48997686628. Commit `fcad5d03e70c0748e5d6d45c201a77851873ea74`.
+- El control CI comprueba las opciones declaradas en el script; no simula un servidor de redirección malicioso ni prueba el comportamiento extremo a extremo del bootstrap.
+- Sigue sin resolverse la autenticidad inicial offline del bootstrap. La firma del manifiesto no autentica retroactivamente el bootstrap. Tampoco están implementadas ni validadas la extracción segura y la integración en `install.sh`.
+- El binario POC depende de libc y del cargador nativos; no se debe describir como universalmente estático/portable.

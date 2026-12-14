@@ -61,3 +61,31 @@
 45. El diseño detallado del bootstrap, la cadena de confianza, el manifiesto, la firma detached, la verificación SHA-256 y la extracción segura se mantiene en [BOOTSTRAP_AND_PACKAGE_FORMAT.md](BOOTSTRAP_AND_PACKAGE_FORMAT.md). Ese documento es especificación en desarrollo; no representa código implementado.
 46. OpenSSL no se instalará en el host: el bootstrap llevará una copia temporal del verificador. La compilación portable/estática y su funcionamiento en x86_64/ARM64 deben probarse antes de elegir versión/build. El servicio NOVA instalado no debe depender del bootstrap ni de OpenSSL.
 47. Puerta de pruebas: antes de una prueba significativa deben definirse hipótesis, criterio de aceptación, alcance, plataforma, procedimiento y riesgos. PASS se registra y permite continuar según prerrequisitos. FAIL, INCONCLUSIVE o BLOCKED obliga a detener la línea afectada, registrar el resultado y consultar al usuario antes de ejecutar diagnóstico adicional o cambios dependientes.
+
+
+## Validación del verificador OpenSSL en CI — 2026-12-12
+
+La prueba de concepto OpenSSL 3.5.10 pasó en GitHub Actions para Ubuntu 24.04.5 x86_64 (run `48996101682`, commit `e2c49b8b60bfec2175e253d077cf311eff731e7f`). El workflow verificó SHA-256 y firma PGP de la fuente oficial, compiló el ejecutable, comprobó Ed25519 positivo/negativo, vector SHA-256 y ausencia de dependencias OpenSSL dinámicas; el artefacto de CI se cargó correctamente. La corrección fue resolver `OUTPUT_DIR` a ruta absoluta antes de cambiar al árbol temporal.
+
+Este resultado no convierte OpenSSL en requisito del host: todas las operaciones ocurrieron en el runner efímero. El workflow instala herramientas de compilación únicamente en ese runner; el instalador final deberá llevar el verificador temporal dentro de su bootstrap y no instalar OpenSSL globalmente. La salida observada aún depende de `libc.so.6` y del cargador del sistema, por lo que no se debe describir como binario universalmente estático/portable. ARM64/aarch64 y compatibilidad en los sistemas finales siguen pendientes. No se ha integrado el binario en `install.sh` ni existe todavía paquete NOVA instalable.
+
+## Resultado de build OpenSSL 3.5.10 por arquitectura (2026-12-12)
+
+GitHub Actions run #20 confirmó build y pruebas satisfactorias en runners nativos `ubuntu-24.04` (x86_64) y `ubuntu-24.04-arm` (aarch64). Ambos binarios pasaron las pruebas Ed25519 positiva/negativas, SHA-256 y linkage; no enlazan dinámicamente `libcrypto` ni `libssl`, pero sí dependen de `libc.so.6` y del cargador de la arquitectura. Por tanto, no calificarlos como estáticos o universalmente portables.
+
+Artefactos temporales (retención 14 días):
+- x86_64: ID `16625892379`; ZIP SHA-256 `c8169ba8aaed9e72679ebb140f74b8ef8cefbe8e5dbb171e75dd42ba640478d2`.
+- aarch64: ID `16626391746`; ZIP SHA-256 `f5565e8224c7716f04c5bdb5df8d4bb0299f46e1e6127a5439ebe9d0370e1373`.
+
+Run: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/48996567441
+
+Este resultado valida los builds en CI, no la compatibilidad con todas las versiones de distribuciones ni la instalación en host final. El verificador sigue sin integrarse en `install.sh`; faltan revisión de cadena de confianza, bootstrap autenticado, extracción segura, manifiesto final y pruebas en VM limpia. No se requieren acciones sobre el servidor funcional.
+
+
+
+## Evidencia de validación del verificador (2026-12-12)
+
+- OpenSSL 3.5.10 POC compilada y probada en runners nativos x86_64 y ARM64, ejecución #20: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/48996567441 (PASS).
+- Ejecución #26: ambos jobs repitieron build, pruebas criptográficas y linkage, y comprobaron en CI que las tres descargas declaran HTTPS obligatorio también en redirecciones y TLS 1.2 mínimo: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/48997686628 (PASS). Commit `fcad5d03e70c0748e5d6d45c201a77851873ea74`.
+- Alcance: pruebas de concepto en runners GitHub; el binario depende de libc/cargador nativos. No acredita compatibilidad universal, bootstrap autenticado, instalación offline ni integración con el instalador.
+- No integrar todavía. La autenticidad inicial del bootstrap (en particular offline), rotación/revocación de claves y extracción segura continúan siendo bloqueantes de diseño/implementación.

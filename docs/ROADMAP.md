@@ -31,11 +31,11 @@ Nota de secuencia: por decisión aprobada, continuar primero el desarrollo y las
 - [ ] Resolver autenticidad inicial del bootstrap, en especial verificación offline mediante huella/canal independiente.
 - [ ] Definir esquema final del manifiesto, codificación de clave pública, rotación/revocación y versión mínima de bootstrap.
 - [x] Incorporar scripts y workflow para la prueba de concepto OpenSSL 3.5.10 x86_64 (2026-12-04); sintaxis Bash PASS en copias temporales de los contenidos recuperados de main.
-- [ ] Ejecutar la prueba de concepto OpenSSL 3.5.10 desde fuente oficial en CI x86_64; comprobar firma upstream, SHA-256, enlace estático de libcrypto/libssl, dependencias y pruebas Ed25519/SHA-256. Estado 2026-12-04: BLOCKED, el entorno aislado no pudo resolver github.com y no se observó ejecución de CI. No integrar el binario hasta superar esta prueba.
-- [ ] Repetir el build y las pruebas de forma nativa en ARM64/aarch64; no inferir compatibilidad desde x86_64.
-- [ ] Implementar prueba de concepto de firma Ed25519 y verificación SHA-256, incluyendo casos negativos.
+- [x] Ejecutar la prueba de concepto OpenSSL 3.5.10 desde fuente oficial en CI x86_64 (2026-12-12): PASS en GitHub Actions, commit `e2c49b8b60bfec2175e253d077cf311eff731e7f`. SHA-256 de fuente y firma PGP upstream válidos; build generado en la ruta esperada; pruebas Ed25519 positiva/negativas, vector SHA-256 y linkage PASS; artefacto CI cargado. Alcance exclusivo del runner Ubuntu 24.04 x86_64; no valida ARM64, bootstrap completo ni instalación NOVA. El bloqueo del 2026-12-04 se conserva como antecedente histórico y fue resuelto por la corrección de ruta.
+- [x] Repetir el build y las pruebas de forma nativa en ARM64/aarch64 (2026-12-12): PASS en run #20; evidencia y alcance registrados abajo. No inferir compatibilidad con otras distribuciones/ABI.
+- [x] Implementar y ejecutar prueba de concepto de firma Ed25519 y verificación SHA-256, incluyendo casos negativos, en CI nativo x86_64 y ARM64 (2026-12-12): PASS; no equivale a integrar el verificador en el bootstrap.
 - [ ] Definir manifiesto firmado, hashes y política de fijación de artefactos para releases. Diseño aprobado: Ed25519 + SHA-256; clave pública anclada en bootstrap confiable.
-- [x] Aprobar OpenSSL incluido en el bootstrap como verificador temporal del instalador (2026-12-04): no se instala en el host ni será dependencia de ejecución de NOVA; build portable/estático, implementación y pruebas siguen pendientes.
+- [x] Aprobar OpenSSL incluido en el bootstrap como verificador temporal del instalador (2026-12-04): no se instala en el host ni será dependencia de ejecución de NOVA. POC compilada y probada nativamente en x86_64 y ARM64 (2026-12-12); sigue pendiente resolver portabilidad de libc e integración.
 - [x] Probar runtime privado CPython 3.12.16 + dependencias actuales en Mint 22.3 x86_64 (2026-12-04): PASS temporal; no equivale a paquete offline ni valida ARM64.
 - [ ] Construir runtime privado y dependencias versionadas con verificación criptográfica para x86_64 y ARM64.
 - [ ] Implementar modalidad online que descargue automáticamente artefactos oficiales verificados.
@@ -68,3 +68,37 @@ Nota de secuencia: por decisión aprobada, continuar primero el desarrollo y las
 - [ ] Gestión Wi-Fi y Ethernet con rollback.
 - [ ] Tailscale y firewall.
 - [ ] Logs, respaldos, actualizaciones y rollback.
+
+
+### Prueba de concepto OpenSSL 3.5.10 — CI x86_64 (2026-12-12)
+- Workflow: `.github/workflows/openssl-verifier-poc.yml`, ejecución [48996101682](https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/48996101682), job `Build and test OpenSSL 3.5.10 (x86_64)`.
+- Commit probado: `e2c49b8b60bfec2175e253d077cf311eff731e7f` (PR #2, rama `fix/openssl-verifier-output-path`).
+- Entorno: GitHub-hosted runner Ubuntu 24.04.5 LTS, x86_64; `BUILD_JOBS=2`.
+- Fuente: SHA-256 fijado `809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03` verificado; GPG reportó `Good signature` y fingerprint primario `B146647E45A7B33947AB226B2A2C87D161692D40`.
+- Corrección: `OUTPUT_DIR` se crea y resuelve a ruta absoluta antes del `cd` al árbol temporal; el ejecutable se generó en `dist/openssl/linux-x86_64/openssl`.
+- Resultado: PASS. OpenSSL 3.5.10; firma Ed25519 válida aceptada; manifiesto alterado y clave no autorizada rechazados; vector SHA-256 de `abc` correcto; `ldd` mostró solo `libc.so.6` y el cargador, sin `libcrypto`/`libssl` dinámicas ni bibliotecas ausentes; artefacto de tres archivos cargado correctamente.
+- Artefacto: `nova-openssl-verifier-3.5.10-linux-x86_64`, ID `16625594959`, tamaño 3,297,607 bytes, retención de 14 días. ZIP SHA-256 `32e13db61c91e190a121dd448176efac6096cf6c57b4dce27469f8542d419b0d`.
+- Seguridad/alcance: la compilación y pruebas ocurrieron en CI; no se ejecutaron comandos ni se instalaron dependencias en equipos del usuario. El `apt-get` del workflow instala herramientas de compilación únicamente en el runner efímero, no en el host final.
+- Limitaciones: la prueba acredita el candidato x86_64 en ese runner, no un binario estático universal ni compatibilidad con Mint/Ubuntu en todos los hosts; `libc` y el cargador siguen siendo dependencias del sistema. ARM64/aarch64, autenticidad inicial del bootstrap, integración del verificador, formato final del manifiesto, extracción segura y paquete NOVA completo siguen pendientes.
+- Siguiente paso: adaptar el build/CI para un objetivo ARM64 nativo y ejecutar el mismo conjunto de pruebas. No integrar aún el verificador al instalador.
+
+## Validación OpenSSL nativa x86_64 + ARM64 — 2026-12-12
+
+- [x] Ejecutar build y pruebas del verificador OpenSSL 3.5.10 en runners nativos de GitHub Actions para ambas arquitecturas (run #20, commit `79433a6e84ab5b2e7027be8d79fc11dd65db6882`): **PASS**.
+- x86_64: build en `ubuntu-24.04`; pruebas Ed25519 positiva y negativas, vector SHA-256 `abc`, versión y enlaces dinámicos; artefacto ID `16625892379`, 3,297,606 bytes, ZIP SHA-256 `c8169ba8aaed9e72679ebb140f74b8ef8cefbe8e5dbb171e75dd42ba640478d2`.
+- ARM64/aarch64: build en `ubuntu-24.04-arm`; mismo conjunto de pruebas; artefacto ID `16626391746`, 3,625,560 bytes, ZIP SHA-256 `f5565e8224c7716f04c5bdb5df8d4bb0299f46e1e6127a5439ebe9d0370e1373`.
+- Ambos binarios verificaron firma Ed25519 válida, rechazaron casos negativos, calcularon SHA-256 correctamente y no mostraron dependencias dinámicas `libcrypto`/`libssl`. `ldd` mostró dependencia de `libc.so.6` y del cargador nativo de cada arquitectura.
+- Los artefactos de CI tienen retención de 14 días (expiran el 2026-12-26). Son artefactos de prueba, no releases ni paquetes de instalación.
+- Ejecución verificable: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/48996567441
+- Límite: esto valida la compilación y pruebas en los dos runners nativos, no compatibilidad universal con cualquier distribución/versión de glibc ni instalación final. No prueba autenticidad inicial del bootstrap, extracción segura, integración con `install.sh`, ni el paquete NOVA completo. No se ejecutó nada en equipos del usuario.
+- Siguiente: revisión de seguridad del código, cadena de confianza y formato de manifiesto antes de integrar el verificador. Después, pruebas aisladas en VM limpia para los sistemas objetivo. No integrar todavía en el instalador.
+
+
+### Verificación de política HTTPS en CI — ejecución #26 (2026-12-12)
+
+- Commit: `fcad5d03e70c0748e5d6d45c201a77851873ea74`, rama `fix/openssl-verifier-output-path`, PR #2.
+- Ejecución: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/48997686628.
+- Resultado global: **PASS**. Los jobs nativos `x86_64` (runner `ubuntu-24.04`) y `aarch64` (runner `ubuntu-24.04-arm`) completaron correctamente build, pruebas criptográficas/linkage y carga de artefactos.
+- Se añadió una comprobación explícita en CI que exige que las tres descargas del script de build declaren `--proto '=https' --proto-redir '=https' --tlsv1.2`. La comprobación pasó en ambas arquitecturas.
+- Esto valida la política HTTPS declarada en el script y el POC del verificador en esos runners; no valida el bootstrap completo, la raíz de confianza inicial, el formato final del manifiesto, extracción segura, compatibilidad universal de libc ni la instalación NOVA.
+- No se ejecutó ni instaló nada en equipos del usuario. APT continúa limitado a herramientas de compilación en runners efímeros.

@@ -6,7 +6,26 @@ set -Eeuo pipefail
 OPENSSL_VERSION="3.5.10"
 OPENSSL_SHA256="809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03"
 OPENSSL_PRIMARY_FINGERPRINT="B146647E45A7B33947AB226B2A2C87D161692D40"
+
+case "$(uname -m)" in
+  x86_64)
+    OPENSSL_TARGET="linux-x86_64"
+    NOVA_ARCH="x86_64"
+    ;;
+  aarch64)
+    OPENSSL_TARGET="linux-aarch64"
+    NOVA_ARCH="aarch64"
+    ;;
+  *)
+    printf 'ERROR: unsupported build architecture: %s\n' "$(uname -m)" >&2
+    exit 2
+    ;;
+esac
 OUTPUT_DIR="${1:?Usage: build_openssl_verifier.sh OUTPUT_DIR}"
+
+# Resolve the output directory before changing into the temporary source tree.
+mkdir -p -- "$OUTPUT_DIR"
+OUTPUT_DIR="$(cd -- "$OUTPUT_DIR" && pwd -P)"
 
 for tool in curl gpg sha256sum tar make perl gcc; do
   command -v "$tool" >/dev/null 2>&1 || {
@@ -28,11 +47,11 @@ SIGNATURE_URL="${SOURCE_URL}.asc"
 KEYS_URL="https://openssl-library.org/source/pubkeys.asc"
 
 curl --fail --location --silent --show-error --retry 3 \
-  --proto '=https' --tlsv1.2 --output "$WORK_DIR/$SOURCE_NAME" "$SOURCE_URL"
+  --proto '=https' --proto-redir '=https' --tlsv1.2 --output "$WORK_DIR/$SOURCE_NAME" "$SOURCE_URL"
 curl --fail --location --silent --show-error --retry 3 \
-  --proto '=https' --tlsv1.2 --output "$WORK_DIR/$SOURCE_NAME.asc" "$SIGNATURE_URL"
+  --proto '=https' --proto-redir '=https' --tlsv1.2 --output "$WORK_DIR/$SOURCE_NAME.asc" "$SIGNATURE_URL"
 curl --fail --location --silent --show-error --retry 3 \
-  --proto '=https' --tlsv1.2 --output "$WORK_DIR/pubkeys.asc" "$KEYS_URL"
+  --proto '=https' --proto-redir '=https' --tlsv1.2 --output "$WORK_DIR/pubkeys.asc" "$KEYS_URL"
 
 printf '%s  %s\n' "$OPENSSL_SHA256" "$WORK_DIR/$SOURCE_NAME" | sha256sum --check
 
@@ -66,7 +85,7 @@ tar -xzf "$WORK_DIR/$SOURCE_NAME" -C "$WORK_DIR/source" --no-same-owner
 cd "$WORK_DIR/source/openssl-${OPENSSL_VERSION}"
 
 PREFIX="/opt/nova-bootstrap/openssl-${OPENSSL_VERSION}"
-./Configure linux-x86_64 \
+./Configure "$OPENSSL_TARGET" \
   no-shared no-tests no-docs no-zlib no-engine no-async no-legacy \
   --prefix="$PREFIX" --openssldir="$PREFIX/ssl"
 
@@ -86,7 +105,7 @@ install -m 0755 "$BUILT_OPENSSL" "$OUTPUT_DIR/openssl"
   printf 'openssl_version=%s\n' "$OPENSSL_VERSION"
   printf 'source_sha256=%s\n' "$OPENSSL_SHA256"
   printf 'source_primary_fingerprint=%s\n' "$OPENSSL_PRIMARY_FINGERPRINT"
-  printf 'target=linux-x86_64\n'
+  printf 'target=linux-%s\n' "$NOVA_ARCH"
   printf 'configure_options=no-shared no-tests no-docs no-zlib no-engine no-async no-legacy\n'
 } >"$OUTPUT_DIR/build-info.txt"
 sha256sum "$OUTPUT_DIR/openssl" >"$OUTPUT_DIR/openssl.sha256"
