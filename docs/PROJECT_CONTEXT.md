@@ -416,3 +416,16 @@ Con autorización del usuario, se ajustó únicamente `exchange_once` en `tests/
 - CI push #49326292953 PASS y PR #49326307675 PASS: suite de pruebas, compileall, smoke HTTP read-only, JavaScript y Bash completados correctamente en Ubuntu 24.04.5 / CPython 3.12.16.
 - Se resuelve la pausa causada por el error de expectativa de cierre. Esto valida el esqueleto no privilegiado y sus pruebas; no habilita un daemon privilegiado, dispatcher Docker, endpoints mutantes ni despliegue en AMD.
 - No se modificó `nova/core/helper_server.py`, no se creó socket en AMD, no se ejecutó Docker real ni se cambiaron red, permisos o servicios.
+
+
+## 15. Contrato de seguridad del helper privilegiado — diseño (2026-12-14)
+
+Se añadió docs/HELPER_SECURITY_DESIGN.md como contrato previo a implementar el helper de producción. Define tres identidades separadas: usuario web autenticado, proceso API dedicado y helper root-owned. SO_PEERCRED acredita el proceso/UID local, no al usuario web. La API sigue siendo la pasarela de autorización; si se compromete, puede invocar el conjunto de operaciones concedidas a su UID. El helper limita ese impacto con allowlist cerrada, registro de recursos root-owned y validación independiente. No debe afirmar que puede probar qué persona confirmó una operación.
+
+La arquitectura propuesta mantiene API sin acceso a /var/run/docker.sock ni grupo docker; helper separado como servicio systemd; socket en directorio root-owned no escribible por API; datos, registro y auditoría del helper separados de la DB de la API. La identidad API debe ser un UID dedicado y no-login, y el helper debe fallar cerrado ante configuración/permisos inesperados.
+
+Primera fase del helper: inspect, logs acotados, start, stop, restart y política de reinicio para contenedores registrados explícitamente. Se excluyen create/run, Compose up/down/recreate, exec, remove/prune, pull/update, operaciones generales de volúmenes/redes, mounts, dispositivos y cambios de host. Create y Compose siguen siendo requisitos funcionales del producto, pero necesitan una fase y modelo de seguridad separados debido al acceso de host que pueden conceder.
+
+El registro SQLite actual de Docker pertenece a la aplicación y no es una frontera de seguridad. El helper necesita registro propio root-owned, registro explícito tras consultar el daemon, ID completo e inmutable y revalidación en cada operación. El ejecutor futuro usará ejecutable absoluto y argv fijo, sin shell, entorno mínimo, timeout, captura streaming acotada, verificación posterior y auditoría. Los request IDs de mutación deberán prevenir dobles ejecuciones por reintento.
+
+**Estado real:** solo existe parser/protocolo, SO_PEERCRED y esqueleto no privilegiado. No existen aún servicio systemd, ejecutor, registro root-owned, auditoría helper, cliente API ni rutas mutantes. El diseño no autoriza instalación en AMD ni cambios de Docker/host. PR #6 sigue Draft, no fusionado.
