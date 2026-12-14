@@ -165,3 +165,9 @@ These shortcuts do not override system/developer safety requirements, explicit u
 - First server-skeleton CI run #49323861322 failed because `tests/test_helper_server.py` raised `NameError: name 'os' is not defined` at import line 2. `compileall` passed; 81 other tests passed; HTTP smoke, JavaScript and Bash steps were skipped.
 - Preserve this failure. Do not correct or rerun until the user authorizes diagnosis/correction.
 - No privileged service, Docker dispatcher, AMD socket, host change or Docker operation was performed.
+
+### Helper server follow-up CI failure — workstream paused (2026-12-14)
+
+- After fixing the missing `os` import, runs #49324793290 and #49324813348 failed: 91 tests executed, 90 passed, one error in `test_unauthorized_peer_is_closed_without_response` because the client observed `ConnectionResetError` when the server closed an unauthorized peer connection with unread inbound data.
+- `compileall` passed; HTTP smoke, JavaScript and Bash steps were skipped.
+- Do not change the server/test contract or rerun CI until the user authorizes resolving this new failure. No privileged service or real Docker/AMD operation occurred.
