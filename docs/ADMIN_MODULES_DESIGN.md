@@ -223,3 +223,11 @@ Además del límite individual de cinco fallos por usuario/cliente en 15 minutos
 ### Permisos HTTP de lectura — ampliación validada (2026-12-14)
 
 Las rutas read-only ya usan la matriz require_permission: sistema/red/systemd exigen system.read, Docker docker.read, y overview exige ambos. La dependencia convierte denegaciones en HTTP 403. Un usuario viewer pasa la prueba de acceso a lectura. CI run #49322604340 PASS, 71/71 pruebas y smoke HTTP en Ubuntu 24.04.5 / CPython 3.12.16. No hay rutas mutantes; permisos de escritura deberán ser revalidados en el helper independiente.
+
+## Protocolo de helper — primera capa validada (2026-12-14)
+
+`nova/core/helper_protocol.py` implementa solo primitivas sin privilegios: parser JSON estricto (máximo 4096 bytes, campos exactos, claves duplicadas rechazadas), operaciones Docker cerradas, validación de ID/parámetros, confirmación requerida en solicitudes mutantes y lectura/verificación de credenciales Linux SO_PEERCRED para AF_UNIX contra una allowlist de UID.
+
+CI run #49323205296 PASS: 81/81 pruebas, incluido socketpair Unix real, credenciales peer, allowlist, parser y parámetros; Ubuntu 24.04.5 / CPython 3.12.16. No se creó un listener, socket de servicio ni proceso privilegiado; no se ejecutaron comandos Docker.
+
+**Frontera de confianza:** SO_PEERCRED identifica el proceso API local, no la identidad del usuario web. La API debe validar sesión/rol/permiso/confirmación; el helper debe volver a validar operación y recurso, y registrar la identidad OS del peer. No aceptar actor/rol declarados como identidad verificada. La bandera `confirmed` en el protocolo no demuestra por sí sola una interacción humana.
