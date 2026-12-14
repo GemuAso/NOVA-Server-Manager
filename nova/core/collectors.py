@@ -19,12 +19,20 @@ def _command(args: list[str], timeout: float = 3.0) -> tuple[int | None, str, st
 
 def _cpu_model() -> str | None:
     content = _read_text("/proc/cpuinfo")
-    if not content: return None
+    if not content:
+        return None
+
+    models: dict[str, str] = {}
     for line in content.splitlines():
-        if line.lower().startswith(("model name", "hardware", "processor")) and ":" in line:
-            value = line.split(":", 1)[1].strip()
-            if value: return value
-    return None
+        if ":" not in line:
+            continue
+        key, value = line.split(":", 1)
+        key = key.strip().lower()
+        value = value.strip()
+        if value and key in {"model name", "hardware"} and key not in models:
+            models[key] = value
+
+    return models.get("model name") or models.get("hardware")
 
 def _memory() -> dict[str, int] | None:
     content = _read_text("/proc/meminfo")

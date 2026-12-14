@@ -76,3 +76,116 @@ Nota de secuencia: por decisión aprobada, continuar primero el desarrollo y las
 - [ ] Gestión Wi-Fi y Ethernet con rollback.
 - [ ] Tailscale y firewall.
 - [ ] Logs, respaldos, actualizaciones y rollback.
+
+
+## Etapa 3 — módulos administrativos
+
+Diseño aprobado y documentado en `docs/ADMIN_MODULES_DESIGN.md` (2026-12-12). Desarrollo en rama aislada `feature/admin-modules-phase1`, basada en `feature/native-dev-mode-clean`. No fusionar sin autorización.
+
+- [ ] Base común: modelos de recursos, persistencia SQLite/migraciones, auditoría y contratos de adaptadores.
+- [x] Módulo systemd read-only: descubrir unidades activas/inactivas, consultar estado y logs; CI PASS runs #10/#11. Registro explícito persistente pendiente.
+- [ ] Plano de seguridad antes de mutaciones: autenticación, autorización por operación, helper privilegiado separado con lista blanca, socket Unix y auditoría.
+- [ ] Módulo systemd: start/stop/restart/enable/disable solo después de completar el plano de seguridad y pruebas con dobles.
+- [x] Módulo Docker read-only: distinguir CLI/daemon/acceso; descubrir contenedores detenidos y activos; agrupar Compose por labels; CI PASS run #19 (2026-12-12). Registro explícito persistente pendiente.
+- [ ] Operaciones Docker limitadas solo después de resolver autorización y permisos; no otorgar grupo docker automáticamente.
+- [ ] Módulo de red: descubrir backend, interfaces, perfiles, direcciones, rutas y DNS en modo read-only.
+- [ ] Diseñar y probar rollback de red independiente de FastAPI/Tailscale antes de cualquier cambio real.
+- [ ] Integrar autenticación, helper y configuración de instalación sin ejecutar pruebas mutantes en el AMD hasta autorización expresa.
+- [ ] Pruebas automatizadas de cada adaptador con dobles; CI por cada entrega.
+- [ ] Pruebas no destructivas en Linux Mint 22.3 AMD y, posteriormente, Ubuntu Server 24.04 headless.
+
+**Validación previa de la base:** el usuario confirmó el 2026-12-12 que el dashboard de desarrollo carga y presenta información de estado en Linux Mint 22.3 x86_64, commit `46983dd881712eda6b5ed22bb33ed0ce861df460`. Este PASS se limita a dashboard/monitorización y no valida los módulos de esta etapa.
+
+
+### Resultado CI del primer adaptador systemd — FAIL
+
+- Commit: `3b9e671c2159fe2ec691785c41ef05aed30dba4d`.
+- GitHub Actions run #9: FAIL en las pruebas unitarias del adaptador; compilación Python PASS; pasos HTTP posteriores omitidos.
+- Evidencia: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49001199411.
+- Causa raíz aún no inspeccionada. Línea systemd detenida hasta recibir decisión del usuario para continuar diagnóstico/corrección o pausar.
+
+
+### Revalidación systemd read-only — PASS CI (2026-12-12)
+
+- Se corrigió la aceptación de identificadores de unidad que comienzan por guion.
+- Commit: `352e1be74e53cbc3ab3520354df3b688d5eeeb1b`.
+- Push run #10 PASS: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49001587376.
+- Pull request run #11 PASS: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49001610763.
+- Diez pruebas unitarias, compilación Python, endpoints HTTP y launcher Bash: PASS en CI.
+- El fallo inicial permanece documentado. El PASS no valida mutaciones ni ejecución en el AMD.
+- Estado del adaptador systemd: implementado y probado en CI (solo lectura); validación AMD pendiente. Las operaciones administrativas siguen bloqueadas por falta de autenticación y helper privilegiado.
+
+
+## Registro de avance — módulos administrativos (2026-12-12)
+
+### Docker/Compose: adaptador de descubrimiento read-only — PASS CI
+
+- Rama: `feature/admin-modules-phase1`.
+- Commits del adaptador, pruebas y API/dashboard: `e3b447c566beef774544889a1cccf7a4e47b0bb8`, `b29d065243dee9c467d0084866bfe8ed9dde002f` y `bc53742bb174b5c6adcaa56222cab1fb2ccfb1f4`.
+- GitHub Actions run #19: **PASS**. https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49001816481
+- Job `smoke`: instalación de dependencias, sintaxis Python, pruebas de collectors read-only, arranque de API y comprobación HTTP, sintaxis del launcher: todos los pasos completados correctamente.
+- Alcance: CI valida detección de CLI/daemon/acceso, inventario de contenedores activos y detenidos, extracción de etiquetas Compose, límites y endpoints en Ubuntu 24.04 x86_64. No valida permisos Docker en el AMD, operaciones mutantes, registro persistente, helper ni autenticación.
+- No se modificó el daemon, socket, grupo Docker ni contenedores reales.
+- Estado: adaptador Docker read-only implementado y probado en CI; validación manual no destructiva en AMD pendiente.
+
+### Estado actualizado de la etapa 3
+
+- [x] Adaptador systemd read-only: inventario, detalle y logs; validado en CI en los runs #10 y #11. La incidencia inicial del run #9 se conserva documentada.
+- [x] Adaptador Docker read-only: daemon, contenedores activos/detenidos y agrupación Compose por labels; validado en CI run #19.
+- [ ] Ejecutar consultas read-only de systemd y Docker en el AMD, en el modo de desarrollo ya autorizado, sin iniciar/detener/recrear servicios ni cambiar permisos. Confirmar primero que el servidor temporal sigue en la rama/commit apropiados y con bind loopback.
+- [ ] Implementar adaptador de diagnóstico de red read-only: identificar backend (NetworkManager, Netplan y systemd-networkd), interfaces, perfiles, direcciones, rutas y DNS.
+- [ ] Diseñar persistencia/registro y auditoría antes de permitir que un recurso descubierto pase a administrado.
+- [ ] Completar autenticación/autorización y helper privilegiado independiente antes de añadir cualquier endpoint mutante.
+- [ ] Diseñar y probar rollback de red independiente de FastAPI/Tailscale antes de cualquier cambio de configuración real.
+- [ ] Validar posteriormente en Ubuntu Server 24.04 headless.
+
+Las operaciones start/stop/restart/enable/disable de systemd, start/stop/recreate/update de Docker/Compose y cambios DHCP/IP/DNS siguen **no implementadas y no autorizadas para pruebas reales**. El PASS de CI de adaptadores read-only no las habilita.
+
+
+### Diagnóstico de red read-only — corrección aplicada; revalidación pendiente (2026-12-12)
+
+- [x] Añadir `nova/core/network.py`, endpoint `GET /api/network/diagnostics`, pruebas unitarias y panel de consulta.
+- [x] Corregir el fixture Netplan: el mock ahora devuelve el archivo solo para el patrón `*.yaml` y ningún resultado para `*.yml`. No se modificó el collector de producción.
+- [x] Ampliar los filtros del workflow a `tests/**` y añadir smoke HTTP para `/api/network/diagnostics`.
+- [ ] Ejecutar/revisar CI hasta obtener PASS para suite, API y launcher.
+- [ ] Ejecutar después una consulta manual read-only en AMD, con el servidor de desarrollo en loopback.
+- CI inicial run #27: **FAIL** — https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49002942044. Causa: mock de prueba duplicaba el mismo archivo en los patrones YAML/YML; 1 de 17 tests falló. Dependencias y compilación PASS; HTTP y launcher omitidos.
+- Corrección del test: commit `6c27be7acafe039933e5e2e91267642f3ecf75ef`.
+- Workflow ampliado (filtro `push`): commit `43c6871775ba506555690ecb7c08d5e5c34d4803`.
+- Se detectó que el filtro `pull_request` seguía limitado al test anterior; corregido en commit `3214e99bec902350c4d03b4c0d0f6e37a983c212`.
+- No se detecta aún un nuevo run asociado al head actual; lanzamiento manual disponible en https://github.com/GemuAso/NOVA-Server-Manager/actions/workflows/native-dev-smoke.yml (seleccionar rama `feature/admin-modules-phase1`).
+- Ninguna operación ni prueba se realizó en el AMD; no hubo cambios de red, perfiles, DNS, firewall o servicios.
+
+
+## Actualización de estado — 2026-12-12 (posterior a CI run #44)
+
+### Etapa 3 — módulos administrativos read-only
+- [x] Adaptadores read-only de systemd, Docker/Compose y diagnóstico de red integrados en la rama `feature/admin-modules-phase1`.
+- [x] Revalidación integrada manual del workflow sobre la rama funcional: run #44 **PASS** — https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49005619419.
+- [x] En run #44: dependencias fijadas instaladas con `--require-hashes`; `compileall` PASS; 17/17 pruebas unitarias PASS; API FastAPI iniciada y smoke HTTP de health, system, network, services, docker, overview, systemd units, network diagnostics y dashboard PASS; sintaxis de `dev/run.sh` PASS.
+- Entorno probado: runner GitHub-hosted Ubuntu x86_64, CPython 3.12.16. El workflow usó `actions/setup-python@v5`; esto no prueba el runtime privado que debe proporcionar el instalador.
+- Alcance: validación CI de desarrollo read-only. No certifica Mint/AMD, permisos Docker reales, operaciones mutantes, helper privilegiado, rollback, instalador, instalación offline, ARM64 ni Ubuntu Server 24.04 headless.
+- [ ] Validación manual no destructiva de inventarios read-only en AMD: pendiente; requiere procedimiento aprobado y no debe cambiar servicios ni permisos.
+- [ ] Persistencia/registro explícito, auditoría y autenticación/autorización.
+- [ ] Helper privilegiado separado y allowlist antes de cualquier operación mutante.
+- [ ] Diseño y pruebas aisladas de rollback de red antes de cambios reales.
+
+### Workflow CI en main — PR #5
+- [x] PR #5 fusionado mediante Merge Commit tras autorización expresa: https://github.com/GemuAso/NOVA-Server-Manager/pull/5.
+- Merge commit: `14f63088a3dc25729e1890a4788ca75adbe7b876`. El PR añadió el workflow a `main`; no añadió el código de la aplicación ni módulos administrativos.
+- [x] Ejecutar manualmente `Native development mode smoke tests` seleccionando `feature/admin-modules-phase1`: run #44 PASS, enlace arriba.
+- Los runs #39/#40 fallidos al ejecutarse en `main` se mantienen como historial; no se eliminan ni se reinterpretan como PASS. La rama `main` no contiene la aplicación administrativa, por lo que el workflow debe ejecutarse sobre la rama funcional.
+
+### Historial de fallos conservado
+- CI run #27 **FAIL** por fixture Netplan que duplicaba el mock para patrones YAML/YML: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49002942044. Se corrigió el test en commit `6c27be7acafe039933e5e2e91267642f3ecf75ef`; el collector de producción no se cambió por ese fallo.
+- CI run #40 **FAIL** al ejecutar el workflow contra `main` sin `nova/` ni tests: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49004264238.
+- CI run #44 es una ejecución independiente posterior y PASS sobre `feature/admin-modules-phase1`; no borra los fallos anteriores.
+
+### Próximo orden de trabajo
+1. Revisar y continuar los módulos read-only sin añadir mutaciones.
+2. Preparar, si procede, un procedimiento manual no destructivo para validar consultas reales en AMD; no instalar NOVA productivamente ni usar sudo.
+3. Diseñar persistencia/registro, autenticación/autorización, auditoría y helper privilegiado antes de cualquier operación de escritura.
+4. Diseñar rollback de red independiente de FastAPI/Tailscale y probarlo en entorno aislado.
+5. Mantener separada la línea del instalador: runtime privado, bootstrap/OpenSSL, firma y paquete GitHub Release online/offline siguen sin quedar validados por este workflow.
+6. Completar pruebas Ubuntu Server 24.04 headless y ARM64 antes de declarar compatibilidad.
+

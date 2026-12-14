@@ -64,3 +64,49 @@ The repository is at version `0.1.0-dev.1`. The current installer is preliminary
 - Work is isolated on branch `feature/native-dev-mode-clean`, based directly on `main`; keep PR #2 and the installer/OpenSSL work separate. Do not merge without explicit user approval.
 - Read `docs/DEV_MODE.md` before changing or running this mode. The current launcher uses host Python 3.12 only to create `.venv`; production installer still must provide its own private runtime.
 - The development app must run as an unprivileged user, bind to 127.0.0.1, and remain read-only until a separate authorization and safety design is approved.
+
+
+## Administrative modules
+
+- Read `docs/ADMIN_MODULES_DESIGN.md` before implementing systemd, Docker/Compose or network management.
+- Keep discovery, explicit registration and authorization as separate concepts.
+- Do not expose mutation endpoints in the current unauthenticated development API.
+- Never execute arbitrary shell commands or accept free-form command arguments.
+- Do not grant Docker group membership, broaden sudoers, install packages, alter firewall/network profiles, or change existing services as part of module development.
+- Privileged operations require a separate allow-listed helper, authentication/authorization, explicit confirmation and audit records.
+- Network mutation requires a timed rollback independent of the web process and Tailscale.
+- The AMD read-only dashboard smoke test was user-reported PASS on 2026-12-12; it is not evidence that administrative operations or installer behavior work.
+
+
+## NOVA session-control commands
+
+The following commands are project workflow shortcuts, not shell commands and not permission to bypass repository or platform safety rules. Interpret them only when the user explicitly sends the exact command or pastes the corresponding module.
+
+### `/INICIAR_NOVA` or pasted initialization module
+1. Treat the request as a NOVA-only project-context handoff; do not mix in unrelated project context.
+2. Read this file, `docs/PROJECT_CONTEXT.md`, `docs/ROADMAP.md`, and the technical documents relevant to the active task. If a "Documento Maestro de Contexto de NOVA" is attached or pasted, ingest that complete source too.
+3. Reconcile the document with the current branch, source, tests and latest CI; documentation is not proof that code exists or works.
+4. Do not modify code or propose implementation in this initialization response.
+5. Reply using the exact confirmation template defined in section 13 of `docs/PROJECT_CONTEXT.md`. If the master document is absent, say so rather than inventing its update date or backlog.
+
+### `/GUARDAR_NOVA`
+1. Treat this as a request to consolidate the current session into the master context.
+2. Update the canonical documents on the active, authorized NOVA branch: `docs/PROJECT_CONTEXT.md`, `docs/ROADMAP.md`, `AGENTS.md`, and `docs/DOCUMENTATION_STANDARDS.md` when their content is affected. Update technical design documents when needed.
+3. Move completed items into dated history; leave incomplete work, blockers, evidence and next actions in the backlog/current status.
+4. Preserve failures and prior attempts. Distinguish implemented, CI-tested, user-reported and host-validated results.
+5. Do not claim a commit, push, CI result or merge unless the corresponding operation actually succeeded. Do not merge PRs or switch branches without authorization.
+6. The user-facing response to this exact command must contain only one complete Markdown code block containing the updated master context document, with no closing text. Repository documentation updates may be performed as part of the operation; report limitations only inside the requested document if possible.
+
+### Scope and precedence
+These shortcuts do not override system/developer safety requirements, explicit user constraints, branch isolation, least privilege, approval gates, or the rule that source/tests outrank documentation when determining implementation status. Pasting the module does not authorize destructive operations, production installation, privileged actions, network changes, or merging.
+
+
+## Session handoff — 2026-12-12 (actualizado tras CI run #44)
+
+- Rama activa: `feature/admin-modules-phase1`; commit probado `6895d1a43d441f02e8e9c7498b17854b2712058b`.
+- PR #4 permanece abierto/draft, base `feature/native-dev-mode-clean`. No fusionar sin autorización explícita.
+- CI run #44 **PASS**: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49005619419. Workflow `Native development mode smoke tests`, disparo manual (`workflow_dispatch`), Ubuntu GitHub-hosted x86_64, CPython 3.12.16.
+- Evidencia: dependencias fijadas instaladas con `--require-hashes`; `compileall` PASS; 17/17 pruebas unitarias PASS; API Uvicorn iniciada y endpoints health, system, network, services, docker, overview, systemd units, network diagnostics y dashboard respondieron correctamente; `bash -n dev/run.sh` PASS.
+- Este resultado valida CI de desarrollo read-only en Ubuntu x86_64. No valida instalador, runtime privado empaquetado, instalación offline, ARM64, Ubuntu Server headless, permisos Docker reales, host AMD ni operaciones mutantes.
+- PR #5 fue fusionado mediante Merge Commit tras autorización expresa. Merge commit: `14f63088a3dc25729e1890a4788ca75adbe7b876`. Su único propósito fue incorporar el workflow a `main`; no incorporó los módulos administrativos. Los runs #39/#40 fallidos previos se conservan como historial; el run #44 posterior es una ejecución separada y exitosa sobre la rama funcional.
+- No se realizaron operaciones en el servidor AMD. Mantener todas las restricciones read-only y de privilegios indicadas arriba.

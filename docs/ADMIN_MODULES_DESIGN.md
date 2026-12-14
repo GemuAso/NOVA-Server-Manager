@@ -1,0 +1,130 @@
+# Diseño de módulos administrativos
+
+Estado: diseño aprobado para desarrollo por etapas. Este documento no declara implementadas las capacidades descritas.
+
+## Alcance y orden
+
+1. **systemd:** descubrir unidades, registrar explícitamente las seleccionadas y, después de habilitar el plano de autorización, administrar estado, inicio automático y logs.
+2. **Docker / Compose:** descubrir contenedores y proyectos existentes, registrar explícitamente los seleccionados y administrar operaciones de ciclo de vida de alcance limitado.
+3. **Red:** diagnóstico y descubrimiento de interfaces, perfiles, direcciones, rutas, DNS y backend disponible; después, cambios DHCP/IP estática con verificación y rollback independiente.
+
+## Invariantes
+
+- Descubrir no equivale a registrar; registrar no equivale a autorizar una operación.
+- No tomar control de servicios, contenedores, proyectos Compose o perfiles de red automáticamente.
+- No ejecutar comandos construidos desde entrada libre del usuario. Usar ejecutables y argumentos fijos, validación estricta, límites de tiempo y salida.
+- La API web se ejecuta sin privilegios. Nunca ejecutar Uvicorn/FastAPI como root.
+- No crear una interfaz genérica para ejecutar comandos, scripts o shell.
+- Cada mutación debe tener autorización, confirmación explícita, resultado verificable y evento de auditoría.
+- Las capacidades opcionales ausentes o inaccesibles se reportan como tales; no se instalan ni habilitan automáticamente.
+- NOVA no debe ser dependencia de los servicios que administra.
+
+## Plano de autorización y privilegios
+
+Antes de habilitar mutaciones:
+1. Implementar autenticación de administrador y autorización por operación/rol.
+2. Crear un helper privilegiado separado, con interfaz local estrecha (socket Unix), identidad de peer verificada y lista cerrada de operaciones/argumentos.
+3. El helper no acepta comandos, rutas ni argumentos arbitrarios; valida de nuevo cada solicitud y aplica timeout.
+4. El usuario web no recibe acceso general a sudo ni al grupo Docker. No modificar membresías ni permisos existentes.
+5. Registrar actor, recurso, operación, hora, solicitud resumida y resultado, sin secretos.
+6. Rechazar por defecto acciones no soportadas o recursos no registrados.
+
+El modo de desarrollo actual no tiene autenticación ni helper. Por tanto, permanece en loopback y no expondrá endpoints mutantes. La implementación y las pruebas unitarias con dobles pueden avanzar, pero ninguna acción privilegiada se probará en el AMD hasta que exista instalador/helper y el usuario autorice expresamente esa prueba.
+
+## Módulo 1 — systemd
+
+### Descubrimiento y registro
+- Enumerar unidades de tipo service incluyendo activas, inactivas, fallidas y deshabilitadas; paginar/limitar resultados.
+- Consultar por unidad estado de carga, estado activo, subestado, estado del archivo de unidad, descripción y ruta del fragmento.
+- Mostrar unidades del sistema separadas de unidades de usuario.
+- Registrar solo unidades .service seleccionadas por el administrador; conservar identificador externo y metadatos mínimos.
+- No administrar systemd, dbus, ssh/sshd, red, almacenamiento, apagado/reinicio, Docker ni la propia unidad NOVA mediante una lista de protección inicial revisable.
+- Operaciones previstas: start, stop, restart, enable, disable y logs recientes. Cada acción requiere recurso registrado, permiso, confirmación y auditoría. enable/disable no inicia/detiene por sí solo.
+
+### Criterios de aceptación
+- Descubrimiento devuelve unidades activas e inactivas sin cambiar estado.
+- Registro es explícito, persistente e idempotente.
+- Validación rechaza nombres inválidos, rutas, argumentos adicionales y unidades protegidas.
+- Pruebas unitarias verifican que solo se envían argumentos fijos al adaptador.
+- No se habilitan acciones HTTP de mutación hasta que autenticación y helper estén implementados.
+
+## Módulo 2 — Docker y Compose
+
+### Descubrimiento y registro
+- Docker es opcional. Detectar CLI, daemon y permisos del usuario por separado.
+- Descubrir contenedores existentes, incluyendo detenidos, con ID, nombre, imagen, estado, puertos, labels y política de reinicio.
+- Descubrir proyectos Compose cuando sus metadatos permitan identificar el proyecto y su directorio; no inferir ni reconstruir archivos Compose ausentes.
+- Registrar contenedor o proyecto de forma explícita. No asumir propiedad de todos los recursos del daemon.
+- No agregar el usuario NOVA al grupo docker, no cambiar permisos del socket y no instalar Docker.
+- Operaciones iniciales previstas: start, stop, restart y logs de un contenedor registrado. Compose requiere mostrar el proyecto/ruta y el efecto antes de operar.
+- down, eliminación, actualización de imágenes, recreación y cambios de volúmenes quedan bloqueados hasta diseñar respaldo, aprobación reforzada y rollback.
+
+### Criterios de aceptación
+- Descubrimiento distingue daemon ausente, detenido, sin permisos y disponible.
+- Listado incluye contenedores detenidos sin ejecutar cambios.
+- Registro explícito e idempotente.
+- Los argumentos se generan desde IDs validados, nunca desde shell o texto libre.
+- Ninguna prueba detiene, recrea o actualiza contenedores reales.
+
+## Módulo 3 — Red
+
+### Descubrimiento y diagnóstico
+- Identificar interfaces, tipo/enlace, direcciones, rutas, DNS, perfiles y backend disponible.
+- Detectar NetworkManager, Netplan y systemd-networkd sin asumir que todos están presentes.
+- La primera implementación es de solo lectura; no ejecutar nmcli connection modify, netplan apply, reinicios de red ni cambios de firewall.
+
+### Cambios transaccionales futuros
+- DHCP/IP estática, prefijo, gateway, DNS y selección de perfil.
+- Antes de aplicar: validar parámetros, detectar conflictos/solapamientos, guardar configuración recuperable y preparar rollback temporizado independiente de FastAPI y Tailscale.
+- Aplicar cambio temporal, comprobar interfaz, dirección, ruta/gateway, DNS, conectividad y acceso de administración.
+- Exigir confirmación explícita dentro del plazo; de lo contrario, rollback automático.
+- Si no puede garantizarse recuperación independiente, rechazar la operación.
+- No cambiar firewall, Tailscale, router ni interfaces fuera del alcance confirmado.
+
+### Criterios de aceptación
+- Diagnóstico read-only no modifica perfiles ni enlaces.
+- Backend detectado explícitamente y capacidades reportadas.
+- Simulaciones de rollback y fallos cubren pérdida de gateway, DNS, ruta y proceso web.
+- Pruebas en AMD empiezan solo con consultas; cambios reales requieren autorización separada y plan de recuperación aprobado.
+
+## Secuencia de entrega
+
+A. Base común: modelos de recursos, almacenamiento SQLite/migraciones, auditoría y contratos de adaptadores.
+B. systemd: descubrimiento, registro, UI/API de consulta; helper/autorización antes de mutaciones.
+C. Docker: descubrimiento y registro; operaciones limitadas solo tras resolver permisos.
+D. Red: diagnóstico read-only; rollback independiente antes de cualquier mutación.
+E. Integración del instalador, autenticación, roles y pruebas de aceptación en Mint y Ubuntu Server.
+
+Cada entrega actualiza PROJECT_CONTEXT.md y ROADMAP.md. Las pruebas fallidas o inconclusas se registran y detienen la línea afectada según DOCUMENTATION_STANDARDS.md.
+
+
+### Implementación del diagnóstico read-only — estado pendiente de CI (2026-12-12)
+
+Se añadieron `nova/core/network.py`, `tests/test_network_readonly.py` y el endpoint `GET /api/network/diagnostics`. El dashboard de desarrollo muestra el resultado del diagnóstico.
+
+Alcance implementado en código:
+- Interfaces y direcciones IPv4/IPv6 a partir de `ip -j`.
+- Tabla de rutas a partir de `ip -j route show table all`.
+- Estado de NetworkManager y systemd-networkd consultado mediante `systemctl is-active`.
+- Perfiles NetworkManager limitados a nombre, UUID, tipo y dispositivo; no se consultan ni muestran secretos.
+- Detección de Netplan y nombres de archivos YAML, sin leer su contenido.
+- DNS mediante `resolvectl dns`, con fallback de lectura a `/etc/resolv.conf`.
+- Ejecución sin shell, argumentos fijos, timeout y límite de salida.
+
+**Validación CI inicial:** run #27 FAIL por un fixture incorrecto: el mock devolvía el mismo archivo para los patrones disjuntos `*.yaml` y `*.yml`. La implementación de producción no se modificó por ese fallo.
+
+**Corrección aplicada:** commit `6c27be7acafe039933e5e2e91267642f3ecf75ef` ajusta el mock para diferenciar ambos patrones. Commit `43c6871775ba506555690ecb7c08d5e5c34d4803` amplía el filtro `push` a `tests/**` y agrega smoke HTTP del endpoint. Se detectó que `pull_request` conservaba el filtro antiguo; corregido en commit `3214e99bec902350c4d03b4c0d0f6e37a983c212`. No aparece aún un run asociado al head actual; la revalidación debe lanzarse manualmente en la rama de esta fase.
+
+No se ejecutaron comandos ni pruebas en el AMD; no se cambió configuración de red, perfiles, DNS, firewall ni servicios.
+
+
+### Revalidación integrada CI — 2026-12-12
+
+La rama administrativa superó el workflow integrado en GitHub Actions:
+- Run #44 **PASS**: https://github.com/GemuAso/NOVA-Server-Manager/actions/runs/49005619419.
+- Rama/commit: `feature/admin-modules-phase1` / `6895d1a43d441f02e8e9c7498b17854b2712058b`.
+- Entorno: runner Ubuntu 24.04 x86_64; CPython 3.12.16 de `actions/setup-python@v5`.
+- Resultado: 17/17 pruebas unitarias PASS, compilación Python PASS, API FastAPI y smoke HTTP de los endpoints read-only (incluido `/api/network/diagnostics`) PASS, sintaxis del launcher PASS.
+- Los fallos anteriores se conservan en PROJECT_CONTEXT.md y ROADMAP.md; esta ejecución es una revalidación independiente.
+- Alcance: CI automatizada únicamente. No demuestra funcionamiento con daemon Docker/permisos reales del AMD, no valida Ubuntu Server headless ni ARM64, y no autoriza ni prueba mutaciones, helper privilegiado o rollback.
+- La validación manual no destructiva de consultas en AMD sigue pendiente y debe mantenerse en loopback como usuario normal, sin sudo ni cambios de host.
